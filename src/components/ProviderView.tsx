@@ -76,10 +76,21 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
   const handleTranslateQuote = async () => {
     if (!quoteNotes.trim()) return;
     setIsTranslating(true);
-    const target = language === 'ar' ? 'fr' : 'ar';
-    const res = await translateAndDraftQuote(quoteNotes, target);
-    setTranslatedQuote(res);
-    setIsTranslating(false);
+    try {
+      const target = language === 'ar' ? 'fr' : 'ar';
+      const res = await translateAndDraftQuote(quoteNotes, target);
+      setTranslatedQuote(res);
+    } catch (err) {
+      setTranslatedQuote(
+        err instanceof Error && err.message
+          ? err.message
+          : language === 'ar'
+          ? 'تعذرت صياغة العرض حالياً. يرجى المحاولة مجدداً.'
+          : 'Impossible de formater le devis pour le moment.'
+      );
+    } finally {
+      setIsTranslating(false);
+    }
   };
 
   const handleAcceptLeadWithBalanceCheck = (lead: ServiceOrder, eta: number) => {

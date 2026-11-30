@@ -53,7 +53,7 @@ export const FloatingAIAssistantButton: React.FC<FloatingAIAssistantButtonProps>
             {t.floatingAIPill}
           </span>
           <span className="text-[10px] text-indigo-200 font-medium hidden md:inline-block -mt-0.5">
-            Gemini 2.5 Flash
+            Gemini 4 AI
           </span>
         </div>
 

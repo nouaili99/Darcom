@@ -165,7 +165,7 @@ export const translations = {
     aiPromptTranslateNotesSample: 'ترجم هذا التقرير للفرنسية: تم فحص التوصيلات الكهربائية ويوجد التماس في القاطع الرئيسي',
     aiPromptCostTips: 'نصائح لاحتساب تكلفة المواد واليد العاملة',
     aiPromptCostTipsSample: 'كيف أحسب كلفة المتر المربع في أشغال الزليج والسيراميك مع نسبة الربح؟',
-    aiThinking: 'جاري التفكير والتحليل عبر Gemini 2.5 Flash...',
+    aiThinking: 'جاري التفكير والتحليل عبر Gemini 4 AI...',
     aiStartRequestWithDiagnosis: 'تحويل التشخيص إلى طلب خدمة فوري 🚀',
     aiCopyResponse: 'نسخ الإجابة',
     aiResponseCopied: 'تم النسخ!',
@@ -345,7 +345,7 @@ export const translations = {
 
     // Floating AI Assistant & Drawer
     floatingAIPill: 'Assistant IA DARCOM ✨',
-    floatingAITooltip: 'Assistant DARCOM IA (Gemini 2.5) disponible 24/7',
+    floatingAITooltip: 'Assistant DARCOM IA (Gemini 4) disponible 24/7',
     aiDrawerTitle: 'Assistant Intelligent DARCOM (Gemini)',
     aiDrawerSubtitleCustomer: 'Diagnostic instantané, estimation en TND et préparation de votre demande en 1 clic',
     aiDrawerSubtitleProvider: 'Votre copilote pro pour chiffrer vos devis et communiquer avec les clients',
@@ -361,7 +361,7 @@ export const translations = {
     aiPromptTranslateNotesSample: 'Traduire en français : تم فحص التوصيلات الكهربائية وتحديد العطل في القاطع الرئيسي',
     aiPromptCostTips: 'Conseils chiffrage matériaux & main-d’œuvre',
     aiPromptCostTipsSample: 'Comment chiffrer le m² de pose carrelage en Tunisie avec la marge ?',
-    aiThinking: 'Gemini 2.5 Flash analyse et prépare la réponse...',
+    aiThinking: 'Gemini 4 AI analyse et prépare la réponse...',
     aiStartRequestWithDiagnosis: 'Créer la demande avec ce diagnostic 🚀',
     aiCopyResponse: 'Copier',
     aiResponseCopied: 'Copié !',

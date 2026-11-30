@@ -31,22 +31,33 @@ export const AICopilotModal: React.FC<AICopilotModalProps> = ({
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputQuery.trim()) return;
+    if (!inputQuery.trim() || isLoading) return;
 
     const userMsg = inputQuery;
     setInputQuery('');
     setMessages(prev => [...prev, { sender: 'user', text: userMsg }]);
     setIsLoading(true);
 
-    const diagnosis = await diagnoseHomeIssue(userMsg, 'plumbing', language);
-    
-    let aiReply = diagnosis.summary[language];
-    if (diagnosis.estimatedRangeTND) {
-      aiReply += `\n\n${language === 'ar' ? 'نطاق التكلفة التقديري:' : 'Estimation:'} ${diagnosis.estimatedRangeTND.min} - ${diagnosis.estimatedRangeTND.max} TND.`;
-    }
+    try {
+      const diagnosis = await diagnoseHomeIssue(userMsg, 'plumbing', language);
 
-    setMessages(prev => [...prev, { sender: 'ai', text: aiReply, action: diagnosis.track }]);
-    setIsLoading(false);
+      let aiReply = diagnosis.summary[language];
+      if (diagnosis.estimatedRangeTND) {
+        aiReply += `\n\n${language === 'ar' ? 'نطاق التكلفة التقديري:' : 'Estimation:'} ${diagnosis.estimatedRangeTND.min} - ${diagnosis.estimatedRangeTND.max} TND.`;
+      }
+
+      setMessages(prev => [...prev, { sender: 'ai', text: aiReply, action: diagnosis.track }]);
+    } catch (err) {
+      const errMsg =
+        err instanceof Error && err.message
+          ? err.message
+          : language === 'ar'
+          ? 'تعذر الاتصال بالمساعد الذكي حالياً.'
+          : 'Impossible de contacter l’assistant IA.';
+      setMessages(prev => [...prev, { sender: 'ai', text: errMsg }]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -61,7 +72,7 @@ export const AICopilotModal: React.FC<AICopilotModalProps> = ({
             </div>
             <div>
               <h3 className="font-bold text-lg">{t.aiAssistantTitle}</h3>
-              <p className="text-xs text-indigo-300">Gemini 2.5 Flash • {language === 'ar' ? 'تونس' : 'Tunisie'}</p>
+              <p className="text-xs text-indigo-300">Gemini 4 AI • {language === 'ar' ? 'تونس' : 'Tunisie'}</p>
             </div>
           </div>
           <button 

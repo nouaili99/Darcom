@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Language, UserRole, CategoryId, ServiceTrack } from '../types/marketplace';
 import { translations } from '../i18n/translations';
-import { askDarcomAIAssistant, AIAssistantResponse } from '../services/geminiService';
+import { askDarcomAIAssistant, AIAssistantResponse, AIChatHistoryItem } from '../services/geminiService';
 import {
   X,
   Sparkles,
@@ -18,8 +18,8 @@ import {
   Copy,
   Check,
   RotateCcw,
-  ShieldCheck,
-  Lightbulb
+  Lightbulb,
+  AlertCircle
 } from 'lucide-react';
 
 interface AICopilotDrawerProps {
@@ -35,6 +35,19 @@ interface ChatMessage {
   text: string;
   responseMeta?: AIAssistantResponse;
   timestamp: string;
+  isError?: boolean;
+  retryQuery?: string;
+}
+
+function getGreeting(language: Language, currentRole: UserRole): string {
+  if (language === 'ar') {
+    return currentRole === 'provider'
+      ? 'أهلاً بك يا مقاول / يا معلّم! أنا مساعدك الذكي لصياغة عروض الأسعار (Devis)، احتساب تكاليف المواد، وترجمة ملاحظات الزبائن بين العربية والفرنسية.'
+      : 'مرحباً بك في داركم! أنا مساعدك الذكي المتخصص في الصيانة، الترميم، والبناء في تونس. صِف لي أي عطل منزلي أو اطلب تقدير تكلفة بالدينار التونسي وسأساعدك في تجهيز طلبك فوراً.';
+  }
+  return currentRole === 'provider'
+    ? 'Bienvenue Artisan / Entrepreneur ! Je suis votre copilote IA pour rédiger vos devis, calculer vos coûts de matériaux et traduire vos notes techniques.'
+    : 'Bienvenue sur DARCOM ! Je suis votre assistant expert pour l’habitat et la construction en Tunisie. Décrivez votre problème ou demandez une estimation en TND pour lancer votre chantier.';
 }
 
 export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
@@ -47,19 +60,11 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
   const isRtl = language === 'ar';
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
-  const initialGreeting = language === 'ar'
-    ? currentRole === 'customer'
-      ? 'مرحباً بك في داركم! أنا مساعدك الذكي المتخصص في الصيانة، الترميم، والبناء في تونس. صِف لي أي عطل منزلي أو اطلب تقدير تكلفة بالدينار التونسي وسأساعدك في تجهيز طلبك فوراً.'
-      : 'أهلاً بك يا مقاول / يا معلّم! أنا مساعدك الذكي لصياغة عروض الأسعار (Devis)، احتساب تكاليف المواد، وترجمة ملاحظات الزبائن بين العربية والفرنسية.'
-    : currentRole === 'customer'
-      ? 'Bienvenue sur DARCOM ! Je suis votre assistant expert pour l’habitat et la construction en Tunisie. Décrivez votre problème ou demandez une estimation en TND pour lancer votre chantier.'
-      : 'Bienvenue Artisan / Entrepreneur ! Je suis votre copilote IA pour rédiger vos devis, calculer vos coûts de matériaux et traduire vos notes techniques.';
-
-  const [messages, setMessages] = useState<ChatMessage[]>([
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: 'msg-init',
       sender: 'ai',
-      text: initialGreeting,
+      text: getGreeting(language, currentRole),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
@@ -67,6 +72,16 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
   const [inputQuery, setInputQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Sync initial greeting if user switches language or role before sending messages
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0].id.startsWith('msg-')) {
+        return [{ ...prev[0], text: getGreeting(language, currentRole) }];
+      }
+      return prev;
+    });
+  }, [language, currentRole]);
 
   // Keyboard Esc listener for accessibility
   useEffect(() => {
@@ -88,6 +103,10 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
     const query = (queryToSend || inputQuery).trim();
     if (!query || isLoading) return;
 
+    const historySnapshot: AIChatHistoryItem[] = messages
+      .filter((m) => !m.isError && !m.id.startsWith('msg-'))
+      .map((m) => ({ sender: m.sender, text: m.text }));
+
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
       sender: 'user',
@@ -95,15 +114,16 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
-    setMessages(prev => [...prev, userMsg]);
-    setInputQuery('');
+    setMessages((prev) => [...prev, userMsg]);
+    if (!queryToSend) setInputQuery('');
     setIsLoading(true);
 
     try {
       const responseMeta = await askDarcomAIAssistant(
         query,
         currentRole === 'provider' ? 'provider' : 'customer',
-        language
+        language,
+        historySnapshot
       );
 
       const aiMsg: ChatMessage = {
@@ -114,16 +134,24 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
 
-      setMessages(prev => [...prev, aiMsg]);
+      setMessages((prev) => [...prev, aiMsg]);
     } catch (err) {
-      console.error('Error fetching AI response:', err);
+      const errText =
+        err instanceof Error && err.message
+          ? err.message
+          : language === 'ar'
+          ? 'تعذر الاتصال بالمساعد الذكي حالياً، يرجى المحاولة مجدداً.'
+          : 'Une erreur est survenue lors de la connexion à l’assistant IA.';
+
       const errorMsg: ChatMessage = {
         id: `err-${Date.now()}`,
         sender: 'ai',
-        text: language === 'ar' ? 'حدث خطأ مؤقت، يرجى المحاولة مجدداً.' : 'Une erreur est survenue, veuillez réessayer.',
+        text: errText,
+        isError: true,
+        retryQuery: query,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
-      setMessages(prev => [...prev, errorMsg]);
+      setMessages((prev) => [...prev, errorMsg]);
     } finally {
       setIsLoading(false);
     }
@@ -140,13 +168,12 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
       {
         id: `msg-reset-${Date.now()}`,
         sender: 'ai',
-        text: initialGreeting,
+        text: getGreeting(language, currentRole),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       }
     ]);
   };
 
-  // Customer quick prompts
   const customerQuickPrompts = [
     {
       icon: Wrench,
@@ -168,7 +195,6 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
     },
   ];
 
-  // Provider quick prompts
   const providerQuickPrompts = [
     {
       icon: FileText,
@@ -193,15 +219,12 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
   const currentPrompts = currentRole === 'provider' ? providerQuickPrompts : customerQuickPrompts;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden animate-fade-in">
-      
-      {/* Drawer / Modal Container with Glassmorphism */}
-      <div 
+    <div className="fixed inset-0 z-[70] bg-slate-950/70 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden animate-fade-in">
+      <div
         className="bg-white text-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-2xl h-[88vh] sm:h-[650px] flex flex-col border border-slate-200 overflow-hidden transform transition-all duration-300"
         role="dialog"
         aria-modal="true"
       >
-        
         {/* Drawer Header */}
         <div className="bg-[#0F172A] text-white px-5 sm:px-6 py-4 flex items-center justify-between border-b border-slate-800 shadow-md">
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
@@ -218,7 +241,7 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
                   {t.aiDrawerTitle}
                 </h3>
                 <span className="px-2 py-0.5 text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 rounded-full font-mono">
-                  Gemini 2.5 Flash
+                  Gemini 4 AI
                 </span>
               </div>
               <p className="text-xs text-slate-400 truncate max-w-xs sm:max-w-md">
@@ -229,6 +252,7 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={handleClearChat}
               title={t.clearChat}
               className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
@@ -236,6 +260,7 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
               <RotateCcw className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={onClose}
               className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
               aria-label="Close Drawer"
@@ -245,7 +270,7 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
           </div>
         </div>
 
-        {/* Quick Context-Aware Suggestion Pills */}
+        {/* Quick Context-Aware Suggestions */}
         <div className="bg-slate-100/90 px-4 sm:px-6 py-2.5 border-b border-slate-200 overflow-x-auto scrollbar-none flex items-center gap-2 flex-shrink-0">
           <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1 whitespace-nowrap">
             <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
@@ -255,9 +280,11 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
             const IconComponent = p.icon;
             return (
               <button
+                type="button"
                 key={idx}
+                disabled={isLoading}
                 onClick={() => handleSendMessage(p.sampleQuery)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border transition-all whitespace-nowrap cursor-pointer shadow-xs ${p.color}`}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border transition-all whitespace-nowrap cursor-pointer shadow-xs disabled:opacity-50 ${p.color}`}
               >
                 <IconComponent className="w-3.5 h-3.5" />
                 <span>{p.label}</span>
@@ -275,28 +302,49 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
                 msg.sender === 'user' ? 'flex-row-reverse' : ''
               }`}
             >
-              {/* Avatar */}
               <div
                 className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm ${
-                  msg.sender === 'ai'
+                  msg.isError
+                    ? 'bg-red-600 text-white'
+                    : msg.sender === 'ai'
                     ? 'bg-gradient-to-tr from-indigo-600 to-violet-600 text-white'
                     : 'bg-orange-600 text-white'
                 }`}
               >
-                {msg.sender === 'ai' ? <Bot className="w-4 h-4" /> : <User className="w-4 h-4" />}
+                {msg.isError ? (
+                  <AlertCircle className="w-4 h-4" />
+                ) : msg.sender === 'ai' ? (
+                  <Bot className="w-4 h-4" />
+                ) : (
+                  <User className="w-4 h-4" />
+                )}
               </div>
 
-              {/* Message Bubble */}
               <div
                 className={`max-w-[85%] sm:max-w-md rounded-2xl p-4 text-xs sm:text-sm shadow-sm whitespace-pre-wrap leading-relaxed ${
-                  msg.sender === 'ai'
+                  msg.isError
+                    ? 'bg-red-50 text-red-900 border border-red-200'
+                    : msg.sender === 'ai'
                     ? 'bg-white text-slate-900 border border-slate-200/90'
                     : 'bg-orange-600 text-white font-medium'
                 }`}
               >
                 <p>{msg.text}</p>
 
-                {/* If AI provided structured diagnosis or cost range */}
+                {msg.isError && msg.retryQuery && (
+                  <div className="mt-3 pt-2 border-t border-red-200/70 flex justify-end">
+                    <button
+                      type="button"
+                      disabled={isLoading}
+                      onClick={() => handleSendMessage(msg.retryQuery)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>{language === 'ar' ? 'إعادة المحاولة' : 'Réessayer'}</span>
+                    </button>
+                  </div>
+                )}
+
                 {msg.responseMeta && (
                   <div className="mt-3 pt-3 border-t border-slate-100 space-y-2">
                     {msg.responseMeta.estimatedRangeTND && (
@@ -310,10 +358,9 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
                       </div>
                     )}
 
-                    {/* Actions Row */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      {/* Copy AI response */}
                       <button
+                        type="button"
                         onClick={() => handleCopyText(msg.id, msg.text)}
                         className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
                         title={t.aiCopyResponse}
@@ -331,9 +378,9 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
                         )}
                       </button>
 
-                      {/* Transfer directly into Order Creation Modal (Customer View) */}
                       {currentRole === 'customer' && onOpenRequestModalWithDetails && msg.responseMeta.detectedCategory && (
                         <button
+                          type="button"
                           onClick={() => {
                             onClose();
                             onOpenRequestModalWithDetails(
@@ -352,14 +399,13 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
                   </div>
                 )}
 
-                <div className={`text-[10px] mt-1 text-end ${msg.sender === 'ai' ? 'text-slate-400' : 'text-orange-200'}`}>
+                <div className={`text-[10px] mt-1 text-end ${msg.isError ? 'text-red-500' : msg.sender === 'ai' ? 'text-slate-400' : 'text-orange-200'}`}>
                   {msg.timestamp}
                 </div>
               </div>
             </div>
           ))}
 
-          {/* Active Thinking Animation Indicator */}
           {isLoading && (
             <div className="flex items-start gap-3 animate-fade-in">
               <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white flex items-center justify-center flex-shrink-0 shadow-md">
@@ -410,7 +456,6 @@ export const AICopilotDrawer: React.FC<AICopilotDrawerProps> = ({
             <Send className="w-4 h-4" />
           </button>
         </form>
-
       </div>
     </div>
   );

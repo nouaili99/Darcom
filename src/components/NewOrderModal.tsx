@@ -38,6 +38,10 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
   
   // AI State
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [issuePhotoPreview, setIssuePhotoPreview] = useState<string | null>(null);
+  const [issuePhotoBase64, setIssuePhotoBase64] = useState<string | undefined>(undefined);
+  const [issuePhotoMime, setIssuePhotoMime] = useState<string | undefined>(undefined);
   const [aiResult, setAiResult] = useState<{
     summary: { ar: string; fr: string };
     estimatedRangeTND?: { min: number; max: number };
@@ -54,15 +58,44 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
     'Tunis', 'Ariana', 'Ben Arous', 'Manouba', 'Nabeul', 'Sousse', 'Sfax', 'Bizerte', 'Monastir', 'Mahdia', 'Gabes'
   ];
 
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        setIssuePhotoPreview(reader.result);
+        const match = reader.result.match(/^data:(.*?);base64,(.*)$/);
+        if (match) {
+          setIssuePhotoMime(match[1]);
+          setIssuePhotoBase64(match[2]);
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleAiDiagnose = async () => {
-    if (!description.trim()) return;
+    if (!description.trim() && !issuePhotoBase64) return;
     setIsAnalyzing(true);
-    const result = await diagnoseHomeIssue(description, categoryId, language);
-    setAiResult(result);
-    if (result.track) {
-      setTrack(result.track);
+    setAiError(null);
+    try {
+      const result = await diagnoseHomeIssue(description, categoryId, language, issuePhotoBase64, issuePhotoMime);
+      setAiResult(result);
+      if (result.track) {
+        setTrack(result.track);
+      }
+    } catch (err) {
+      setAiError(
+        err instanceof Error && err.message
+          ? err.message
+          : language === 'ar'
+          ? 'تعذر إجراء التشخيص حالياً.'
+          : 'Impossible d’effectuer le diagnostic.'
+      );
+    } finally {
+      setIsAnalyzing(false);
     }
-    setIsAnalyzing(false);
   };
 
   const handleSendOTP = (e: React.FormEvent) => {
@@ -102,7 +135,7 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[70] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-100 my-8">
         
         {/* Header */}
@@ -270,6 +303,36 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                 ></textarea>
               </div>
 
+              {/* Optional Issue Photo Upload */}
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div className="flex items-center gap-2 text-xs text-slate-600 font-medium">
+                  <Upload className="w-4 h-4 text-orange-600 flex-shrink-0" />
+                  <span>{language === 'ar' ? 'إرفاق صورة للعطل (اختياري لتحليل أدق بالذكاء الاصطناعي)' : 'Joindre une photo du problème (optionnel pour diagnostic IA)'}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {issuePhotoPreview && (
+                    <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-slate-300">
+                      <img src={issuePhotoPreview} alt="Issue" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIssuePhotoPreview(null);
+                          setIssuePhotoBase64(undefined);
+                          setIssuePhotoMime(undefined);
+                        }}
+                        className="absolute inset-0 bg-black/50 text-white flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                  <label className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-orange-500 text-xs font-bold text-slate-700 cursor-pointer">
+                    {language === 'ar' ? 'اختيار صورة' : 'Choisir photo'}
+                    <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
+                  </label>
+                </div>
+              </div>
+
               {/* AI Diagnoser Box */}
               <div className="bg-gradient-to-r from-indigo-900 to-slate-900 rounded-2xl p-4 text-white shadow-lg border border-indigo-500/30">
                 <div className="flex items-center justify-between mb-2">
@@ -280,17 +343,25 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                   <button
                     type="button"
                     onClick={handleAiDiagnose}
-                    disabled={isAnalyzing || !description.trim()}
-                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition-all disabled:opacity-50"
+                    disabled={isAnalyzing || (!description.trim() && !issuePhotoBase64)}
+                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition-all disabled:opacity-50 cursor-pointer"
                   >
-                    {isAnalyzing ? 'جاري التحليل...' : t.analyzeWithAI}
+                    {isAnalyzing
+                      ? (language === 'ar' ? 'جاري التحليل...' : 'Analyse en cours...')
+                      : t.analyzeWithAI}
                   </button>
                 </div>
+
+                {aiError && (
+                  <div className="mt-2 bg-red-900/50 border border-red-400/40 rounded-xl p-2.5 text-xs text-red-200">
+                    {aiError}
+                  </div>
+                )}
 
                 {aiResult ? (
                   <div className="mt-3 bg-slate-800/80 rounded-xl p-3 border border-indigo-500/20 text-xs space-y-2">
                     <p className="text-slate-200 font-medium">
-                      <strong className="text-indigo-400">التشخيص:</strong> {aiResult.summary[language]}
+                      <strong className="text-indigo-400">{language === 'ar' ? 'التشخيص:' : 'Diagnostic :'}</strong> {aiResult.summary[language]}
                     </p>
                     {aiResult.estimatedRangeTND && (
                       <p className="text-emerald-400 font-bold">
@@ -298,7 +369,7 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                       </p>
                     )}
                     <p className="text-slate-300">
-                      <strong className="text-orange-400">التوصية:</strong> {aiResult.recommendedAction[language]}
+                      <strong className="text-orange-400">{language === 'ar' ? 'التوصية:' : 'Recommandation :'}</strong> {aiResult.recommendedAction[language]}
                     </p>
                   </div>
                 ) : (
