@@ -1,0 +1,367 @@
+import React, { useState } from 'react';
+import { Language, ServiceOrder, TunisianGovernorate, ServiceTrack, CategoryId } from '../types/marketplace';
+import { translations } from '../i18n/translations';
+import { MOCK_CATEGORIES, MOCK_PROVIDERS } from '../data/mockData';
+import { Search, MapPin, Wrench, Building2, Sparkles, ShieldCheck, Star, ArrowRight, ArrowLeft, Clock, Award, Phone, AlertTriangle, CheckCircle2, CreditCard } from 'lucide-react';
+
+interface CustomerViewProps {
+  language: Language;
+  onOpenNewOrderModal: (track?: ServiceTrack, categoryId?: CategoryId) => void;
+  onOpenOrderTracker: (order: ServiceOrder) => void;
+  onOpenPaymentModal: (order: ServiceOrder) => void;
+  onCustomerConfirmCancel: (orderId: string) => void;
+  onCustomerConfirmAgreement: (orderId: string) => void;
+  activeOrders: ServiceOrder[];
+  onOpenAICopilot: () => void;
+}
+
+export const CustomerView: React.FC<CustomerViewProps> = ({
+  language,
+  onOpenNewOrderModal,
+  onOpenOrderTracker,
+  onOpenPaymentModal,
+  onCustomerConfirmCancel,
+  onCustomerConfirmAgreement,
+  activeOrders,
+  onOpenAICopilot,
+}) => {
+  const t = translations[language];
+  const isRtl = language === 'ar';
+
+  const [selectedGov, setSelectedGov] = useState<TunisianGovernorate | 'All'>('All');
+  const [selectedTrack, setSelectedTrack] = useState<ServiceTrack | 'All'>('All');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const governorates: TunisianGovernorate[] = [
+    'Tunis', 'Ariana', 'Ben Arous', 'Manouba', 'Nabeul', 'Sousse', 'Sfax', 'Bizerte', 'Monastir', 'Mahdia', 'Gabes'
+  ];
+
+  const filteredCategories = MOCK_CATEGORIES.filter(cat => {
+    if (selectedTrack !== 'All' && cat.track !== selectedTrack) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      return cat.name.ar.toLowerCase().includes(q) || cat.name.fr.toLowerCase().includes(q) || cat.description.ar.toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  const filteredProviders = MOCK_PROVIDERS.filter(prov => {
+    if (selectedGov !== 'All' && prov.governorate !== selectedGov) return false;
+    return true;
+  });
+
+  return (
+    <div className="space-y-12 pb-16">
+      
+      {/* Hero Section with DARCOM Branding */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0F172A] text-white py-16 px-4 sm:px-6 lg:px-8 rounded-3xl shadow-2xl border border-slate-800">
+        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#F59E0B_1px,transparent_1px)] [background-size:16px_16px]"></div>
+        <div className="max-w-4xl mx-auto text-center relative z-10 space-y-6">
+          
+          {/* Logo Badge */}
+          <div className="flex items-center justify-center">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white shadow-xl border border-orange-500/30">
+              <img src="/assets/aistudio/1796036349463_55f65ae0.jpg" alt="DARCOM" className="h-10 w-auto object-contain rounded-lg" />
+              <div className="text-right rtl:text-right text-slate-900 border-r rtl:border-r-0 rtl:border-l border-slate-200 pr-2 rtl:pr-0 rtl:pl-2">
+                <span className="font-extrabold text-sm block">داركم | DARCOM</span>
+                <span className="text-[10px] text-orange-600 block">خدمات وحلول بناء في تونس</span>
+              </div>
+            </div>
+          </div>
+
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+            {t.appSubtitle}
+          </h1>
+          <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto font-normal">
+            {t.tagline}
+          </p>
+
+          {/* Search & Governorate Filter Bar */}
+          <div className="bg-white p-3 rounded-2xl shadow-2xl max-w-3xl mx-auto flex flex-col sm:flex-row gap-3">
+            <div className="flex-1 flex items-center px-3 bg-slate-50 rounded-xl border border-slate-200">
+              <Search className="w-5 h-5 text-slate-400 flex-shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                className="w-full px-3 py-3 bg-transparent focus:outline-none text-sm text-slate-800 placeholder-slate-400"
+              />
+            </div>
+            
+            <select
+              value={selectedGov}
+              onChange={(e) => setSelectedGov(e.target.value as any)}
+              className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+            >
+              <option value="All">{language === 'ar' ? 'كل الولايات (تونس)' : 'Tous les gouvernorats'}</option>
+              {governorates.map(gov => (
+                <option key={gov} value={gov}>{t.governorates[gov]}</option>
+              ))}
+            </select>
+
+            <button
+              onClick={() => onOpenNewOrderModal('estimated_range', 'plumbing')}
+              className="px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl shadow-lg shadow-orange-600/30 transition-all flex items-center justify-center gap-2 flex-shrink-0"
+            >
+              <span>{t.requestService}</span>
+            </button>
+          </div>
+
+          {/* Quick AI Trigger Banner */}
+          <div className="flex items-center justify-center gap-2 pt-2">
+            <span className="text-xs text-slate-400">{language === 'ar' ? 'لديك عطل معقد أو استفسار؟ استشر مساعد جيميني الذكي:' : 'Problème complexe ? Consultez l’assistant Gemini :'}</span>
+            <button
+              onClick={onOpenAICopilot}
+              className="text-xs font-bold text-orange-400 hover:text-orange-300 underline flex items-center gap-1"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{language === 'ar' ? 'تشخيص بالذكاء الاصطناعي' : 'Diagnostic IA'}</span>
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      {/* Active Orders Widget & Disputed Cancellation Prompts */}
+      {activeOrders.length > 0 && (
+        <section className="bg-orange-50 border border-orange-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2 rtl:space-x-reverse">
+              <Clock className="w-5 h-5 text-orange-600 animate-pulse" />
+              <h3 className="font-bold text-base text-orange-900">
+                {language === 'ar' ? 'طلباتك النشطة قيد المتابعة' : 'Vos demandes actives'}
+              </h3>
+            </div>
+            <span className="px-3 py-1 bg-orange-200 text-orange-800 text-xs font-bold rounded-full">
+              {activeOrders.length}
+            </span>
+          </div>
+
+          {/* Anti-Fraud Disputed Cancellation 1-Tap Customer Confirmations */}
+          {activeOrders.filter(o => o.status === 'disputed_cancellation').map(order => (
+            <div key={'dispute-' + order.id} className="bg-white border-2 border-red-400 rounded-2xl p-5 shadow-md space-y-3">
+              <div className="flex items-center gap-2 text-red-600 font-bold text-sm">
+                <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+                <span>{language === 'ar' ? `تأكيد حالة الطلب #${order.id}` : `Confirmation de l'état de la commande #${order.id}`}</span>
+              </div>
+              <p className="text-xs text-slate-700">
+                {language === 'ar' 
+                  ? 'أبلغ المحترف عن تعذر التواصل معك أو إلغاء الموعد. الرجاء التأكيد لحفظ حقوقك وضمانك:' 
+                  : 'Le professionnel a signalé une annulation. Veuillez confirmer :'}
+              </p>
+              <p className="text-xs font-bold text-slate-900">{t.disputedCancellationPrompt}</p>
+              
+              <div className="flex flex-wrap gap-2 pt-2">
+                <button
+                  onClick={() => onCustomerConfirmCancel(order.id)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs"
+                >
+                  {language === 'ar' ? 'نعم، ألغيت الطلب (استرجاع الرسوم للمحترف)' : 'Oui, commande annulée'}
+                </button>
+                <button
+                  onClick={() => onCustomerConfirmAgreement(order.id)}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>{language === 'ar' ? 'لا، تم الاتفاق والعمل جارٍ (حماية الضمان)' : 'Non, nous avons convenu'}</span>
+                </button>
+              </div>
+            </div>
+          ))}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {activeOrders.map(order => (
+              <div
+                key={order.id}
+                className="bg-white p-5 rounded-2xl border border-orange-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-xs font-bold text-orange-600 font-tabular">#{order.id}</span>
+                    <span className="px-2.5 py-0.5 text-[10px] font-bold bg-orange-100 text-orange-800 rounded-full">
+                      {t.statuses[order.status]}
+                    </span>
+                  </div>
+                  <h4 className="font-bold text-sm text-slate-900">{t.categories[order.categoryId]}</h4>
+                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">{order.description}</p>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-slate-100 space-y-2">
+                  <button
+                    onClick={() => onOpenOrderTracker(order)}
+                    className="w-full py-2 bg-orange-50 hover:bg-orange-100 text-orange-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
+                  >
+                    <span>{language === 'ar' ? 'تتبع حالة الطلب والتفاصيل' : 'Suivre en direct'}</span>
+                    {isRtl ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
+                  </button>
+
+                  <button
+                    onClick={() => onOpenPaymentModal(order)}
+                    className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>{language === 'ar' ? 'الدفع الآمن مع ضمان داركم (D17 / بنك)' : 'Payer sous Garantie DARCOM'}</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Dual Track Service Categories */}
+      <section className="space-y-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-extrabold text-slate-900">
+              {language === 'ar' ? 'خدمات الصيانة والإنشاءات في تونس' : 'Services & Travaux en Tunisie'}
+            </h2>
+            <p className="text-sm text-slate-500 mt-1">
+              {language === 'ar' ? 'اختر بين الصيانة الفورية أو مقاولات البناء الكبرى' : 'Choisissez entre maintenance rapide et grands travaux'}
+            </p>
+          </div>
+          
+          <div className="flex items-center bg-slate-200 p-1 rounded-xl text-xs font-bold">
+            <button
+              onClick={() => setSelectedTrack('All')}
+              className={`px-3 py-2 rounded-lg transition-all ${selectedTrack === 'All' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`}
+            >
+              {language === 'ar' ? 'الكل' : 'Tous'}
+            </button>
+            <button
+              onClick={() => setSelectedTrack('estimated_range')}
+              className={`px-3 py-2 rounded-lg transition-all ${selectedTrack === 'estimated_range' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-600'}`}
+            >
+              {language === 'ar' ? 'صيانة سريعة' : 'Maintenance'}
+            </button>
+            <button
+              onClick={() => setSelectedTrack('inspection_quote')}
+              className={`px-3 py-2 rounded-lg transition-all ${selectedTrack === 'inspection_quote' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-600'}`}
+            >
+              {language === 'ar' ? 'بناء ومقاولات' : 'Construction'}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {filteredCategories.map(cat => (
+            <div
+              key={cat.id}
+              onClick={() => onOpenNewOrderModal(cat.track, cat.id)}
+              className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-xl hover:border-orange-500/50 transition-all cursor-pointer flex flex-col justify-between group"
+            >
+              <div>
+                <div className="w-12 h-12 rounded-2xl bg-orange-50 group-hover:bg-orange-600 text-orange-600 group-hover:text-white flex items-center justify-center transition-all mb-4 shadow-sm">
+                  {cat.track === 'estimated_range' ? <Wrench className="w-6 h-6" /> : <Building2 className="w-6 h-6" />}
+                </div>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="font-bold text-base text-slate-900">{cat.name[language]}</h3>
+                  <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
+                    cat.track === 'estimated_range' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'
+                  }`}>
+                    {cat.track === 'estimated_range' ? (language === 'ar' ? 'سعر تقديري' : 'Devis auto') : (language === 'ar' ? 'معاينة هندسية' : 'Visite devis')}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 leading-relaxed mb-4">{cat.description[language]}</p>
+                {cat.estimatedBasePriceTND && (
+                  <div className="text-xs font-bold text-orange-600 font-tabular mb-2">
+                    {t.estimatedPrice}: {cat.estimatedBasePriceTND.min} - {cat.estimatedBasePriceTND.max} {t.tndCurrency}
+                  </div>
+                )}
+              </div>
+              <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-700 group-hover:text-orange-600 transition-colors">
+                <span>{cat.track === 'estimated_range' ? t.bookNow : t.requestQuote}</span>
+                {isRtl ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Verified Providers with 3 Objective KPIs */}
+      <section className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-extrabold text-slate-900">
+              {language === 'ar' ? 'أبرز الحرفيين والمقاولين المعتمدين' : 'Artisans & Entrepreneurs Vérifiés'}
+            </h2>
+            <p className="text-sm text-slate-500 mt-1">
+              {language === 'ar' ? 'مؤشرات سلوكية موضوعية: سرعة الرد، الالتزام بالموعد، والأشغال المنجزة' : 'KPIs objectifs : réactivité, ponctualité et chantiers réussis'}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {filteredProviders.map(prov => (
+            <div
+              key={prov.id}
+              className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center space-x-4 rtl:space-x-reverse mb-4">
+                  <div className="relative">
+                    <img
+                      src={prov.avatar}
+                      alt={prov.name}
+                      className="w-16 h-16 rounded-2xl object-cover border-2 border-orange-500 shadow-md"
+                    />
+                    {prov.isVerified && (
+                      <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center border-2 border-white shadow-sm" title="Vérifié">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-base text-slate-900">{prov.name}</h3>
+                    <span className="text-xs text-slate-500 font-medium">{t.governorates[prov.governorate]}</span>
+                    <div className="flex items-center gap-1 text-amber-500 text-xs font-bold mt-1">
+                      <Star className="w-3.5 h-3.5 fill-amber-500" />
+                      <span>{prov.kpis.rating}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-xs text-slate-600 mb-4 line-clamp-2">{prov.bio[language]}</p>
+
+                {/* 3 Objective KPIs */}
+                <div className="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl mb-4 text-center border border-slate-200">
+                  <div>
+                    <span className="text-[10px] text-slate-400 block">{t.responseSpeed}</span>
+                    <span className="text-xs font-bold text-slate-800 font-tabular">{prov.kpis.avgResponseMinutes} min</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 block">{t.punctuality}</span>
+                    <span className="text-xs font-bold text-emerald-600 font-tabular">{prov.kpis.punctualityRate}%</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 block">{t.completedJobs}</span>
+                    <span className="text-xs font-bold text-orange-600 font-tabular">{prov.kpis.completedJobsCount}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                <a
+                  href={`tel:${prov.phone}`}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 font-tabular"
+                >
+                  <Phone className="w-3.5 h-3.5 text-orange-600" />
+                  <span>{prov.phone}</span>
+                </a>
+                <button
+                  onClick={() => onOpenNewOrderModal(prov.track, prov.categories[0])}
+                  className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-md shadow-orange-600/30"
+                >
+                  {t.bookNow}
+                </button>
+              </div>
+
+            </div>
+          ))}
+        </div>
+      </section>
+
+    </div>
+  );
+};

@@ -1,0 +1,6 @@
+{
+  "name": "DARCOM داركم - Solutions Services & Bâtiment Tunisie",
+  "description": "Darcom - Tunisia's premier bilingual marketplace for home maintenance and construction contracting, powered by Gemini AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
