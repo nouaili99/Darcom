@@ -1,6 +1,7 @@
 import React from 'react';
 import { Language, UserRole } from '../types/marketplace';
 import { translations } from '../i18n/translations';
+import { PWAInstallButton } from './PWAInstallButton';
 import { ShieldCheck, Globe, UserCheck, Briefcase, Sparkles, QrCode, Share2 } from 'lucide-react';
 
 interface NavbarProps {
@@ -92,6 +93,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             )}
 
+            {/* Install App (PWA) Button */}
+            <div className="hidden md:flex">
+              <PWAInstallButton language={language} />
+            </div>
+
             {/* Social Share & QR Publish Button */}
             <button
               onClick={onOpenShareQR}
@@ -152,6 +158,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>{language === 'ar' ? 'تسجيل مهني' : 'Pro'}</span>
             </button>
           )}
+          <PWAInstallButton language={language} compact />
           <button
             onClick={onOpenShareQR}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-orange-300 border border-slate-700 whitespace-nowrap cursor-pointer"

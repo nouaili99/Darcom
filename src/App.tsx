@@ -16,6 +16,7 @@ import { SecretAdminPINModal } from './components/SecretAdminPINModal';
 import { ProviderAuthModal } from './components/ProviderAuthModal';
 import { SocialPublishBar } from './components/SocialPublishBar';
 import { AdminSlideUnlock } from './components/AdminSlideUnlock';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { isAdminSessionUnlocked, setAdminSessionUnlocked } from './utils/adminAuth';
 import { PlatformSettings, loadPlatformSettings, savePlatformSettings } from './utils/platformSettings';
 import { ShieldCheck, PhoneCall, QrCode, Lock, Megaphone, Mail } from 'lucide-react';
@@ -344,6 +345,9 @@ export default function App() {
         onClick={() => setIsAICopilotOpen(true)}
         isOpen={isAICopilotOpen}
       />
+
+      {/* Offline Connectivity Indicator */}
+      <OfflineIndicator language={language} />
 
       {/* Footer */}
       <footer className="bg-[#0F172A] text-slate-400 pt-12 pb-20 sm:pb-14 border-t border-slate-800 text-xs">
