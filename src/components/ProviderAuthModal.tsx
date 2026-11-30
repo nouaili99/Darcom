@@ -1,15 +1,31 @@
-import React, { useState } from 'react';
-import { Language, Provider, TunisianGovernorate, CategoryId, ServiceTrack } from '../types/marketplace';
+import React, { useState, useEffect } from 'react';
+import { Language, Provider, TunisianGovernorate, CategoryId } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES } from '../data/mockData';
 import { supabase } from '../services/supabaseClient';
-import { X, Phone, Lock, User, MapPin, Wrench, Sparkles, CheckCircle2, ShieldCheck } from 'lucide-react';
+import {
+  X,
+  Phone,
+  Lock,
+  User,
+  MapPin,
+  Wrench,
+  Sparkles,
+  ShieldCheck,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  AlertCircle,
+  ArrowRight,
+  ArrowLeft,
+} from 'lucide-react';
 
 interface ProviderAuthModalProps {
   language: Language;
   onClose: () => void;
   onLoginSuccess: (provider: Provider) => void;
   defaultWelcomeBonus: number;
+  initialMode?: 'login' | 'signup';
 }
 
 export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
@@ -17,13 +33,16 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
   onClose,
   onLoginSuccess,
   defaultWelcomeBonus,
+  initialMode = 'signup',
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
 
-  const [isSignup, setIsSignup] = useState(false);
-  const [phone, setPhone] = useState('');
+  const [isSignup, setIsSignup] = useState(initialMode === 'signup');
+  const [phoneDigits, setPhoneDigits] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState('');
   const [governorate, setGovernorate] = useState<TunisianGovernorate>('Tunis');
   const [categoryId, setCategoryId] = useState<CategoryId>('plumbing');
@@ -34,68 +53,103 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
     'Tunis', 'Ariana', 'Ben Arous', 'Manouba', 'Nabeul', 'Sousse', 'Sfax', 'Bizerte', 'Monastir', 'Mahdia', 'Gabes'
   ];
 
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [onClose]);
+
+  const handlePhoneChange = (val: string) => {
+    // Strip non-digits and optional leading 216
+    let digits = val.replace(/\D/g, '');
+    if (digits.startsWith('216') && digits.length > 8) {
+      digits = digits.slice(3);
+    }
+    setPhoneDigits(digits.slice(0, 8));
+  };
+
+  const formattedFullPhone = `+216 ${phoneDigits.slice(0, 2)} ${phoneDigits.slice(2, 5)} ${phoneDigits.slice(5, 8)}`.trim();
+  const normalizedPhoneE164 = `+216${phoneDigits}`;
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+
+    if (phoneDigits.length < 8) {
+      setErrorMsg(t.invalidPhone);
+      return;
+    }
+
+    if (password.length < 6) {
+      setErrorMsg(t.shortPassword);
+      return;
+    }
+
+    if (isSignup && password !== confirmPassword) {
+      setErrorMsg(t.passwordMismatch);
+      return;
+    }
+
     setIsLoading(true);
 
     try {
+      const selectedCategory = MOCK_CATEGORIES.find(c => c.id === categoryId);
+      const selectedTrack = selectedCategory?.track || 'estimated_range';
+
       if (isSignup) {
-        // Sign Up with Phone + Password
         if (supabase) {
-          const { data, error } = await supabase.auth.signUp({
-            email: `${phone.replace(/\+/g, '')}@tuniservice.tn`, // Deterministic auth email mapping for phone
+          const { error } = await supabase.auth.signUp({
+            email: `216${phoneDigits}@darcom.tn`,
             password,
           });
           if (error) throw error;
         }
 
-        // Create new provider state with automatic welcome bonus
         const newProvider: Provider = {
           id: 'prov-' + Date.now(),
-          name: fullName || 'حرفي معتمد',
-          phone,
+          name: fullName.trim() || (isRtl ? 'حرفي معتمد' : 'Artisan Vérifié'),
+          phone: formattedFullPhone,
           password,
           avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150',
           governorate,
           categories: [categoryId],
-          track: 'estimated_range',
+          track: selectedTrack,
           isVerified: true,
           isAvailableNow: true,
           isBoosted: false,
           kpis: {
             avgResponseMinutes: 10,
-            punctualityRate: 95,
+            punctualityRate: 96,
             completedJobsCount: 0,
-            rating: 5.0
+            rating: 5.0,
           },
           bio: {
-            ar: 'حرفي معتمد ومسجل حديثاً في منصة تونيسيرفيس برو.',
-            fr: 'Artisan qualifié inscrit sur TuniService Pro.'
+            ar: 'حرفي معتمد ومسجل حديثاً في شبكة داركم.',
+            fr: 'Professionnel qualifié inscrit sur DARCOM.',
           },
           portfolio: [],
           leadCredits: 10,
-          walletBalanceTND: defaultWelcomeBonus, // Automatic welcome bonus
+          walletBalanceTND: defaultWelcomeBonus,
           tier: 'free',
-          falseCancellationFlagsCount: 0
+          falseCancellationFlagsCount: 0,
         };
 
         onLoginSuccess(newProvider);
       } else {
-        // Login with Phone + Password
         if (supabase) {
-          const { data, error } = await supabase.auth.signInWithPassword({
-            email: `${phone.replace(/\+/g, '')}@tuniservice.tn`,
+          const { error } = await supabase.auth.signInWithPassword({
+            email: `216${phoneDigits}@darcom.tn`,
             password,
           });
           if (error) throw error;
         }
 
-        // Mock / fallback login match or default mock pro
         const loggedProvider: Provider = {
           id: 'prov-1',
           name: 'صبري بن علي',
-          phone,
+          phone: formattedFullPhone || normalizedPhoneE164,
           password,
           avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150',
           governorate: 'Tunis',
@@ -108,163 +162,285 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
             avgResponseMinutes: 8,
             punctualityRate: 98,
             completedJobsCount: 234,
-            rating: 4.9
+            rating: 4.9,
           },
           bio: {
             ar: 'أخصائي سباكة وعزل معتمد بخبرة تتجاوز 12 عاماً.',
-            fr: 'Plombier qualifié et spécialiste en étanchéité.'
+            fr: 'Plombier qualifié et spécialiste en étanchéité.',
           },
           portfolio: [],
           leadCredits: 15,
-          walletBalanceTND: 35.00,
+          walletBalanceTND: 35.0,
           tier: 'pro',
-          falseCancellationFlagsCount: 0
+          falseCancellationFlagsCount: 0,
         };
 
         onLoginSuccess(loggedProvider);
       }
     } catch (err: any) {
-      setErrorMsg(err.message || 'Authentication error');
+      setErrorMsg(err.message || (isRtl ? 'تعذّر تسجيل الدخول، يرجى التثبت من المعطيات.' : 'Erreur d’authentification.'));
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100 my-8">
-        
-        {/* Header */}
-        <div className="bg-[#0F172A] text-white px-6 py-5 flex items-center justify-between">
-          <div className="flex items-center space-x-3 rtl:space-x-reverse">
-            <div className="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center">
-              <Wrench className="w-5 h-5 text-white" />
+    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fade-in">
+      <div
+        className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200/80 my-6 flex flex-col"
+        role="dialog"
+        aria-modal="true"
+      >
+        {/* TOP HERO HEADER (الكتابة والمعلومات من فوق بشكل منظم وجميل) */}
+        <div className="relative bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0F172A] text-white px-6 pt-6 pb-5 overflow-hidden">
+          <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#F59E0B_1px,transparent_1px)] [background-size:16px_16px]" />
+
+          {/* Top Bar: Logo + Close Button */}
+          <div className="relative z-10 flex items-center justify-between mb-4">
+            <div className="inline-flex items-center gap-2.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-white/15">
+              <img
+                src="/assets/aistudio/1796036349463_55f65ae0.jpg"
+                alt="DARCOM"
+                className="w-7 h-7 rounded-lg object-cover bg-white"
+              />
+              <span className="font-extrabold text-xs tracking-wide text-white">
+                DARCOM | داركم PRO
+              </span>
             </div>
-            <div>
-              <h3 className="font-bold text-lg">{isSignup ? t.providerSignup : t.providerLogin}</h3>
-              <p className="text-xs text-slate-400">TuniService Pro Tunisia</p>
+
+            <button
+              onClick={onClose}
+              type="button"
+              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 hover:text-white transition-colors cursor-pointer"
+              aria-label={t.close}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Stacked Top Editorial Title & Description */}
+          <div className="relative z-10 space-y-2 text-start">
+            <h3 className="text-xl sm:text-2xl font-extrabold text-white leading-snug">
+              {isSignup ? t.providerSignup : t.providerLogin}
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed">
+              {t.authTopSubtitle}
+            </p>
+
+            {/* Top Welcome Bonus Pill Banner (integrated cleanly at the top) */}
+            <div className="mt-3 inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-xs font-bold shadow-inner">
+              <Sparkles className="w-4 h-4 text-amber-300 flex-shrink-0 animate-pulse" />
+              <span>
+                {isRtl
+                  ? `رصيد ترحيبي فوري بقيمة ${defaultWelcomeBonus.toFixed(0)} د.ت عند التسجيل`
+                  : `Bonus de bienvenue immédiat : ${defaultWelcomeBonus.toFixed(0)} TND offerts`}
+              </span>
             </div>
           </div>
-          <button 
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
-        <form onSubmit={handleAuthSubmit} className="p-6 space-y-4">
-          
+        {/* Segmented Tab Switcher (من فوق النموذج) */}
+        <div className="px-6 pt-5 pb-1 bg-slate-50/70 border-b border-slate-100">
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/70 rounded-2xl">
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignup(true);
+                setErrorMsg(null);
+              }}
+              className={`py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                isSignup
+                  ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Sparkles className={`w-3.5 h-3.5 ${isSignup ? 'text-orange-600' : 'text-slate-400'}`} />
+              <span>{t.authTabSignup}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignup(false);
+                setErrorMsg(null);
+              }}
+              className={`py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                !isSignup
+                  ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <ShieldCheck className={`w-3.5 h-3.5 ${!isSignup ? 'text-indigo-600' : 'text-slate-400'}`} />
+              <span>{t.authTabLogin}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Form Body — All Labels & Hints Placed Cleanly ON TOP of Inputs */}
+        <form onSubmit={handleAuthSubmit} className="p-6 space-y-4 bg-white">
           {errorMsg && (
-            <div className="p-3 bg-red-50 text-red-700 rounded-xl text-xs font-bold border border-red-200">
-              {errorMsg}
+            <div className="p-3.5 bg-red-50 text-red-700 rounded-2xl text-xs font-bold border border-red-200 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
+              <span>{errorMsg}</span>
             </div>
           )}
 
+          {/* Full Name (Signup only) */}
           {isSignup && (
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">{t.fullNameLabel}</label>
-              <div className="relative flex items-center">
-                <User className="w-4 h-4 text-slate-400 absolute rtl:right-3 left-3" />
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="محمد بن صالح"
-                  className="w-full px-4 py-2.5 rtl:pr-10 rtl:pl-4 pl-10 pr-4 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 bg-white"
-                />
-              </div>
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                <User className="w-3.5 h-3.5 text-orange-600" />
+                <span>{t.fullNameLabel}</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder={isRtl ? 'مثال: صبري بن علي / شركة البناء الحديث' : 'Ex: Sabri Ben Ali / Entreprise BTP'}
+                className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 transition-all"
+              />
             </div>
           )}
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">{t.phoneLabel}</label>
-            <div className="relative flex items-center">
-              <Phone className="w-4 h-4 text-slate-400 absolute rtl:right-3 left-3" />
+          {/* Phone Number (Label strictly ON TOP, clean LTR +216 badge inside) */}
+          <div className="space-y-1.5">
+            <label className="flex items-center justify-between text-xs font-bold text-slate-800">
+              <span className="flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-orange-600" />
+                <span>{t.phoneLabel}</span>
+              </span>
+              <span className="text-[11px] font-medium text-slate-400 font-tabular">
+                +216 XX XXX XXX ({t.phoneHint})
+              </span>
+            </label>
+            <div dir="ltr" className="flex items-center rounded-2xl border border-slate-200 bg-slate-50/70 focus-within:bg-white focus-within:ring-2 focus-within:ring-orange-500/30 focus-within:border-orange-500 overflow-hidden transition-all">
+              <span className="px-3.5 py-3 bg-slate-100 text-slate-700 font-extrabold text-sm border-r border-slate-200 font-tabular select-none">
+                🇹🇳 +216
+              </span>
               <input
                 type="tel"
+                inputMode="numeric"
                 required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+216 98 000 000"
-                className="w-full px-4 py-2.5 rtl:pr-10 rtl:pl-4 pl-10 pr-4 rounded-xl border border-slate-300 text-sm font-tabular focus:outline-none focus:ring-2 focus:ring-orange-500 bg-white"
+                value={phoneDigits}
+                onChange={(e) => handlePhoneChange(e.target.value)}
+                placeholder="98 123 456"
+                className="flex-1 px-4 py-3 bg-transparent text-sm font-tabular font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none tracking-wider"
               />
+              {phoneDigits.length === 8 && (
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 mr-3 flex-shrink-0" />
+              )}
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">{t.passwordLabel}</label>
-            <div className="relative flex items-center">
-              <Lock className="w-4 h-4 text-slate-400 absolute rtl:right-3 left-3" />
+          {/* Password & Confirm Password (Labels strictly ON TOP) */}
+          <div className={`grid gap-4 ${isSignup ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+            <div className="space-y-1.5">
+              <label className="flex items-center justify-between text-xs font-bold text-slate-800">
+                <span className="flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-orange-600" />
+                  <span>{t.passwordLabel}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="text-[11px] font-semibold text-slate-500 hover:text-orange-600 flex items-center gap-1 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
+              </label>
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full px-4 py-2.5 rtl:pr-10 rtl:pl-4 pl-10 pr-4 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 bg-white"
+                placeholder="••••••"
+                className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 transition-all"
               />
             </div>
+
+            {isSignup && (
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                  <Lock className="w-3.5 h-3.5 text-orange-600" />
+                  <span>{t.confirmPasswordLabel}</span>
+                </label>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••"
+                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 transition-all"
+                />
+              </div>
+            )}
           </div>
 
+          {/* Governorate & Specialty (Signup only, Labels strictly ON TOP) */}
           {isSignup && (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{language === 'ar' ? 'الولاية' : 'Gouvernorat'}</label>
-                  <select
-                    value={governorate}
-                    onChange={(e) => setGovernorate(e.target.value as TunisianGovernorate)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-medium bg-white"
-                  >
-                    {governorates.map(gov => (
-                      <option key={gov} value={gov}>{t.governorates[gov]}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{language === 'ar' ? 'الاختصاص الأساسي' : 'Spécialité'}</label>
-                  <select
-                    value={categoryId}
-                    onChange={(e) => setCategoryId(e.target.value as CategoryId)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-medium bg-white"
-                  >
-                    {MOCK_CATEGORIES.map(cat => (
-                      <option key={cat.id} value={cat.id}>{cat.name[language]}</option>
-                    ))}
-                  </select>
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                  <MapPin className="w-3.5 h-3.5 text-orange-600" />
+                  <span>{isRtl ? 'الولاية / منطقة العمل' : 'Gouvernorat / Zone'}</span>
+                </label>
+                <select
+                  value={governorate}
+                  onChange={(e) => setGovernorate(e.target.value as TunisianGovernorate)}
+                  className="w-full px-3.5 py-3 rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 transition-all"
+                >
+                  {governorates.map((gov) => (
+                    <option key={gov} value={gov}>
+                      {t.governorates[gov]}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              {/* Welcome Bonus Highlight */}
-              <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-emerald-800 text-xs flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-                <span>{language === 'ar' ? `تحصل فوراً على ${defaultWelcomeBonus} د.ت رصيد ترحيبي في محفظتك!` : `Recevez ${defaultWelcomeBonus} TND de bonus de bienvenue !`}</span>
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                  <Wrench className="w-3.5 h-3.5 text-orange-600" />
+                  <span>{isRtl ? 'الاختصاص الأساسي' : 'Spécialité principale'}</span>
+                </label>
+                <select
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value as CategoryId)}
+                  className="w-full px-3.5 py-3 rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 transition-all"
+                >
+                  {MOCK_CATEGORIES.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name[language]}
+                    </option>
+                  ))}
+                </select>
               </div>
-            </>
+            </div>
           )}
 
+          {/* Primary Submit CTA */}
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm shadow-lg shadow-orange-600/30 flex items-center justify-center gap-2 transition-all mt-4"
+            className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-extrabold text-sm shadow-lg shadow-orange-600/25 flex items-center justify-center gap-2 transition-all mt-2 cursor-pointer disabled:opacity-60"
           >
             <span>{isSignup ? t.signupButton : t.loginButton}</span>
+            {isRtl ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
           </button>
 
-          <div className="text-center pt-2">
+          {/* Footer Switch Link */}
+          <div className="text-center pt-1">
             <button
               type="button"
-              onClick={() => setIsSignup(!isSignup)}
-              className="text-xs text-orange-600 hover:text-orange-700 font-bold underline"
+              onClick={() => {
+                setIsSignup(!isSignup);
+                setErrorMsg(null);
+              }}
+              className="text-xs text-slate-600 hover:text-orange-600 font-bold transition-colors cursor-pointer"
             >
               {isSignup ? t.haveAccount : t.noAccount}
             </button>
           </div>
-
         </form>
-
       </div>
     </div>
   );

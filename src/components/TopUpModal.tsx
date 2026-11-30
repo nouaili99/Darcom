@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { Language, Provider } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { X, Wallet, CreditCard, Upload, Building, Sparkles } from 'lucide-react';
+import { PlatformSettings, DEFAULT_PLATFORM_SETTINGS } from '../utils/platformSettings';
 
 interface TopUpModalProps {
   language: Language;
   provider: Provider;
   onClose: () => void;
   onTopUpSubmitted: (amountTND: number, type: 'topup_gateway' | 'topup_transfer', refCode?: string) => void;
+  platformSettings?: PlatformSettings;
 }
 
 export const TopUpModal: React.FC<TopUpModalProps> = ({
@@ -15,6 +17,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
   provider,
   onClose,
   onTopUpSubmitted,
+  platformSettings = DEFAULT_PLATFORM_SETTINGS,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -151,10 +154,10 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2 text-xs text-slate-700">
                 <div className="flex items-center gap-1.5 font-bold text-slate-800">
                   <Building className="w-4 h-4 text-orange-600" />
-                  <span>المستفيد: <strong>DARCOM SARL (داركم)</strong></span>
+                  <span>{language === 'ar' ? 'المستفيد:' : 'Bénéficiaire :'} <strong>{platformSettings.beneficiaryName}</strong></span>
                 </div>
-                <p>• RIB ATB / BIAT: <span className="font-tabular font-bold text-slate-900">14 050 0000000000123 45</span></p>
-                <p>• D17 / Poste Mobile: <span className="font-tabular font-bold text-slate-900">+216 98 000 123</span></p>
+                <p>• RIB ATB / BIAT: <span className="font-tabular font-bold text-slate-900" dir="ltr">{platformSettings.bankRIB}</span></p>
+                <p>• D17 / Poste Mobile: <span className="font-tabular font-bold text-slate-900" dir="ltr">{platformSettings.d17Number}</span></p>
               </div>
 
               <div>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Language, UserRole, ServiceOrder, ServiceTrack, CategoryId } from './types/marketplace';
+import { Language, UserRole, ServiceOrder, ServiceTrack, CategoryId, Provider } from './types/marketplace';
 import { translations } from './i18n/translations';
-import { MOCK_ORDERS } from './data/mockData';
+import { MOCK_ORDERS, MOCK_PROVIDERS } from './data/mockData';
 import { Navbar } from './components/Navbar';
 import { CustomerView } from './components/CustomerView';
 import { ProviderView } from './components/ProviderView';
@@ -14,17 +14,27 @@ import { ShareQRModal } from './components/ShareQRModal';
 import { CustomerPaymentModal } from './components/CustomerPaymentModal';
 import { SecretAdminPINModal } from './components/SecretAdminPINModal';
 import { ProviderAuthModal } from './components/ProviderAuthModal';
-import { ShieldCheck, PhoneCall, QrCode, Lock } from 'lucide-react';
+import { SocialPublishBar } from './components/SocialPublishBar';
+import { AdminSlideUnlock } from './components/AdminSlideUnlock';
+import { isAdminSessionUnlocked, setAdminSessionUnlocked } from './utils/adminAuth';
+import { PlatformSettings, loadPlatformSettings, savePlatformSettings } from './utils/platformSettings';
+import { ShieldCheck, PhoneCall, QrCode, Lock, Megaphone, Mail } from 'lucide-react';
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('ar');
   const [currentRole, setCurrentRole] = useState<UserRole>('customer');
   const [orders, setOrders] = useState<ServiceOrder[]>(MOCK_ORDERS);
+  const [activeProvider, setActiveProvider] = useState<Provider>(MOCK_PROVIDERS[0]);
   const [defaultWelcomeBonus, setDefaultWelcomeBonus] = useState<number>(20.00);
+  const [platformAnnouncement, setPlatformAnnouncement] = useState<string | null>(null);
+  const [platformSettings, setPlatformSettings] = useState<PlatformSettings>(() => loadPlatformSettings());
 
-  const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(() => {
-    return typeof window !== 'undefined' && sessionStorage.getItem('darcom_admin_unlocked') === 'true';
-  });
+  const handleUpdatePlatformSettings = (next: PlatformSettings) => {
+    const saved = savePlatformSettings(next);
+    setPlatformSettings(saved);
+  };
+
+  const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(() => isAdminSessionUnlocked());
   const [isSecretAdminModalOpen, setIsSecretAdminModalOpen] = useState(false);
   const [copyrightClicks, setCopyrightClicks] = useState(0);
   const [clickTimer, setClickTimer] = useState<any>(null);
@@ -60,15 +70,17 @@ export default function App() {
 
   const handleUnlockAdminSuccess = () => {
     setIsAdminUnlocked(true);
-    sessionStorage.setItem('darcom_admin_unlocked', 'true');
+    setAdminSessionUnlocked(true);
     setCurrentRole('admin');
     setIsSecretAdminModalOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleLockAdmin = () => {
     setIsAdminUnlocked(false);
-    sessionStorage.removeItem('darcom_admin_unlocked');
+    setAdminSessionUnlocked(false);
     setCurrentRole('customer');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   useEffect(() => {
@@ -186,11 +198,27 @@ export default function App() {
           setCurrentRole('provider');
           setIsProviderAuthOpen(true);
         }}
-        isAdminUnlocked={isAdminUnlocked}
       />
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {platformAnnouncement && (
+          <div className="mb-6 bg-gradient-to-r from-orange-600 to-amber-500 text-white px-5 py-3.5 rounded-2xl shadow-lg flex items-center justify-between gap-3 animate-fade-in">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm font-extrabold">
+              <Megaphone className="w-4 h-4 flex-shrink-0" />
+              <span>{platformAnnouncement}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPlatformAnnouncement(null)}
+              className="text-white/80 hover:text-white text-xs font-bold cursor-pointer"
+              aria-label={t.close}
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         {currentRole === 'customer' && (
           <CustomerView
             language={language}
@@ -212,6 +240,10 @@ export default function App() {
             onReportNoShow={handleReportNoShow}
             onUpdateOrderStatus={(orderId, status) => handleUpdateOrderStatus(orderId, status)}
             defaultWelcomeBonus={defaultWelcomeBonus}
+            activeProvider={activeProvider}
+            onProviderUpdate={setActiveProvider}
+            onOpenShareQR={() => setIsShareQROpen(true)}
+            platformSettings={platformSettings}
           />
         )}
 
@@ -222,6 +254,11 @@ export default function App() {
             defaultWelcomeBonus={defaultWelcomeBonus}
             setDefaultWelcomeBonus={setDefaultWelcomeBonus}
             onLockAdmin={handleLockAdmin}
+            platformAnnouncement={platformAnnouncement}
+            onPublishAnnouncement={setPlatformAnnouncement}
+            onOpenShareQR={() => setIsShareQROpen(true)}
+            platformSettings={platformSettings}
+            onUpdatePlatformSettings={handleUpdatePlatformSettings}
           />
         )}
       </main>
@@ -256,6 +293,7 @@ export default function App() {
           order={selectedOrderForPayment}
           onClose={() => setSelectedOrderForPayment(null)}
           onPaymentSubmitted={handlePaymentSubmitted}
+          platformSettings={platformSettings}
         />
       )}
 
@@ -289,8 +327,10 @@ export default function App() {
       {isProviderAuthOpen && (
         <ProviderAuthModal
           language={language}
+          initialMode="signup"
           onClose={() => setIsProviderAuthOpen(false)}
-          onLoginSuccess={(_provider) => {
+          onLoginSuccess={(provider) => {
+            setActiveProvider(provider);
             setIsProviderAuthOpen(false);
             setCurrentRole('provider');
           }}
@@ -306,7 +346,7 @@ export default function App() {
       />
 
       {/* Footer */}
-      <footer className="bg-[#0F172A] text-slate-400 py-12 border-t border-slate-800 text-xs">
+      <footer className="bg-[#0F172A] text-slate-400 pt-12 pb-20 sm:pb-14 border-t border-slate-800 text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center space-x-3 rtl:space-x-reverse cursor-pointer" onClick={() => setCurrentRole('customer')}>
@@ -331,50 +371,81 @@ export default function App() {
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>{t.tunisianQuality}</span>
               </span>
-              <a href="tel:71000123" className="flex items-center gap-1.5 text-orange-400 font-tabular font-bold">
-                <PhoneCall className="w-4 h-4" />
-                <span>71 000 123</span>
-              </a>
-              {/* Discreet Lock Icon Trigger */}
-              <button
-                onClick={() => setIsSecretAdminModalOpen(true)}
-                className="p-1.5 text-slate-600 hover:text-slate-400 rounded-lg hover:bg-slate-800 transition-colors"
-                title={language === 'ar' ? 'بوابة الإدارة السرية' : 'Accès Administration'}
-                aria-label="Secret Admin Gate"
+              <a
+                href={`tel:${platformSettings.supportPhone.replace(/\s+/g, '')}`}
+                className="flex items-center gap-1.5 text-orange-400 font-tabular font-bold"
+                dir="ltr"
               >
-                <Lock className="w-3.5 h-3.5" />
-              </button>
+                <PhoneCall className="w-4 h-4" />
+                <span>{platformSettings.supportPhone}</span>
+              </a>
+              <a
+                href={`mailto:${platformSettings.adminEmail}`}
+                className="flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors"
+                dir="ltr"
+              >
+                <Mail className="w-4 h-4 text-indigo-400" />
+                <span>{platformSettings.adminEmail}</span>
+              </a>
             </div>
+          </div>
+
+          {/* Social Media Quick Publish Strip in Footer */}
+          <div className="pt-5 border-t border-slate-800/80 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+            <div>
+              <span className="text-xs font-bold text-white block">
+                {language === 'ar' ? 'انشر منصة داركم على أدوات التواصل الاجتماعي:' : 'Partagez DARCOM sur vos réseaux sociaux :'}
+              </span>
+              <span className="text-[11px] text-slate-400">
+                {language === 'ar' ? 'واتساب • فيسبوك • تيليغرام • X • لينكدإن • إنستغرام وتيك توك' : 'WhatsApp • Facebook • Telegram • X • LinkedIn • IG & TikTok'}
+              </span>
+            </div>
+            <SocialPublishBar
+              language={language}
+              shareText={
+                language === 'ar'
+                  ? 'اكتشف منصة داركم DARCOM لخدمات المنازل والمقاولات في تونس!'
+                  : 'Découvrez DARCOM pour tous vos services habitat & BTP en Tunisie !'
+              }
+              compact
+              onOpenQR={() => setIsShareQROpen(true)}
+            />
           </div>
 
           {/* Bottom Bar with 5-Click Secret Trigger on Copyright */}
           <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-3">
             <p 
               onClick={handleCopyrightClick}
-              className="cursor-pointer select-none hover:text-slate-300 transition-colors"
-              title={language === 'ar' ? 'انقر 5 مرات سريعة لفتح بوابة الإدارة' : 'Cliquez 5 fois pour déverrouiller l’administration'}
+              className="cursor-default select-none transition-colors"
             >
               © 2026 DARCOM (داركم). {language === 'ar' ? 'جميع الحقوق محفوظة. حلول بناء وخدمات منازل تونس.' : 'Tous droits réservés. Solutions Services & Bâtiment Tunisie.'}
             </p>
             <div className="flex items-center gap-4">
               <span className="font-tabular font-mono text-[10px] text-slate-600">DARCOM v2.6-PROD</span>
               {isAdminUnlocked ? (
-                <button
-                  onClick={handleLockAdmin}
-                  className="text-red-400 hover:text-red-300 flex items-center gap-1 font-bold transition-colors"
-                >
-                  <Lock className="w-3 h-3" />
-                  <span>{t.adminLockBtn}</span>
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => {
+                      setCurrentRole('admin');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="text-amber-400 hover:text-amber-300 font-bold transition-colors cursor-pointer"
+                  >
+                    {t.navAdmin}
+                  </button>
+                  <button
+                    onClick={handleLockAdmin}
+                    className="text-red-400 hover:text-red-300 flex items-center gap-1 font-bold transition-colors cursor-pointer"
+                  >
+                    <Lock className="w-3 h-3" />
+                    <span>{t.adminLockBtn}</span>
+                  </button>
+                </div>
               ) : (
-                <button
-                  onClick={() => setIsSecretAdminModalOpen(true)}
-                  className="text-slate-700 hover:text-slate-500 flex items-center gap-1 transition-colors"
-                  title="Admin Access"
-                >
-                  <Lock className="w-3 h-3" />
-                  <span>{language === 'ar' ? 'إدارة' : 'Admin'}</span>
-                </button>
+                <AdminSlideUnlock
+                  language={language}
+                  onUnlockTrigger={() => setIsSecretAdminModalOpen(true)}
+                />
               )}
             </div>
           </div>

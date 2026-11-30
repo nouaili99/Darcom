@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Language } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { QRCodeSVG } from 'qrcode.react';
-import { X, QrCode, Copy, Share2, Download, Check, Sparkles, Smartphone } from 'lucide-react';
+import { SocialPublishBar } from './SocialPublishBar';
+import { X, QrCode, Copy, Share2, Download, Check } from 'lucide-react';
 
 interface ShareQRModalProps {
   language: Language;
@@ -161,9 +162,26 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({ language, onClose })
             </button>
           </div>
 
+          {/* Social Media Publish Buttons */}
+          <div className="pt-2 border-t border-slate-100 text-start space-y-2.5">
+            <span className="block text-xs font-extrabold text-slate-700">
+              {isRtl ? 'النشر المباشر على أدوات التواصل الاجتماعي:' : 'Publier sur les réseaux sociaux :'}
+            </span>
+            <SocialPublishBar
+              language={language}
+              shareText={
+                isRtl
+                  ? 'اكتشف منصة داركم DARCOM في تونس — اطلب حرفي أو مقاول موثوق للصيانة والبناء في دقائق!'
+                  : 'Découvrez DARCOM Tunisie — Trouvez des artisans et entrepreneurs vérifiés pour tous vos travaux !'
+              }
+              shareUrl={platformUrl}
+              compact
+            />
+          </div>
+
           <button
             onClick={handleCopyLink}
-            className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-md"
+            className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
           >
             {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
             <span>{copied ? t.linkCopied : t.copyLink}</span>

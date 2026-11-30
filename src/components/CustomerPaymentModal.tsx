@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { Language, ServiceOrder } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { X, ShieldCheck, CreditCard, Upload, CheckCircle2, Phone, Building } from 'lucide-react';
+import { PlatformSettings, DEFAULT_PLATFORM_SETTINGS } from '../utils/platformSettings';
 
 interface CustomerPaymentModalProps {
   language: Language;
   order: ServiceOrder;
   onClose: () => void;
   onPaymentSubmitted: (orderId: string, ref: string, method: string) => void;
+  platformSettings?: PlatformSettings;
 }
 
 export const CustomerPaymentModal: React.FC<CustomerPaymentModalProps> = ({
@@ -15,6 +17,7 @@ export const CustomerPaymentModal: React.FC<CustomerPaymentModalProps> = ({
   order,
   onClose,
   onPaymentSubmitted,
+  platformSettings = DEFAULT_PLATFORM_SETTINGS,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -102,20 +105,20 @@ export const CustomerPaymentModal: React.FC<CustomerPaymentModalProps> = ({
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
               <Building className="w-4 h-4 text-orange-600" />
               <span>{language === 'ar' ? 'المستفيد الرسمي:' : 'Bénéficiaire Officiel :'}</span>
-              <span className="text-orange-600 font-extrabold">DARCOM SARL (داركم)</span>
+              <span className="text-orange-600 font-extrabold">{platformSettings.beneficiaryName}</span>
             </div>
 
             {method === 'd17' && (
               <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1 text-xs">
                 <span className="text-slate-500 block">{language === 'ar' ? 'رقم تطبيق D17 البريدي المعتمد:' : 'Numéro D17 Poste Mobile :'}</span>
-                <span className="text-base font-extrabold text-slate-900 font-tabular">+216 98 000 123</span>
+                <span className="text-base font-extrabold text-slate-900 font-tabular" dir="ltr">{platformSettings.d17Number}</span>
               </div>
             )}
 
             {method === 'bank' && (
               <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1 text-xs">
                 <span className="text-slate-500 block">{language === 'ar' ? 'الحساب البنكي الرسمي (RIB):' : 'RIB Bancaire (BIAT / ATB) :'}</span>
-                <span className="text-sm font-extrabold text-slate-900 font-tabular">14 050 0000000000123 45</span>
+                <span className="text-sm font-extrabold text-slate-900 font-tabular" dir="ltr">{platformSettings.bankRIB}</span>
               </div>
             )}
 

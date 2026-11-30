@@ -2,7 +2,15 @@ import React, { useState } from 'react';
 import { Language, AdminStats, ServiceOrder, TunisianGovernorate } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_ADMIN_STATS } from '../data/mockData';
-import { LayoutDashboard, TrendingUp, Users, ShieldCheck, AlertTriangle, CheckCircle2, XCircle, DollarSign, Award, Sparkles, Lock, Copy, Check } from 'lucide-react';
+import { LayoutDashboard, TrendingUp, Users, ShieldCheck, AlertTriangle, CheckCircle2, XCircle, DollarSign, Award, Sparkles, Lock, Copy, Check, KeyRound, Eye, EyeOff, Megaphone, Send, Trash2, Building, Phone, Mail } from 'lucide-react';
+import {
+  normalizeAdminPassword,
+  hasAdminPassword,
+  verifyAdminPassword,
+  saveAdminPassword,
+} from '../utils/adminAuth';
+import { SocialPublishBar } from './SocialPublishBar';
+import { PlatformSettings, DEFAULT_PLATFORM_SETTINGS } from '../utils/platformSettings';
 
 interface AdminViewProps {
   language: Language;
@@ -10,6 +18,11 @@ interface AdminViewProps {
   defaultWelcomeBonus: number;
   setDefaultWelcomeBonus: (val: number) => void;
   onLockAdmin?: () => void;
+  platformAnnouncement?: string | null;
+  onPublishAnnouncement?: (msg: string | null) => void;
+  onOpenShareQR?: () => void;
+  platformSettings?: PlatformSettings;
+  onUpdatePlatformSettings?: (next: PlatformSettings) => void;
 }
 
 export const AdminView: React.FC<AdminViewProps> = ({
@@ -18,14 +31,19 @@ export const AdminView: React.FC<AdminViewProps> = ({
   defaultWelcomeBonus,
   setDefaultWelcomeBonus,
   onLockAdmin,
+  platformAnnouncement,
+  onPublishAnnouncement,
+  onOpenShareQR,
+  platformSettings = DEFAULT_PLATFORM_SETTINGS,
+  onUpdatePlatformSettings,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
 
   const [stats, setStats] = useState<AdminStats>(MOCK_ADMIN_STATS);
   const [verifications, setVerifications] = useState([
-    { id: 'ver-1', name: 'سامي الطرابلسي', category: 'سباكة وصحي', governorate: 'صفاقس', phone: '+216 98 777 888' },
-    { id: 'ver-2', name: 'شركة البناء الراقي', category: 'مقاولات وبناء', governorate: 'تونس', phone: '+216 71 444 555' }
+    { id: 'ver-1', name: 'سامي الطرابلسي', category: 'سباكة وصحي', governorate: 'Sfax' as TunisianGovernorate, phone: '+216 98 777 888' },
+    { id: 'ver-2', name: 'شركة البناء الراقي', category: 'مقاولات وبناء', governorate: 'Tunis' as TunisianGovernorate, phone: '+216 71 444 555' }
   ]);
 
   const [pendingTopups, setPendingTopups] = useState([
@@ -38,37 +56,174 @@ export const AdminView: React.FC<AdminViewProps> = ({
   ]);
 
   const [bonusInput, setBonusInput] = useState(defaultWelcomeBonus);
+  const [adminToast, setAdminToast] = useState<{ type: 'success' | 'warning'; text: string } | null>(null);
 
-  const handleApproveVerification = (id: string) => {
-    setVerifications(prev => prev.filter(v => v.id !== id));
+  const showToast = (type: 'success' | 'warning', text: string) => {
+    setAdminToast({ type, text });
+    setTimeout(() => setAdminToast(null), 4000);
   };
 
-  const handleApproveTopup = (id: string) => {
+  const handleVerificationAction = (id: string, approved: boolean) => {
+    setVerifications(prev => prev.filter(v => v.id !== id));
+    setStats(prev => ({
+      ...prev,
+      pendingVerificationsCount: Math.max(0, prev.pendingVerificationsCount - 1),
+      registeredProvidersCount: approved ? prev.registeredProvidersCount + 1 : prev.registeredProvidersCount,
+    }));
+    showToast(
+      approved ? 'success' : 'warning',
+      approved
+        ? (language === 'ar' ? 'تم اعتماد الحساب المهني بنجاح!' : 'Professionnel approuvé avec succès !')
+        : (language === 'ar' ? 'تم رفض طلب الاعتماد.' : 'Demande de vérification rejetée.')
+    );
+  };
+
+  const handleTopupAction = (id: string, approved: boolean) => {
     setPendingTopups(prev => prev.filter(p => p.id !== id));
-    setStats(prev => ({ ...prev, pendingTopupsCount: prev.pendingTopupsCount - 1 }));
+    setStats(prev => ({ ...prev, pendingTopupsCount: Math.max(0, prev.pendingTopupsCount - 1) }));
+    showToast(
+      approved ? 'success' : 'warning',
+      approved
+        ? (language === 'ar' ? 'تمت الموافقة على شحن المحفظة بنجاح!' : 'Recharge approuvée avec succès !')
+        : (language === 'ar' ? 'تم رفض طلب الشحن.' : 'Demande de recharge rejetée.')
+    );
   };
 
   const handleResolveDispute = (id: string, action: 'refund' | 'flag') => {
     setDisputedOrders(prev => prev.filter(d => d.id !== id));
-    alert(action === 'refund' ? (language === 'ar' ? 'تمت الموافقة على استرجاع الرصيد للمحفظة.' : 'Remboursement approuvé.') : t.flaggedWarning);
+    setStats(prev => ({ ...prev, disputesCount: Math.max(0, prev.disputesCount - 1) }));
+    showToast(
+      action === 'refund' ? 'success' : 'warning',
+      action === 'refund'
+        ? (language === 'ar' ? 'تمت الموافقة على استرجاع الرصيد للمحفظة.' : 'Remboursement approuvé.')
+        : t.flaggedWarning
+    );
   };
 
   const handleSaveBonusSetting = (e: React.FormEvent) => {
     e.preventDefault();
     setDefaultWelcomeBonus(bonusInput);
-    alert(language === 'ar' ? 'تم تحديث قيمة الرصيد الترحيبي بنجاح!' : 'Bonus de bienvenue mis à jour !');
+    setStats(prev => ({ ...prev, defaultWelcomeBonusTND: bonusInput }));
+    showToast(
+      'success',
+      language === 'ar' ? `تم تحديث قيمة الرصيد الترحيبي إلى ${bonusInput} د.ت بنجاح!` : `Bonus de bienvenue mis à jour (${bonusInput} TND) !`
+    );
   };
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [currentPinInput, setCurrentPinInput] = useState('');
+  const [newPinInput, setNewPinInput] = useState('');
+  const [confirmNewPinInput, setConfirmNewPinInput] = useState('');
+  const [showPins, setShowPins] = useState(false);
+  const [pinFeedback, setPinFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const [socialPostText, setSocialPostText] = useState(
+    language === 'ar'
+      ? `منصة داركم DARCOM في تونس 🇹🇳 — احجز أفضل الحرفيين والمقاولين المعتمدين في السباكة، الكهرباء، التكييف، والبناء مع ضمان الجودة. وهدية ${defaultWelcomeBonus} د.ت رصيد ترحيبي لكل محترف جديد!`
+      : `DARCOM Tunisie 🇹🇳 — Réservez des artisans et entrepreneurs vérifiés (plomberie, électricité, clim, bâtiment). Bonus de bienvenue de ${defaultWelcomeBonus} TND pour chaque nouveau pro !`
+  );
+  const [announcementDraft, setAnnouncementDraft] = useState(platformAnnouncement || '');
+  const [publishedLogs, setPublishedLogs] = useState<Array<{ id: string; text: string; date: string }>>([]);
+  const [settingsDraft, setSettingsDraft] = useState<PlatformSettings>(platformSettings);
+  const [settingsSavedMsg, setSettingsSavedMsg] = useState<string | null>(null);
+
+  const handleSavePlatformSettingsForm = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (onUpdatePlatformSettings) {
+      onUpdatePlatformSettings(settingsDraft);
+    }
+    setSettingsSavedMsg(
+      language === 'ar'
+        ? 'تم حفظ وتحديث تفاصيل الحسابات وأرقام الهاتف والبريد الإلكتروني في كامل المنصة!'
+        : 'Coordonnées bancaires, téléphones et e-mail mis à jour avec succès !'
+    );
+    showToast(
+      'success',
+      language === 'ar'
+        ? 'تم تحديث تفاصيل الحسابات وأرقام الهاتف والبريد الإلكتروني بنجاح!'
+        : 'Paramètres de contact et comptes mis à jour !'
+    );
+    setTimeout(() => setSettingsSavedMsg(null), 4000);
+  };
 
   const handleCopyText = (key: string, text: string) => {
-    navigator.clipboard.writeText(text);
+    try {
+      navigator.clipboard.writeText(text);
+    } catch {
+      // Ignore clipboard failure
+    }
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
+  const handleChangeAdminPin = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPinFeedback(null);
+
+    if (hasAdminPassword() && !verifyAdminPassword(currentPinInput)) {
+      setPinFeedback({
+        type: 'error',
+        text: language === 'ar' ? 'كلمة السر الحالية غير صحيحة!' : 'Le mot de passe actuel est incorrect !',
+      });
+      return;
+    }
+
+    const newPinNormalized = normalizeAdminPassword(newPinInput);
+    const confirmNormalized = normalizeAdminPassword(confirmNewPinInput);
+
+    if (newPinNormalized.length < 4) {
+      setPinFeedback({
+        type: 'error',
+        text: language === 'ar' ? 'يجب أن تتكون كلمة السر الجديدة من 4 أحرف أو أرقام على الأقل.' : 'Le nouveau mot de passe doit contenir au moins 4 caractères.',
+      });
+      return;
+    }
+
+    if (newPinNormalized !== confirmNormalized) {
+      setPinFeedback({
+        type: 'error',
+        text: language === 'ar' ? 'كلمة السر الجديدة وتأكيدها غير متطابقتين!' : 'Les deux nouveaux mots de passe ne correspondent pas !',
+      });
+      return;
+    }
+
+    saveAdminPassword(newPinNormalized);
+    setCurrentPinInput('');
+    setNewPinInput('');
+    setConfirmNewPinInput('');
+    setPinFeedback({
+      type: 'success',
+      text: language === 'ar' ? 'تم تحديث كلمة سر الإدارة بنجاح! سيتم اعتمادها عند الدخول القادم.' : 'Mot de passe administrateur mis à jour avec succès !',
+    });
+  };
+
   return (
     <div className="space-y-8 pb-16">
+      {adminToast && (
+        <div
+          className={`p-4 rounded-2xl border shadow-sm flex items-center justify-between gap-3 text-xs sm:text-sm font-bold animate-fade-in ${
+            adminToast.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-amber-50 border-amber-200 text-amber-800'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {adminToast.type === 'success' ? (
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+            ) : (
+              <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0" />
+            )}
+            <span>{adminToast.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setAdminToast(null)}
+            className="text-slate-400 hover:text-slate-600 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
@@ -145,6 +300,162 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Admin Social Media & Platform Publishing Center */}
+      <section className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center space-x-3 rtl:space-x-reverse">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 text-white flex items-center justify-center shadow-md shadow-orange-600/20">
+              <Megaphone className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-lg text-slate-900">
+                {language === 'ar' ? 'مركز النشر والترويج عبر أدوات التواصل الاجتماعي' : 'Centre de Publication & Réseaux Sociaux'}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {language === 'ar'
+                  ? 'انشر حملات المنصة مباشرة على واتساب وفيسبوك وتيليغرام وإنستغرام، أو انشر إعلاناً رسمياً يظهر لجميع الزوار.'
+                  : 'Publiez vos campagnes sur WhatsApp, Facebook, Telegram, Instagram ou publiez une annonce officielle sur la plateforme.'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Campaign Templates */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold text-slate-500">
+            {language === 'ar' ? 'قوالب جاهزة:' : 'Modèles rapides :'}
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              setSocialPostText(
+                language === 'ar'
+                  ? 'تحتاج سباك، كهربائي، فني تكييف أو مقاول بناء في تونس؟ اطلب خدمتك في ثوانٍ عبر داركم DARCOM مع أسعار واضحة وضمان الجودة!'
+                  : 'Besoin d’un plombier, électricien, frigoriste ou maçon en Tunisie ? Commandez en quelques secondes sur DARCOM !'
+              )
+            }
+            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-xs font-bold border border-slate-200 transition-colors cursor-pointer"
+          >
+            {language === 'ar' ? 'حملة للزبائن' : 'Campagne Clients'}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setSocialPostText(
+                language === 'ar'
+                  ? `حرفي أو مقاول في تونس؟ سجّل مجاناً في داركم DARCOM واحصل فوراً على ${defaultWelcomeBonus} د.ت رصيد ترحيبي لاستقبال طلبات الزبائن في ولايتك!`
+                  : `Artisan ou entrepreneur en Tunisie ? Inscrivez-vous sur DARCOM et recevez ${defaultWelcomeBonus} TND de bonus de bienvenue !`
+              )
+            }
+            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold border border-slate-200 transition-colors cursor-pointer"
+          >
+            {language === 'ar' ? 'دعوة المحترفين والحرفيين' : 'Recrutement Pros'}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setSocialPostText(
+                language === 'ar'
+                  ? 'عرض خاص في داركم DARCOM: زيارة معاينة هندسية وعرض سعر Devis مجاني لمشاريع البناء والترميم في كامل ولايات تونس!'
+                  : 'Offre spéciale DARCOM : visite technique et devis gratuit pour vos projets de construction et rénovation en Tunisie !'
+              )
+            }
+            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold border border-slate-200 transition-colors cursor-pointer"
+          >
+            {language === 'ar' ? 'حملة المقاولات والبناء' : 'Campagne BTP & Devis'}
+          </button>
+        </div>
+
+        {/* Social Post Composer & Share Buttons */}
+        <div className="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              {language === 'ar' ? 'نص المنشور الترويجي للنشر على الشبكات الاجتماعية:' : 'Texte de publication pour les réseaux sociaux :'}
+            </label>
+            <textarea
+              rows={3}
+              value={socialPostText}
+              onChange={(e) => setSocialPostText(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            />
+          </div>
+          <SocialPublishBar
+            language={language}
+            shareText={socialPostText}
+            onOpenQR={onOpenShareQR}
+          />
+        </div>
+
+        {/* Publish Official Announcement Banner on Platform */}
+        {onPublishAnnouncement && (
+          <div className="bg-gradient-to-r from-slate-900 to-[#1E3A8A] rounded-2xl p-5 text-white space-y-3 border border-slate-800">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h4 className="text-sm font-bold flex items-center gap-2">
+                <Send className="w-4 h-4 text-amber-400" />
+                <span>{language === 'ar' ? 'نشر إعلان أو شريط تنبيه رسمي داخل المنصة' : 'Publier une annonce officielle sur la plateforme'}</span>
+              </h4>
+              {platformAnnouncement && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onPublishAnnouncement(null);
+                    setAnnouncementDraft('');
+                    showToast('warning', language === 'ar' ? 'تم إيقاف الإعلان المنشور.' : 'Annonce retirée.');
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-red-300 hover:text-red-200 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{language === 'ar' ? 'إزالة الإعلان الحالي' : 'Supprimer l’annonce'}</span>
+                </button>
+              )}
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                value={announcementDraft}
+                onChange={(e) => setAnnouncementDraft(e.target.value)}
+                placeholder={
+                  language === 'ar'
+                    ? 'اكتب إعلاناً ليظهر أعلى المنصة (مثال: تخفيض 20% على صيانة المكيفات هذا الأسبوع!)...'
+                    : 'Saisissez une annonce visible en haut du site...'
+                }
+                className="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+              <button
+                type="button"
+                disabled={!announcementDraft.trim()}
+                onClick={() => {
+                  const text = announcementDraft.trim();
+                  if (!text) return;
+                  onPublishAnnouncement(text);
+                  setPublishedLogs(prev => [
+                    { id: String(Date.now()), text, date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) },
+                    ...prev,
+                  ]);
+                  showToast('success', language === 'ar' ? 'تم نشر الإعلان على واجهة المنصة بنجاح!' : 'Annonce publiée avec succès !');
+                }}
+                className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs whitespace-nowrap shadow-md disabled:opacity-50 cursor-pointer"
+              >
+                {language === 'ar' ? 'نشر على المنصة الآن' : 'Publier maintenant'}
+              </button>
+            </div>
+            {publishedLogs.length > 0 && (
+              <div className="pt-2 border-t border-white/10 space-y-1">
+                <span className="text-[11px] text-slate-300 font-semibold block">
+                  {language === 'ar' ? 'آخر الإعلانات المنشورة:' : 'Dernières publications :'}
+                </span>
+                {publishedLogs.slice(0, 3).map(log => (
+                  <div key={log.id} className="text-xs text-slate-200 flex items-center justify-between gap-2 bg-white/5 px-3 py-1.5 rounded-lg">
+                    <span className="truncate">{log.text}</span>
+                    <span className="text-[10px] text-amber-300 font-tabular flex-shrink-0">{log.date}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Disputed Cancellations & Refund Queue */}
       <section className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
@@ -253,38 +564,245 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </div>
         </div>
 
-        {/* DARCOM Official Accounts Reference with 1-Click Copy */}
-        <div className="pt-4 border-t border-indigo-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs">
-          <div>
-            <span className="font-bold text-white block">{t.darcomOfficialBeneficiary}</span>
-            <span className="text-indigo-300 text-[11px]">{language === 'ar' ? 'الحسابات الرسمية المعتمدة لاستلام مدفوعات الضمان وشحن المحافظ' : 'Comptes officiels pour encaissement séquestre & recharges'}</span>
+        {/* DARCOM Official Accounts, Phones & Email Editor */}
+        <div className="pt-5 border-t border-indigo-500/30 space-y-4">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs">
+            <div>
+              <span className="font-bold text-white flex items-center gap-1.5 text-sm">
+                <Building className="w-4 h-4 text-orange-400" />
+                <span>{language === 'ar' ? 'الحسابات المالية، أرقام الهاتف والبريد الإلكتروني الرسمي' : 'Comptes officiels, téléphones & e-mail'}</span>
+              </span>
+              <span className="text-indigo-300 text-[11px] block mt-0.5">
+                {language === 'ar'
+                  ? 'أي تعديل هنا يتحدّث مباشرة في بوابات الدفع والشحن وأسفل المنصة'
+                  : 'Toute modification s’applique immédiatement aux paiements, recharges et pied de page'}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 bg-slate-900/90 px-3 py-1.5 rounded-xl border border-indigo-500/30">
+                <span className="text-slate-400 font-medium">RIB:</span>
+                <span className="font-mono font-bold text-orange-400" dir="ltr">{platformSettings.bankRIB}</span>
+                <button
+                  type="button"
+                  onClick={() => handleCopyText('rib', platformSettings.bankRIB)}
+                  className="text-slate-400 hover:text-white p-1 cursor-pointer"
+                  title={t.copy}
+                >
+                  {copiedKey === 'rib' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+              <div className="flex items-center gap-1.5 bg-slate-900/90 px-3 py-1.5 rounded-xl border border-indigo-500/30">
+                <span className="text-slate-400 font-medium">D17:</span>
+                <span className="font-mono font-bold text-orange-400" dir="ltr">{platformSettings.d17Number}</span>
+                <button
+                  type="button"
+                  onClick={() => handleCopyText('d17', platformSettings.d17Number)}
+                  className="text-slate-400 hover:text-white p-1 cursor-pointer"
+                  title={t.copy}
+                >
+                  {copiedKey === 'd17' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 bg-slate-900/90 px-3 py-1.5 rounded-xl border border-indigo-500/30">
-              <span className="text-slate-400 font-medium">RIB:</span>
-              <span className="font-mono font-bold text-orange-400">{t.darcomRIB}</span>
+
+          {settingsSavedMsg && (
+            <div className="p-3 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+              <span>{settingsSavedMsg}</span>
+            </div>
+          )}
+
+          <form
+            onSubmit={handleSavePlatformSettingsForm}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-slate-800/80 p-4 rounded-2xl border border-indigo-500/25"
+          >
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                {language === 'ar' ? 'اسم المستفيد / الشركة' : 'Nom du bénéficiaire'}
+              </label>
+              <input
+                type="text"
+                required
+                value={settingsDraft.beneficiaryName}
+                onChange={(e) => setSettingsDraft(prev => ({ ...prev, beneficiaryName: e.target.value }))}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                {language === 'ar' ? 'رقم الحساب البنكي (RIB)' : 'RIB Bancaire'}
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                required
+                value={settingsDraft.bankRIB}
+                onChange={(e) => setSettingsDraft(prev => ({ ...prev, bankRIB: e.target.value }))}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                {language === 'ar' ? 'رقم حساب D17 البريدي' : 'Numéro D17 Poste'}
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                required
+                value={settingsDraft.d17Number}
+                onChange={(e) => setSettingsDraft(prev => ({ ...prev, d17Number: e.target.value }))}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1">
+                <Phone className="w-3.5 h-3.5 text-orange-400" />
+                <span>{language === 'ar' ? 'هاتف الدعم / الخط الساخن' : 'Téléphone Support'}</span>
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                required
+                value={settingsDraft.supportPhone}
+                onChange={(e) => setSettingsDraft(prev => ({ ...prev, supportPhone: e.target.value }))}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1">
+                <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{language === 'ar' ? 'رقم الواتساب' : 'Numéro WhatsApp'}</span>
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                required
+                value={settingsDraft.whatsappPhone}
+                onChange={(e) => setSettingsDraft(prev => ({ ...prev, whatsappPhone: e.target.value }))}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1">
+                <Mail className="w-3.5 h-3.5 text-indigo-400" />
+                <span>{language === 'ar' ? 'البريد الإلكتروني الرسمي' : 'E-mail officiel'}</span>
+              </label>
+              <input
+                type="email"
+                dir="ltr"
+                required
+                value={settingsDraft.adminEmail}
+                onChange={(e) => setSettingsDraft(prev => ({ ...prev, adminEmail: e.target.value }))}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-3 flex justify-end pt-1">
               <button
-                type="button"
-                onClick={() => handleCopyText('rib', t.darcomRIB)}
-                className="text-slate-400 hover:text-white p-1"
-                title={t.copy}
+                type="submit"
+                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
               >
-                {copiedKey === 'rib' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {language === 'ar' ? 'حفظ تفاصيل الحسابات والهاتف والبريد' : 'Enregistrer les coordonnées'}
               </button>
             </div>
-            <div className="flex items-center gap-1.5 bg-slate-900/90 px-3 py-1.5 rounded-xl border border-indigo-500/30">
-              <span className="text-slate-400 font-medium">D17:</span>
-              <span className="font-mono font-bold text-orange-400">{t.darcomD17}</span>
-              <button
-                type="button"
-                onClick={() => handleCopyText('d17', t.darcomD17)}
-                className="text-slate-400 hover:text-white p-1"
-                title={t.copy}
-              >
-                {copiedKey === 'd17' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              </button>
+          </form>
+        </div>
+
+        {/* Admin Password Security Change Section */}
+        <div className="pt-5 border-t border-indigo-500/30 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-amber-400" />
+              <h4 className="text-sm font-bold text-white">
+                {language === 'ar' ? 'تغيير كلمة سر الإدارة' : 'Changer le mot de passe de l’Administration'}
+              </h4>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowPins(!showPins)}
+              className="text-xs font-semibold text-indigo-300 hover:text-white flex items-center gap-1 self-start sm:self-auto cursor-pointer"
+            >
+              {showPins ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              <span>{showPins ? (language === 'ar' ? 'إخفاء كلمة السر' : 'Masquer') : (language === 'ar' ? 'إظهار كلمة السر' : 'Afficher')}</span>
+            </button>
           </div>
+
+          {pinFeedback && (
+            <div
+              className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 border ${
+                pinFeedback.type === 'success'
+                  ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-300'
+                  : 'bg-red-950/70 border-red-500/40 text-red-300'
+              }`}
+            >
+              {pinFeedback.type === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
+              )}
+              <span>{pinFeedback.text}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleChangeAdminPin} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end bg-slate-800/80 p-4 rounded-2xl border border-indigo-500/25">
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                {language === 'ar' ? 'كلمة السر الحالية' : 'Mot de passe actuel'}
+              </label>
+              <input
+                dir="ltr"
+                type={showPins ? 'text' : 'password'}
+                required={hasAdminPassword()}
+                autoComplete="current-password"
+                value={currentPinInput}
+                onChange={(e) => setCurrentPinInput(e.target.value)}
+                placeholder="••••"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                {language === 'ar' ? 'كلمة السر الجديدة (4+)' : 'Nouveau mot de passe (4+)'}
+              </label>
+              <input
+                dir="ltr"
+                type={showPins ? 'text' : 'password'}
+                required
+                autoComplete="new-password"
+                value={newPinInput}
+                onChange={(e) => setNewPinInput(e.target.value)}
+                placeholder="••••"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                {language === 'ar' ? 'تأكيد كلمة السر' : 'Confirmer'}
+              </label>
+              <input
+                dir="ltr"
+                type={showPins ? 'text' : 'password'}
+                required
+                autoComplete="new-password"
+                value={confirmNewPinInput}
+                onChange={(e) => setConfirmNewPinInput(e.target.value)}
+                placeholder="••••"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+            >
+              {language === 'ar' ? 'حفظ كلمة السر الجديدة' : 'Mettre à jour'}
+            </button>
+          </form>
         </div>
       </section>
 
@@ -321,15 +839,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => handleApproveTopup(top.id)}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shadow-sm"
+                    onClick={() => handleTopupAction(top.id, true)}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shadow-sm cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>{t.approve}</span>
                   </button>
                   <button
-                    onClick={() => handleApproveTopup(top.id)}
-                    className="px-4 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs flex items-center gap-1"
+                    onClick={() => handleTopupAction(top.id, false)}
+                    className="px-4 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs flex items-center gap-1 cursor-pointer"
                   >
                     <XCircle className="w-4 h-4" />
                     <span>{t.reject}</span>
@@ -372,15 +890,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => handleApproveVerification(item.id)}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shadow-sm"
+                    onClick={() => handleVerificationAction(item.id, true)}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shadow-sm cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>{t.approve}</span>
                   </button>
                   <button
-                    onClick={() => handleApproveVerification(item.id)}
-                    className="px-4 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs flex items-center gap-1"
+                    onClick={() => handleVerificationAction(item.id, false)}
+                    className="px-4 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs flex items-center gap-1 cursor-pointer"
                   >
                     <XCircle className="w-4 h-4" />
                     <span>{t.reject}</span>

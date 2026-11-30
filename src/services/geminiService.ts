@@ -1,8 +1,19 @@
 import { GoogleGenAI } from '@google/genai';
 
-const apiKey = import.meta.env.VITE_GEMINI_API_KEY || '';
+const rawApiKey = (import.meta.env.VITE_GEMINI_API_KEY || '').trim();
+const apiKey = rawApiKey && !rawApiKey.includes('YOUR_GEMINI') && !rawApiKey.includes('MY_GEMINI') ? rawApiKey : '';
 
-export const aiClient = new GoogleGenAI({ apiKey });
+function createAIClient(): GoogleGenAI | null {
+  if (!apiKey) return null;
+  try {
+    return new GoogleGenAI({ apiKey });
+  } catch (err) {
+    console.warn('Gemini AI client initialization skipped:', err);
+    return null;
+  }
+}
+
+export const aiClient = createAIClient();
 
 export async function diagnoseHomeIssue(description: string, categoryId: string, language: 'ar' | 'fr'): Promise<{
   summary: { ar: string; fr: string };
@@ -11,7 +22,7 @@ export async function diagnoseHomeIssue(description: string, categoryId: string,
   track: 'estimated_range' | 'inspection_quote';
 }> {
   try {
-    if (!apiKey) {
+    if (!aiClient) {
       // Fallback mock response if API key is not configured
       return {
         summary: {
@@ -83,7 +94,7 @@ Return a JSON object with this exact structure (no markdown code blocks, just ra
 
 export async function translateAndDraftQuote(notes: string, targetLang: 'ar' | 'fr'): Promise<string> {
   try {
-    if (!apiKey) return notes;
+    if (!aiClient) return notes;
 
     const response = await aiClient.models.generateContent({
       model: 'gemini-2.5-flash',
@@ -154,7 +165,7 @@ export async function askDarcomAIAssistant(
   }
 
   try {
-    if (apiKey) {
+    if (aiClient) {
       const prompt = `You are DARCOM AI (مساعد داركم الذكي), an expert Tunisian civil engineer, building contractor, and technical inspector.
 User Role: ${role} (${role === 'customer' ? 'Customer seeking repair or construction' : 'Verified contractor/artisan preparing quotes'})
 Language: ${language === 'ar' ? 'Tunisian/Modern Arabic' : 'French'}

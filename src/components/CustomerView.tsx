@@ -1,8 +1,27 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Language, ServiceOrder, TunisianGovernorate, ServiceTrack, CategoryId } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES, MOCK_PROVIDERS } from '../data/mockData';
-import { Search, MapPin, Wrench, Building2, Sparkles, ShieldCheck, Star, ArrowRight, ArrowLeft, Clock, Award, Phone, AlertTriangle, CheckCircle2, CreditCard } from 'lucide-react';
+import {
+  Search,
+  MapPin,
+  Wrench,
+  Building2,
+  Sparkles,
+  ShieldCheck,
+  Star,
+  ArrowRight,
+  ArrowLeft,
+  Clock,
+  Phone,
+  AlertTriangle,
+  CheckCircle2,
+  X,
+  ArrowUp,
+  Layers,
+  Users,
+  RotateCcw,
+} from 'lucide-react';
 
 interface CustomerViewProps {
   language: Language;
@@ -30,28 +49,72 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
 
   const [selectedGov, setSelectedGov] = useState<TunisianGovernorate | 'All'>('All');
   const [selectedTrack, setSelectedTrack] = useState<ServiceTrack | 'All'>('All');
+  const [selectedCategory, setSelectedCategory] = useState<CategoryId | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowScrollTop(window.scrollY > 360);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const governorates: TunisianGovernorate[] = [
     'Tunis', 'Ariana', 'Ben Arous', 'Manouba', 'Nabeul', 'Sousse', 'Sfax', 'Bizerte', 'Monastir', 'Mahdia', 'Gabes'
   ];
 
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const resetFilters = () => {
+    setSelectedGov('All');
+    setSelectedTrack('All');
+    setSelectedCategory('All');
+    setSearchQuery('');
+  };
+
+  const hasActiveFilters =
+    selectedGov !== 'All' || selectedTrack !== 'All' || selectedCategory !== 'All' || searchQuery.trim() !== '';
+
   const filteredCategories = MOCK_CATEGORIES.filter(cat => {
     if (selectedTrack !== 'All' && cat.track !== selectedTrack) return false;
+    if (selectedCategory !== 'All' && cat.id !== selectedCategory) return false;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
-      return cat.name.ar.toLowerCase().includes(q) || cat.name.fr.toLowerCase().includes(q) || cat.description.ar.toLowerCase().includes(q);
+      return (
+        cat.name.ar.toLowerCase().includes(q) ||
+        cat.name.fr.toLowerCase().includes(q) ||
+        cat.description.ar.toLowerCase().includes(q) ||
+        cat.description.fr.toLowerCase().includes(q)
+      );
     }
     return true;
   });
 
   const filteredProviders = MOCK_PROVIDERS.filter(prov => {
     if (selectedGov !== 'All' && prov.governorate !== selectedGov) return false;
+    if (selectedTrack !== 'All' && prov.track !== selectedTrack) return false;
+    if (selectedCategory !== 'All' && !prov.categories.includes(selectedCategory)) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      return (
+        prov.name.toLowerCase().includes(q) ||
+        prov.bio.ar.toLowerCase().includes(q) ||
+        prov.bio.fr.toLowerCase().includes(q) ||
+        t.governorates[prov.governorate].toLowerCase().includes(q)
+      );
+    }
     return true;
   });
 
   return (
-    <div className="space-y-12 pb-16">
+    <div className="space-y-10 pb-16">
       
       {/* Hero Section with DARCOM Branding */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0F172A] text-white py-16 px-4 sm:px-6 lg:px-8 rounded-3xl shadow-2xl border border-slate-800">
@@ -87,6 +150,16 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                 placeholder={t.searchPlaceholder}
                 className="w-full px-3 py-3 bg-transparent focus:outline-none text-sm text-slate-800 placeholder-slate-400"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="p-1 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-200 transition-colors cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
             
             <select
@@ -102,7 +175,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
 
             <button
               onClick={() => onOpenNewOrderModal('estimated_range', 'plumbing')}
-              className="px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl shadow-lg shadow-orange-600/30 transition-all flex items-center justify-center gap-2 flex-shrink-0"
+              className="px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl shadow-lg shadow-orange-600/30 transition-all flex items-center justify-center gap-2 flex-shrink-0 cursor-pointer"
             >
               <span>{t.requestService}</span>
             </button>
@@ -113,7 +186,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             <span className="text-xs text-slate-400">{language === 'ar' ? 'لديك عطل معقد أو استفسار؟ استشر مساعد جيميني الذكي:' : 'Problème complexe ? Consultez l’assistant Gemini :'}</span>
             <button
               onClick={onOpenAICopilot}
-              className="text-xs font-bold text-orange-400 hover:text-orange-300 underline flex items-center gap-1"
+              className="text-xs font-bold text-orange-400 hover:text-orange-300 underline flex items-center gap-1 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>{language === 'ar' ? 'تشخيص بالذكاء الاصطناعي' : 'Diagnostic IA'}</span>
@@ -123,9 +196,60 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         </div>
       </section>
 
+      {/* Quick Browse & Section Jump Toolbar */}
+      <nav
+        aria-label={language === 'ar' ? 'شريط التصفح السريع' : 'Navigation rapide'}
+        className="bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2"
+      >
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-0.5">
+          {activeOrders.length > 0 && (
+            <button
+              type="button"
+              onClick={() => scrollToSection('active-orders-section')}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer"
+            >
+              <Clock className="w-3.5 h-3.5" />
+              <span>{language === 'ar' ? 'طلباتي النشطة' : 'Mes demandes'}</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-orange-600 text-white text-[10px] font-tabular">
+                {activeOrders.length}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => scrollToSection('services-section')}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold whitespace-nowrap transition-all cursor-pointer"
+          >
+            <Layers className="w-3.5 h-3.5 text-orange-600" />
+            <span>{language === 'ar' ? 'الأقسام والخدمات' : 'Catégories'}</span>
+            <span className="text-[10px] text-slate-500 font-tabular">({filteredCategories.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('providers-section')}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold whitespace-nowrap transition-all cursor-pointer"
+          >
+            <Users className="w-3.5 h-3.5 text-emerald-600" />
+            <span>{language === 'ar' ? 'المهنيون المعتمدون' : 'Professionnels'}</span>
+            <span className="text-[10px] text-slate-500 font-tabular">({filteredProviders.length})</span>
+          </button>
+        </div>
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold whitespace-nowrap transition-all cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>{language === 'ar' ? 'إظهار الكل' : 'Réinitialiser'}</span>
+          </button>
+        )}
+      </nav>
+
       {/* Active Orders Widget & Disputed Cancellation Prompts */}
       {activeOrders.length > 0 && (
-        <section className="bg-orange-50 border border-orange-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+        <section id="active-orders-section" className="scroll-mt-24 bg-orange-50 border border-orange-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2 rtl:space-x-reverse">
               <Clock className="w-5 h-5 text-orange-600 animate-pulse" />
@@ -211,7 +335,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
       )}
 
       {/* Dual Track Service Categories */}
-      <section className="space-y-6">
+      <section id="services-section" className="scroll-mt-24 space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-extrabold text-slate-900">
@@ -225,25 +349,68 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           <div className="flex items-center bg-slate-200 p-1 rounded-xl text-xs font-bold">
             <button
               onClick={() => setSelectedTrack('All')}
-              className={`px-3 py-2 rounded-lg transition-all ${selectedTrack === 'All' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`}
+              className={`px-3 py-2 rounded-lg transition-all cursor-pointer ${selectedTrack === 'All' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`}
             >
               {language === 'ar' ? 'الكل' : 'Tous'}
             </button>
             <button
               onClick={() => setSelectedTrack('estimated_range')}
-              className={`px-3 py-2 rounded-lg transition-all ${selectedTrack === 'estimated_range' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-600'}`}
+              className={`px-3 py-2 rounded-lg transition-all cursor-pointer ${selectedTrack === 'estimated_range' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-600'}`}
             >
               {language === 'ar' ? 'صيانة سريعة' : 'Maintenance'}
             </button>
             <button
               onClick={() => setSelectedTrack('inspection_quote')}
-              className={`px-3 py-2 rounded-lg transition-all ${selectedTrack === 'inspection_quote' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-600'}`}
+              className={`px-3 py-2 rounded-lg transition-all cursor-pointer ${selectedTrack === 'inspection_quote' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-600'}`}
             >
               {language === 'ar' ? 'بناء ومقاولات' : 'Construction'}
             </button>
           </div>
         </div>
 
+        {/* One-Tap Category Quick Filter Strip */}
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('All')}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all cursor-pointer ${
+              selectedCategory === 'All'
+                ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-sm'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-orange-400'
+            }`}
+          >
+            {language === 'ar' ? 'كل التخصصات' : 'Toutes spécialités'}
+          </button>
+          {MOCK_CATEGORIES.map(cat => (
+            <button
+              key={'chip-' + cat.id}
+              type="button"
+              onClick={() => setSelectedCategory(selectedCategory === cat.id ? 'All' : cat.id)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all cursor-pointer ${
+                selectedCategory === cat.id
+                  ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-orange-400'
+              }`}
+            >
+              {cat.name[language]}
+            </button>
+          ))}
+        </div>
+
+        {filteredCategories.length === 0 ? (
+          <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center space-y-3">
+            <p className="text-sm font-bold text-slate-600">
+              {language === 'ar' ? 'لا توجد خدمات مطابقة لبحثك حالياً.' : 'Aucun service trouvé pour cette recherche.'}
+            </p>
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="px-4 py-2 bg-orange-600 text-white rounded-xl text-xs font-bold cursor-pointer"
+            >
+              {language === 'ar' ? 'عرض جميع الخدمات' : 'Afficher tous les services'}
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {filteredCategories.map(cat => (
             <div
@@ -277,11 +444,12 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             </div>
           ))}
         </div>
+        )}
       </section>
 
       {/* Verified Providers with 3 Objective KPIs */}
-      <section className="space-y-6">
-        <div className="flex items-center justify-between">
+      <section id="providers-section" className="scroll-mt-24 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-2xl font-extrabold text-slate-900">
               {language === 'ar' ? 'أبرز الحرفيين والمقاولين المعتمدين' : 'Artisans & Entrepreneurs Vérifiés'}
@@ -290,8 +458,26 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
               {language === 'ar' ? 'مؤشرات سلوكية موضوعية: سرعة الرد، الالتزام بالموعد، والأشغال المنجزة' : 'KPIs objectifs : réactivité, ponctualité et chantiers réussis'}
             </p>
           </div>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold self-start sm:self-auto">
+            <MapPin className="w-3.5 h-3.5" />
+            <span>{selectedGov === 'All' ? (language === 'ar' ? 'كل الولايات' : 'Toute la Tunisie') : t.governorates[selectedGov]}</span>
+          </span>
         </div>
 
+        {filteredProviders.length === 0 ? (
+          <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center space-y-3">
+            <p className="text-sm font-bold text-slate-600">
+              {language === 'ar' ? 'لا يوجد محترفون مطابقون للتصفية الحالية.' : 'Aucun professionnel ne correspond aux filtres sélectionnés.'}
+            </p>
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="px-4 py-2 bg-orange-600 text-white rounded-xl text-xs font-bold cursor-pointer"
+            >
+              {language === 'ar' ? 'إعادة ضبط التصفية' : 'Réinitialiser les filtres'}
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {filteredProviders.map(prov => (
             <div
@@ -360,7 +546,23 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             </div>
           ))}
         </div>
+        )}
       </section>
+
+      {/* Scroll Back to Top Floating Button (opposite side of AI button) */}
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label={language === 'ar' ? 'العودة إلى الأعلى' : 'Haut de page'}
+          title={language === 'ar' ? 'العودة إلى الأعلى' : 'Haut de page'}
+          className={`fixed z-30 bottom-5 sm:bottom-6 ${
+            isRtl ? 'right-5 sm:right-6' : 'left-5 sm:left-6'
+          } w-11 h-11 rounded-full bg-[#0F172A] hover:bg-orange-600 text-white shadow-xl border border-slate-700 flex items-center justify-center transition-all hover:scale-105 cursor-pointer animate-fade-in`}
+        >
+          <ArrowUp className="w-5 h-5" />
+        </button>
+      )}
 
     </div>
   );
