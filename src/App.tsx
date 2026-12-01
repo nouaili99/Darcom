@@ -18,6 +18,7 @@ import { ProviderAuthModal } from './components/ProviderAuthModal';
 import { SocialPublishBar } from './components/SocialPublishBar';
 import { AdminSlideUnlock } from './components/AdminSlideUnlock';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { PWAInstallBanner } from './components/PWAInstallButton';
 import { isAdminSessionUnlocked, setAdminSessionUnlocked } from './utils/adminAuth';
 import { PlatformSettings, loadPlatformSettings, savePlatformSettings } from './utils/platformSettings';
 import { LOCAL_PROMO_ASSETS, PROMO_UPDATED_EVENT, loadComprehensivePromo } from './utils/promoStorage';
@@ -402,6 +403,9 @@ export default function App() {
         onClick={() => setIsUserGuideOpen(true)}
         isOpen={isUserGuideOpen}
       />
+
+      {/* Install App Floating Banner */}
+      <PWAInstallBanner language={language} />
 
       {/* Offline Connectivity Indicator */}
       <OfflineIndicator language={language} />

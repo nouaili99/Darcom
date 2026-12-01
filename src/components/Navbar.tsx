@@ -105,6 +105,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             )}
 
+            <div className="flex md:hidden">
+              <PWAInstallButton language={language} compact />
+            </div>
+
             <div className="hidden md:flex">
               <PWAInstallButton language={language} />
             </div>
@@ -186,7 +190,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>{language === 'ar' ? 'تسجيل مهني' : 'Pro'}</span>
             </button>
           )}
-          <PWAInstallButton language={language} compact />
           <button
             onClick={onOpenShareQR}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/15 text-white border border-white/25 whitespace-nowrap cursor-pointer"
