@@ -2,12 +2,11 @@ import React, { useState } from 'react';
 import { Language, ServiceOrder, Provider, WalletTransaction } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_PROVIDERS, MOCK_TRANSACTIONS } from '../data/mockData';
-import { translateAndDraftQuote } from '../services/geminiService';
 import { TopUpModal } from './TopUpModal';
 import { ProviderAuthModal } from './ProviderAuthModal';
 import { SocialPublishBar } from './SocialPublishBar';
 import { PlatformSettings } from '../utils/platformSettings';
-import { Briefcase, CheckCircle2, Clock, MapPin, Phone, Sparkles, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Megaphone, Share2, Plus, X, Edit3 } from 'lucide-react';
+import { Briefcase, CheckCircle2, Clock, MapPin, Phone, FileText, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Megaphone, Share2, Plus, X, Edit3, Copy } from 'lucide-react';
 
 interface ProviderViewProps {
   language: Language;
@@ -48,7 +47,6 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
   const [etaSelection, setEtaSelection] = useState<Record<string, number>>({});
   const [quoteNotes, setQuoteNotes] = useState('');
   const [translatedQuote, setTranslatedQuote] = useState('');
-  const [isTranslating, setIsTranslating] = useState(false);
   const [isTopUpOpen, setIsTopUpOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [warningMsg, setWarningMsg] = useState<string | null>(null);
@@ -73,24 +71,13 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
     (o.status !== 'pending_dispatch' && o.status !== 'cancelled' && (o.assignedProviderPhone === currentProvider.phone || o.assignedProviderName === currentProvider.name))
   );
 
-  const handleTranslateQuote = async () => {
+  const handleFormatDevisTemplate = () => {
     if (!quoteNotes.trim()) return;
-    setIsTranslating(true);
-    try {
-      const target = language === 'ar' ? 'fr' : 'ar';
-      const res = await translateAndDraftQuote(quoteNotes, target);
-      setTranslatedQuote(res);
-    } catch (err) {
-      setTranslatedQuote(
-        err instanceof Error && err.message
-          ? err.message
-          : language === 'ar'
-          ? 'تعذرت صياغة العرض حالياً. يرجى المحاولة مجدداً.'
-          : 'Impossible de formater le devis pour le moment.'
-      );
-    } finally {
-      setIsTranslating(false);
-    }
+    const formatted =
+      language === 'ar'
+        ? `عرض سعر مبدئي (Devis DARCOM)\nالحرفي / المؤسسة: ${currentProvider.name}\nالهاتف: ${currentProvider.phone}\nالولاية: ${t.governorates[currentProvider.governorate]}\n--------------------------\nتفاصيل الأشغال المقترحة:\n• ${quoteNotes.trim()}\n--------------------------\nشروط الدفع والضمان:\n• معاينة وتنفيذ وفق معايير الجودة التونسية\n• الدفع بعد التثبت والإنجاز تحت ضمان داركم`
+        : `DEVIS ESTIMATIF DARCOM\nProfessionnel : ${currentProvider.name}\nTéléphone : ${currentProvider.phone}\nGouvernorat : ${t.governorates[currentProvider.governorate]}\n--------------------------\nDétails des travaux proposés :\n• ${quoteNotes.trim()}\n--------------------------\nConditions & Garantie :\n• Réalisation conforme aux normes tunisiennes\n• Suivi et paiement sécurisé sous garantie DARCOM`;
+    setTranslatedQuote(formatted);
   };
 
   const handleAcceptLeadWithBalanceCheck = (lead: ServiceOrder, eta: number) => {
@@ -151,7 +138,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
+              <Award className="w-3.5 h-3.5 text-amber-300" />
               <span>{language === 'ar' ? 'رصيد الترحيب التلقائي نشط' : 'Bonus de bienvenue actif'}</span>
             </div>
             <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">{t.welcomeBonusBanner}</p>
@@ -305,11 +292,11 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => document.getElementById('provider-ai-devis-section')?.scrollIntoView({ behavior: 'smooth' })}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold whitespace-nowrap cursor-pointer"
+          onClick={() => document.getElementById('provider-devis-guide-section')?.scrollIntoView({ behavior: 'smooth' })}
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold whitespace-nowrap cursor-pointer"
         >
-          <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-          <span>{language === 'ar' ? 'مساعد صياغة Devis' : 'Assistant Devis IA'}</span>
+          <FileText className="w-3.5 h-3.5 text-orange-600" />
+          <span>{language === 'ar' ? 'قالب عرض السعر Devis' : 'Modèle Devis Pro'}</span>
         </button>
         <button
           type="button"
@@ -514,45 +501,59 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
         </div>
       </section>
 
-      {/* AI Quote & Translation Helper */}
-      <section id="provider-ai-devis-section" className="scroll-mt-24 bg-gradient-to-r from-indigo-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-indigo-500/30 space-y-6">
+      {/* Professional Devis Template Helper */}
+      <section id="provider-devis-guide-section" className="scroll-mt-24 bg-[#0F172A] rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-slate-800 space-y-6">
         <div className="flex items-center space-x-3 rtl:space-x-reverse">
-          <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-md">
-            <Sparkles className="w-5 h-5 text-indigo-300 animate-pulse" />
+          <div className="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center shadow-md">
+            <FileText className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h3 className="font-bold text-lg">{language === 'ar' ? 'مساعد صياغة وعروض الأسعار الذكي' : 'Assistant Devis & Traduction Pro'}</h3>
-            <p className="text-xs text-indigo-300">{language === 'ar' ? 'صغ عروض الأسعار والمراسلات باللغتين العربية والفرنسية بضغطة زر' : 'Rédigez vos devis et messages en arabe et français instantanément'}</p>
+            <h3 className="font-bold text-lg">{language === 'ar' ? 'مولّد قالب عرض السعر (Devis Pro)' : 'Générateur de Modèle Devis Pro'}</h3>
+            <p className="text-xs text-slate-300">{language === 'ar' ? 'أدرج تفاصيل الأشغال لتوليد قالب عرض سعر منسق وجاهز للإرسال إلى الزبون' : 'Saisissez les détails des travaux pour générer un modèle de devis prêt à envoyer'}</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-2">
-              {language === 'ar' ? 'اكتب الملاحظات أو البنود بالعامية أو الفرنسية' : 'Notes ou détails du devis'}
+              {language === 'ar' ? 'بنود الأشغال والمواد والضمان' : 'Détails des travaux et fournitures'}
             </label>
             <textarea
               rows={3}
               value={quoteNotes}
               onChange={(e) => setQuoteNotes(e.target.value)}
-              placeholder={language === 'ar' ? 'مثال: تركيب أنابيب معزولة وضمان سنة كاملة...' : 'Ex: Installation tuyaux isolés avec garantie 1 an...'}
-              className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder={language === 'ar' ? 'مثال: تركيب أنابيب معزولة وضمان سنة كاملة مع تسليم خلال يومين...' : 'Ex: Installation tuyaux isolés avec garantie 1 an, délai 48h...'}
+              className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
             ></textarea>
             <button
               type="button"
-              onClick={handleTranslateQuote}
-              disabled={isTranslating || !quoteNotes.trim()}
-              className="mt-3 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md disabled:opacity-50"
+              onClick={handleFormatDevisTemplate}
+              disabled={!quoteNotes.trim()}
+              className="mt-3 px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs shadow-md disabled:opacity-50 cursor-pointer"
             >
-              {isTranslating ? 'جاري الصياغة والترجمة...' : (language === 'ar' ? 'صياغة وترجمة احترافية بالذكاء الاصطناعي' : 'Traduire & Formater Pro')}
+              {language === 'ar' ? 'توليد قالب Devis منسق' : 'Générer le modèle Devis'}
             </button>
           </div>
 
-          <div className="bg-slate-800/80 p-4 rounded-xl border border-indigo-500/25 flex flex-col justify-between">
+          <div className="bg-slate-800/80 p-4 rounded-xl border border-slate-700 flex flex-col justify-between gap-3">
             <div>
-              <span className="text-xs text-indigo-300 font-bold block mb-2">{language === 'ar' ? 'النتيجة المهنية المعتمدة:' : 'Résultat professionnel :'}</span>
-              <p className="text-xs text-slate-200 whitespace-pre-wrap">{translatedQuote || (language === 'ar' ? 'ستظهر هنا الصياغة الاحترافية الجاهزة للإرسال للزبون.' : 'Le texte formaté apparaîtra ici.')}</p>
+              <span className="text-xs text-orange-300 font-bold block mb-2">{language === 'ar' ? 'النص الجاهز للإرسال:' : 'Modèle prêt à envoyer :'}</span>
+              <p className="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">{translatedQuote || (language === 'ar' ? 'سيظهر هنا قالب عرض السعر المنسق ببياناتك المهنية.' : 'Le modèle formaté avec vos coordonnées apparaîtra ici.')}</p>
             </div>
+            {translatedQuote && (
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(translatedQuote);
+                  setProviderToast(language === 'ar' ? 'تم نسخ نص عرض السعر!' : 'Devis copié !');
+                  setTimeout(() => setProviderToast(null), 3000);
+                }}
+                className="self-end flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>{t.copy}</span>
+              </button>
+            )}
           </div>
         </div>
       </section>

@@ -8,8 +8,9 @@ import { ProviderView } from './components/ProviderView';
 import { AdminView } from './components/AdminView';
 import { NewOrderModal } from './components/NewOrderModal';
 import { LiveOrderTrackerModal } from './components/LiveOrderTrackerModal';
-import { AICopilotDrawer } from './components/AICopilotDrawer';
-import { FloatingAIAssistantButton } from './components/FloatingAIAssistantButton';
+import { UserGuideDrawer } from './components/UserGuideDrawer';
+import { FloatingUserGuideButton } from './components/FloatingUserGuideButton';
+import { PublicPromoPage } from './components/PublicPromoPage';
 import { ShareQRModal } from './components/ShareQRModal';
 import { CustomerPaymentModal } from './components/CustomerPaymentModal';
 import { SecretAdminPINModal } from './components/SecretAdminPINModal';
@@ -48,9 +49,10 @@ export default function App() {
   
   const [selectedOrderForTracker, setSelectedOrderForTracker] = useState<ServiceOrder | null>(null);
   const [selectedOrderForPayment, setSelectedOrderForPayment] = useState<ServiceOrder | null>(null);
-  const [isAICopilotOpen, setIsAICopilotOpen] = useState(false);
+  const [isUserGuideOpen, setIsUserGuideOpen] = useState(false);
   const [isShareQROpen, setIsShareQROpen] = useState(false);
   const [isProviderAuthOpen, setIsProviderAuthOpen] = useState(false);
+  const [isPublicPromoOpen, setIsPublicPromoOpen] = useState(false);
 
   const t = translations[language];
 
@@ -193,12 +195,13 @@ export default function App() {
         setLanguage={setLanguage}
         currentRole={currentRole}
         setCurrentRole={setCurrentRole}
-        onOpenAICopilot={() => setIsAICopilotOpen(true)}
+        onOpenUserGuide={() => setIsUserGuideOpen(true)}
         onOpenShareQR={() => setIsShareQROpen(true)}
         onOpenProviderAuth={() => {
           setCurrentRole('provider');
           setIsProviderAuthOpen(true);
         }}
+        onOpenPublicPromo={() => setIsPublicPromoOpen(true)}
       />
 
       {/* Main Container */}
@@ -229,7 +232,7 @@ export default function App() {
             onCustomerConfirmCancel={handleCustomerConfirmCancel}
             onCustomerConfirmAgreement={handleCustomerConfirmAgreement}
             activeOrders={orders.filter(o => o.status !== 'completed')}
-            onOpenAICopilot={() => setIsAICopilotOpen(true)}
+            onOpenUserGuide={() => setIsUserGuideOpen(true)}
           />
         )}
 
@@ -260,6 +263,7 @@ export default function App() {
             onOpenShareQR={() => setIsShareQROpen(true)}
             platformSettings={platformSettings}
             onUpdatePlatformSettings={handleUpdatePlatformSettings}
+            onOpenPublicPromo={() => setIsPublicPromoOpen(true)}
           />
         )}
       </main>
@@ -298,13 +302,19 @@ export default function App() {
         />
       )}
 
-      {/* Context-Aware AI Quick Drawer & Modal */}
-      {isAICopilotOpen && (
-        <AICopilotDrawer
+      {/* Interactive User Guide Drawer */}
+      {isUserGuideOpen && (
+        <UserGuideDrawer
           language={language}
           currentRole={currentRole}
-          onClose={() => setIsAICopilotOpen(false)}
-          onOpenRequestModalWithDetails={handleOpenNewOrder}
+          onClose={() => setIsUserGuideOpen(false)}
+          onOpenNewOrderModal={handleOpenNewOrder}
+          onOpenProviderAuth={() => {
+            setCurrentRole('provider');
+            setIsProviderAuthOpen(true);
+          }}
+          platformSettings={platformSettings}
+          defaultWelcomeBonus={defaultWelcomeBonus}
         />
       )}
 
@@ -312,6 +322,20 @@ export default function App() {
         <ShareQRModal
           language={language}
           onClose={() => setIsShareQROpen(false)}
+        />
+      )}
+
+      {/* Public Interactive Promo Page Modal */}
+      {isPublicPromoOpen && (
+        <PublicPromoPage
+          language={language}
+          onClose={() => setIsPublicPromoOpen(false)}
+          onOpenNewOrderModal={() => handleOpenNewOrder()}
+          onOpenProviderAuth={() => {
+            setCurrentRole('provider');
+            setIsProviderAuthOpen(true);
+          }}
+          onOpenUserGuide={() => setIsUserGuideOpen(true)}
         />
       )}
 
@@ -339,11 +363,11 @@ export default function App() {
         />
       )}
 
-      {/* Animated Floating AI Assistant Button (fixed bottom-5, RTL left-5 / LTR right-5) */}
-      <FloatingAIAssistantButton
+      {/* Floating User Guide Button (fixed bottom-5, RTL left-5 / LTR right-5) */}
+      <FloatingUserGuideButton
         language={language}
-        onClick={() => setIsAICopilotOpen(true)}
-        isOpen={isAICopilotOpen}
+        onClick={() => setIsUserGuideOpen(true)}
+        isOpen={isUserGuideOpen}
       />
 
       {/* Offline Connectivity Indicator */}

@@ -2,16 +2,17 @@ import React from 'react';
 import { Language, UserRole } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { PWAInstallButton } from './PWAInstallButton';
-import { ShieldCheck, Globe, UserCheck, Briefcase, Sparkles, QrCode, Share2 } from 'lucide-react';
+import { ShieldCheck, Globe, UserCheck, Briefcase, BookOpen, Share2, Megaphone } from 'lucide-react';
 
 interface NavbarProps {
   language: Language;
   setLanguage: (lang: Language) => void;
   currentRole: UserRole;
   setCurrentRole: (role: UserRole) => void;
-  onOpenAICopilot: () => void;
+  onOpenUserGuide: () => void;
   onOpenShareQR: () => void;
   onOpenProviderAuth?: () => void;
+  onOpenPublicPromo?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -19,9 +20,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   setLanguage,
   currentRole,
   setCurrentRole,
-  onOpenAICopilot,
+  onOpenUserGuide,
   onOpenShareQR,
   onOpenProviderAuth,
+  onOpenPublicPromo,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -107,13 +109,25 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>{language === 'ar' ? 'نشر ومشاركة' : 'Partager'}</span>
             </button>
 
-            {/* AI Assistant Button */}
+            {/* Public Promo Page Button if published */}
+            {onOpenPublicPromo && (
+              <button
+                type="button"
+                onClick={onOpenPublicPromo}
+                className="hidden xl:flex items-center space-x-1.5 rtl:space-x-reverse px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 text-white text-xs font-extrabold shadow-sm hover:scale-105 transition-all cursor-pointer"
+              >
+                <Megaphone className="w-3.5 h-3.5 animate-pulse" />
+                <span>{language === 'ar' ? 'صفحة العروض التفاعلية' : 'Page Promo'}</span>
+              </button>
+            )}
+
+            {/* User Guide Button */}
             <button
-              onClick={onOpenAICopilot}
-              className="hidden lg:flex items-center space-x-2 rtl:space-x-reverse px-3.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-indigo-300 text-sm font-medium transition-all shadow-sm"
+              onClick={onOpenUserGuide}
+              className="hidden lg:flex items-center space-x-2 rtl:space-x-reverse px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-orange-300 text-sm font-medium transition-all shadow-sm cursor-pointer"
             >
-              <Sparkles className="w-4 h-4 text-indigo-400 animate-pulse" />
-              <span>{t.aiAssistantTitle}</span>
+              <BookOpen className="w-4 h-4 text-orange-400" />
+              <span>{t.userGuideTitle}</span>
             </button>
 
             {/* Language Switcher */}
@@ -154,7 +168,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={onOpenProviderAuth}
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-orange-600/20 text-orange-300 border border-orange-500/35 whitespace-nowrap"
             >
-              <Sparkles className="w-3.5 h-3.5 text-orange-400" />
+              <Briefcase className="w-3.5 h-3.5 text-orange-400" />
               <span>{language === 'ar' ? 'تسجيل مهني' : 'Pro'}</span>
             </button>
           )}

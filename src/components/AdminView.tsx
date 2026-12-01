@@ -11,6 +11,7 @@ import {
 } from '../utils/adminAuth';
 import { SocialPublishBar } from './SocialPublishBar';
 import { PlatformSettings, DEFAULT_PLATFORM_SETTINGS } from '../utils/platformSettings';
+import { AdminPromoManager } from './AdminPromoManager';
 
 interface AdminViewProps {
   language: Language;
@@ -23,6 +24,7 @@ interface AdminViewProps {
   onOpenShareQR?: () => void;
   platformSettings?: PlatformSettings;
   onUpdatePlatformSettings?: (next: PlatformSettings) => void;
+  onOpenPublicPromo?: () => void;
 }
 
 export const AdminView: React.FC<AdminViewProps> = ({
@@ -36,6 +38,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   onOpenShareQR,
   platformSettings = DEFAULT_PLATFORM_SETTINGS,
   onUpdatePlatformSettings,
+  onOpenPublicPromo,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -249,6 +252,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </button>
         )}
       </div>
+
+      {/* Admin Promotional Media & Public Page Manager */}
+      <AdminPromoManager
+        language={language}
+        onOpenPublicPromo={onOpenPublicPromo || (() => {})}
+      />
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

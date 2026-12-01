@@ -7,7 +7,7 @@ import {
   MapPin,
   Wrench,
   Building2,
-  Sparkles,
+  BookOpen,
   ShieldCheck,
   Star,
   ArrowRight,
@@ -31,7 +31,7 @@ interface CustomerViewProps {
   onCustomerConfirmCancel: (orderId: string) => void;
   onCustomerConfirmAgreement: (orderId: string) => void;
   activeOrders: ServiceOrder[];
-  onOpenAICopilot: () => void;
+  onOpenUserGuide: () => void;
 }
 
 export const CustomerView: React.FC<CustomerViewProps> = ({
@@ -42,7 +42,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   onCustomerConfirmCancel,
   onCustomerConfirmAgreement,
   activeOrders,
-  onOpenAICopilot,
+  onOpenUserGuide,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -181,15 +181,20 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             </button>
           </div>
 
-          {/* Quick AI Trigger Banner */}
+          {/* Quick User Guide Banner */}
           <div className="flex items-center justify-center gap-2 pt-2">
-            <span className="text-xs text-slate-400">{language === 'ar' ? 'لديك عطل معقد أو استفسار؟ استشر مساعد جيميني الذكي:' : 'Problème complexe ? Consultez l’assistant Gemini :'}</span>
+            <span className="text-xs text-slate-400">
+              {language === 'ar'
+                ? 'تريد معرفة خطوات الطلب، الأسعار التقديرية، أو ضمان داركم؟'
+                : 'Besoin d’aide pour commander ou consulter les tarifs ?'}
+            </span>
             <button
-              onClick={onOpenAICopilot}
+              type="button"
+              onClick={onOpenUserGuide}
               className="text-xs font-bold text-orange-400 hover:text-orange-300 underline flex items-center gap-1 cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{language === 'ar' ? 'تشخيص بالذكاء الاصطناعي' : 'Diagnostic IA'}</span>
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>{language === 'ar' ? 'افتح دليل المستخدم' : 'Ouvrir le guide'}</span>
             </button>
           </div>
 

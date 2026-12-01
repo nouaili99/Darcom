@@ -4,12 +4,12 @@ export const translations = {
   ar: {
     appTitle: 'DARCOM | داركم',
     appSubtitle: 'خدمات وحلول بناء في تونس • Solutions Services & Bâtiment Tunisie',
-    tagline: 'من الصيانة السريعة إلى مقاولات البناء الكبرى، مدعوم بالذكاء الاصطناعي',
+    tagline: 'من الصيانة السريعة إلى مقاولات البناء الكبرى في جميع ولايات تونس',
     
     navCustomer: 'واجهة الزبون',
     navProvider: 'لوحة المحترف',
     navAdmin: 'الإدارة والتحكم',
-    aiAssistantTitle: 'المساعد الذكي (جيميني)',
+    userGuideTitle: 'دليل المستخدم',
     
     governorates: {
       Tunis: 'تونس العاصمة',
@@ -67,10 +67,6 @@ export const translations = {
     confirm: 'تأكيد',
     success: 'نجاح!',
     error: 'خطأ',
-    chatWithAI: 'استشر المساعد الذكي',
-    aiDiagnosePrompt: 'صِف المشكلة أو ارفع صورة للعطل، وسيقوم جيميني بالتشخيص وتحديد السعر التقديري...',
-    analyzeWithAI: 'تحليل المشكلة بالذكاء الاصطناعي',
-    applyAIResults: 'تطبيق النتائج على طلب الخدمة',
     
     statuses: {
       pending_dispatch: 'في انتظار الإسناد',
@@ -147,31 +143,10 @@ export const translations = {
     darcomRIB: '14 050 0000000000123 45',
     darcomD17: '+216 98 000 123',
 
-    // Floating AI Assistant & Drawer
-    floatingAIPill: 'اسأل مساعد داركم الذكي ✨',
-    floatingAITooltip: 'مساعد داركم الذكي (Gemini AI) جاهز لمساعدتك في أي وقت',
-    aiDrawerTitle: 'مساعد داركم الذكي (Gemini AI)',
-    aiDrawerSubtitleCustomer: 'تشخيص فوري للأعطال، تقدير الأسعار بالدينار التونسي، وتعبئة طلبك بنقرة واحدة',
-    aiDrawerSubtitleProvider: 'مساعدك الفني لصياغة عروض الأسعار Devis، حساب التكاليف، والتواصل مع الزبائن',
-    aiPromptDiagnose: 'تشخيص عطل ووصف الحل',
-    aiPromptDiagnoseSample: 'عندي تسريب مياه قوي تحت حوض المطبخ وصوت تنقيط في الجدار',
-    aiPromptEstimate: 'تقدير تكلفة صيانة أو ترميم',
-    aiPromptEstimateSample: 'كم تكلفة دهان شقة 100م² مع المعجون في تونس العاصمة؟',
-    aiPromptAutoFill: 'تعبئة طلب خدمة تلقائياً',
-    aiPromptAutoFillSample: 'محتاج فني تكييف لفك وتركيب مكيّف سبليت في أريانة اليوم',
-    aiPromptDraftDevis: 'صياغة عرض سعر Devis احترافي',
-    aiPromptDraftDevisSample: 'صياغة عرض سعر مفصل لزبون يشمل تغيير شبكة مياه PEX وتركيب سخان ماء',
-    aiPromptTranslateNotes: 'ترجمة وتنسيق ملاحظات الزبون (عربي ↔ فرنسي)',
-    aiPromptTranslateNotesSample: 'ترجم هذا التقرير للفرنسية: تم فحص التوصيلات الكهربائية ويوجد التماس في القاطع الرئيسي',
-    aiPromptCostTips: 'نصائح لاحتساب تكلفة المواد واليد العاملة',
-    aiPromptCostTipsSample: 'كيف أحسب كلفة المتر المربع في أشغال الزليج والسيراميك مع نسبة الربح؟',
-    aiThinking: 'جاري التفكير والتحليل عبر Gemini 4 AI...',
-    aiStartRequestWithDiagnosis: 'تحويل التشخيص إلى طلب خدمة فوري 🚀',
-    aiCopyResponse: 'نسخ الإجابة',
-    aiResponseCopied: 'تم النسخ!',
-    clearChat: 'محادثة جديدة',
-    aiPlaceholderCustomer: 'اسأل جيميني عن أي عطل، تكلفة ترميم، أو خدمة منزلية...',
-    aiPlaceholderProvider: 'اطلب صياغة Devis، ترجمة ملاحظات، أو استفسار فني...',
+    // Floating User Guide & Drawer
+    floatingGuidePill: 'دليل المستخدم 📖',
+    floatingGuideTooltip: 'دليل استخدام منصة داركم والأسعار التقديرية والضمان',
+    guideDrawerTitle: 'دليل المستخدم الشامل لمنصة داركم',
 
     providerDashboard: 'لوحة تحكم الحرفي والمقاول',
     myLeads: 'الطلبات الواردة في منطقتك',
@@ -201,12 +176,12 @@ export const translations = {
   fr: {
     appTitle: 'DARCOM | داركم',
     appSubtitle: 'Solutions Services & Bâtiment Tunisie',
-    tagline: 'De la maintenance rapide aux grands chantiers, propulsé par l’IA Gemini',
+    tagline: 'De la maintenance rapide aux grands chantiers partout en Tunisie',
     
     navCustomer: 'Espace Client',
     navProvider: 'Espace Pro',
     navAdmin: 'Administration',
-    aiAssistantTitle: 'Assistant Intelligent (Gemini)',
+    userGuideTitle: 'Guide d’Utilisation',
     
     governorates: {
       Tunis: 'Tunis',
@@ -264,10 +239,6 @@ export const translations = {
     confirm: 'Confirmer',
     success: 'Succès !',
     error: 'Erreur',
-    chatWithAI: 'Assistant IA Gemini',
-    aiDiagnosePrompt: 'Décrivez le problème ou ajoutez une photo, Gemini diagnostique et estime le coût...',
-    analyzeWithAI: 'Analyser avec l’IA',
-    applyAIResults: 'Appliquer au formulaire',
     
     statuses: {
       pending_dispatch: 'En attente d’affectation',
@@ -343,31 +314,10 @@ export const translations = {
     darcomRIB: '14 050 0000000000123 45',
     darcomD17: '+216 98 000 123',
 
-    // Floating AI Assistant & Drawer
-    floatingAIPill: 'Assistant IA DARCOM ✨',
-    floatingAITooltip: 'Assistant DARCOM IA (Gemini 4) disponible 24/7',
-    aiDrawerTitle: 'Assistant Intelligent DARCOM (Gemini)',
-    aiDrawerSubtitleCustomer: 'Diagnostic instantané, estimation en TND et préparation de votre demande en 1 clic',
-    aiDrawerSubtitleProvider: 'Votre copilote pro pour chiffrer vos devis et communiquer avec les clients',
-    aiPromptDiagnose: 'Diagnostiquer une panne',
-    aiPromptDiagnoseSample: 'Fuite importante sous l’évier et bruit d’écoulement dans la cloison',
-    aiPromptEstimate: 'Estimer un coût de travaux',
-    aiPromptEstimateSample: 'Quel est le coût moyen pour peindre un appartement de 100m² à Tunis ?',
-    aiPromptAutoFill: 'Remplir ma demande',
-    aiPromptAutoFillSample: 'Besoin d’un technicien pour démontage et pose climatiseur split à l’Ariana',
-    aiPromptDraftDevis: 'Rédiger un Devis professionnel',
-    aiPromptDraftDevisSample: 'Rédiger un devis détaillé pour remplacement tuyauterie PEX et chauffe-eau',
-    aiPromptTranslateNotes: 'Traduire notes client (AR ↔ FR)',
-    aiPromptTranslateNotesSample: 'Traduire en français : تم فحص التوصيلات الكهربائية وتحديد العطل في القاطع الرئيسي',
-    aiPromptCostTips: 'Conseils chiffrage matériaux & main-d’œuvre',
-    aiPromptCostTipsSample: 'Comment chiffrer le m² de pose carrelage en Tunisie avec la marge ?',
-    aiThinking: 'Gemini 4 AI analyse et prépare la réponse...',
-    aiStartRequestWithDiagnosis: 'Créer la demande avec ce diagnostic 🚀',
-    aiCopyResponse: 'Copier',
-    aiResponseCopied: 'Copié !',
-    clearChat: 'Nouvelle discussion',
-    aiPlaceholderCustomer: 'Décrivez une panne, demandez une estimation en TND...',
-    aiPlaceholderProvider: 'Demandez la rédaction d’un devis, calcul de coût, traduction...',
+    // Floating User Guide & Drawer
+    floatingGuidePill: 'Guide d’Utilisation 📖',
+    floatingGuideTooltip: 'Consultez le guide DARCOM, les tarifs et garanties',
+    guideDrawerTitle: 'Guide d’Utilisation DARCOM',
 
     providerDashboard: 'Tableau de bord Artisan / Entrepreneur',
     myLeads: 'Chantiers & Demandes dans votre zone',

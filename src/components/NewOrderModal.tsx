@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { Language, CategoryId, TunisianGovernorate, ServiceTrack, UrgencyLevel, ServiceOrder } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES } from '../data/mockData';
-import { diagnoseHomeIssue } from '../services/geminiService';
-import { X, Sparkles, MapPin, Wrench, Calendar, Clock, Phone, CheckCircle2, ArrowRight, ArrowLeft, ShieldCheck, Upload } from 'lucide-react';
+import { X, BookOpen, MapPin, Wrench, Calendar, Clock, CheckCircle2, ArrowRight, ArrowLeft, ShieldCheck } from 'lucide-react';
 
 interface NewOrderModalProps {
   language: Language;
@@ -35,68 +34,16 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
   const [scheduledDateTime, setScheduledDateTime] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
-  
-  // AI State
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const [issuePhotoPreview, setIssuePhotoPreview] = useState<string | null>(null);
-  const [issuePhotoBase64, setIssuePhotoBase64] = useState<string | undefined>(undefined);
-  const [issuePhotoMime, setIssuePhotoMime] = useState<string | undefined>(undefined);
-  const [aiResult, setAiResult] = useState<{
-    summary: { ar: string; fr: string };
-    estimatedRangeTND?: { min: number; max: number };
-    recommendedAction: { ar: string; fr: string };
-    track: ServiceTrack;
-  } | null>(null);
 
   // OTP State
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
-  const [otpVerified, setOtpVerified] = useState(false);
 
   const governorates: TunisianGovernorate[] = [
     'Tunis', 'Ariana', 'Ben Arous', 'Manouba', 'Nabeul', 'Sousse', 'Sfax', 'Bizerte', 'Monastir', 'Mahdia', 'Gabes'
   ];
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        setIssuePhotoPreview(reader.result);
-        const match = reader.result.match(/^data:(.*?);base64,(.*)$/);
-        if (match) {
-          setIssuePhotoMime(match[1]);
-          setIssuePhotoBase64(match[2]);
-        }
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleAiDiagnose = async () => {
-    if (!description.trim() && !issuePhotoBase64) return;
-    setIsAnalyzing(true);
-    setAiError(null);
-    try {
-      const result = await diagnoseHomeIssue(description, categoryId, language, issuePhotoBase64, issuePhotoMime);
-      setAiResult(result);
-      if (result.track) {
-        setTrack(result.track);
-      }
-    } catch (err) {
-      setAiError(
-        err instanceof Error && err.message
-          ? err.message
-          : language === 'ar'
-          ? 'تعذر إجراء التشخيص حالياً.'
-          : 'Impossible d’effectuer le diagnostic.'
-      );
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
+  const selectedCategoryObj = MOCK_CATEGORIES.find((c) => c.id === categoryId);
 
   const handleSendOTP = (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,40 +51,34 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
     setOtpSent(true);
   };
 
-  const handleVerifyOTP = () => {
-    if (otpCode.length === 4 || otpCode === '1234' || otpCode.length > 0) {
-      setOtpVerified(true);
-      
-      const catObj = MOCK_CATEGORIES.find(c => c.id === categoryId);
-      const fee = catObj ? catObj.acceptanceFeeTND : (track === 'inspection_quote' ? 15.00 : 3.00);
+  const handleVerifyOTP = (codeToVerify?: string | any) => {
+    const fee = selectedCategoryObj ? selectedCategoryObj.acceptanceFeeTND : track === 'inspection_quote' ? 15.00 : 3.00;
 
-      const newOrder: ServiceOrder = {
-        id: 'ord-' + Math.floor(1000 + Math.random() * 9000),
-        customerId: 'cust-current',
-        customerName,
-        customerPhone,
-        governorate,
-        address,
-        categoryId,
-        track,
-        urgency,
-        scheduledDateTime: urgency === 'scheduled' ? scheduledDateTime : undefined,
-        description,
-        aiDiagnosis: aiResult || undefined,
-        status: 'pending_dispatch',
-        acceptanceFeeTND: fee,
-        phoneRevealed: false,
-        createdAt: new Date().toISOString()
-      };
+    const newOrder: ServiceOrder = {
+      id: 'ord-' + Math.floor(1000 + Math.random() * 9000),
+      customerId: 'cust-current',
+      customerName,
+      customerPhone,
+      governorate,
+      address,
+      categoryId,
+      track,
+      urgency,
+      scheduledDateTime: urgency === 'scheduled' ? scheduledDateTime : undefined,
+      description,
+      status: 'pending_dispatch',
+      acceptanceFeeTND: fee,
+      phoneRevealed: false,
+      createdAt: new Date().toISOString()
+    };
 
-      onSubmitOrder(newOrder);
-    }
+    onSubmitOrder(newOrder);
   };
 
   return (
     <div className="fixed inset-0 z-[70] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-100 my-8">
-        
+
         {/* Header */}
         <div className="bg-[#0F172A] text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
@@ -151,9 +92,10 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
               </p>
             </div>
           </div>
-          <button 
+          <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition-colors"
+            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -168,7 +110,7 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
           <div className="w-12 h-0.5 bg-slate-200"></div>
           <div className={`flex items-center space-x-2 rtl:space-x-reverse ${step >= 2 ? 'text-orange-600' : ''}`}>
             <span className={`w-6 h-6 rounded-full flex items-center justify-center text-white ${step >= 2 ? 'bg-orange-600' : 'bg-slate-300'}`}>2</span>
-            <span>{language === 'ar' ? 'التفاصيل والذكاء الاصطناعي' : 'Détails & IA'}</span>
+            <span>{language === 'ar' ? 'تفاصيل الطلب والموعد' : 'Détails & Créneau'}</span>
           </div>
           <div className="w-12 h-0.5 bg-slate-200"></div>
           <div className={`flex items-center space-x-2 rtl:space-x-reverse ${step >= 3 ? 'text-orange-600' : ''}`}>
@@ -178,12 +120,11 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
         </div>
 
         <div className="p-6">
-          
+
           {/* STEP 1: Track & Category & Governorate */}
           {step === 1 && (
             <div className="space-y-6">
-              
-              {/* Track Switcher */}
+
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-2">
                   {language === 'ar' ? 'اختر مسار الخدمة' : 'Choisir le type de service'}
@@ -227,7 +168,6 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                 </div>
               </div>
 
-              {/* Governorate Selector */}
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-2 flex items-center gap-1.5">
                   <MapPin className="w-4 h-4 text-orange-600" />
@@ -246,7 +186,6 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                 </select>
               </div>
 
-              {/* Categories Grid */}
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-2">
                   {language === 'ar' ? 'اختر الاختصاص أو القسم' : 'Choisir la catégorie'}
@@ -271,12 +210,11 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                 </div>
               </div>
 
-              {/* Next Step Button */}
               <div className="flex justify-end pt-4 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold flex items-center space-x-2 rtl:space-x-reverse shadow-lg shadow-orange-600/30 transition-all"
+                  className="px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold flex items-center space-x-2 rtl:space-x-reverse shadow-lg shadow-orange-600/30 transition-all cursor-pointer"
                 >
                   <span>{language === 'ar' ? 'التالي: تفاصيل المشكلة' : 'Suivant: Détails'}</span>
                   {isRtl ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
@@ -286,10 +224,10 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
             </div>
           )}
 
-          {/* STEP 2: Description & AI Diagnoser */}
+          {/* STEP 2: Description & Service Reference Guide */}
           {step === 2 && (
             <div className="space-y-6">
-              
+
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-2">
                   {language === 'ar' ? 'صِف المشكلة أو تفاصيل المشروع باختصار' : 'Décrivez le problème ou le projet'}
@@ -303,80 +241,30 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                 ></textarea>
               </div>
 
-              {/* Optional Issue Photo Upload */}
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
-                <div className="flex items-center gap-2 text-xs text-slate-600 font-medium">
-                  <Upload className="w-4 h-4 text-orange-600 flex-shrink-0" />
-                  <span>{language === 'ar' ? 'إرفاق صورة للعطل (اختياري لتحليل أدق بالذكاء الاصطناعي)' : 'Joindre une photo du problème (optionnel pour diagnostic IA)'}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {issuePhotoPreview && (
-                    <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-slate-300">
-                      <img src={issuePhotoPreview} alt="Issue" className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIssuePhotoPreview(null);
-                          setIssuePhotoBase64(undefined);
-                          setIssuePhotoMime(undefined);
-                        }}
-                        className="absolute inset-0 bg-black/50 text-white flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+              {/* Quick User Guide & Estimated Price Reference Card */}
+              <div className="bg-slate-900 rounded-2xl p-4 text-white shadow-lg border border-slate-700 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-orange-400" />
+                    <span className="font-bold text-sm text-orange-300">
+                      {language === 'ar' ? 'دليل الطلب والتكلفة التقديرية' : 'Guide & Tarif indicatif'}
+                    </span>
+                  </div>
+                  {selectedCategoryObj?.estimatedBasePriceTND ? (
+                    <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold font-tabular">
+                      {selectedCategoryObj.estimatedBasePriceTND.min} - {selectedCategoryObj.estimatedBasePriceTND.max} {t.tndCurrency}
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 text-xs font-bold">
+                      {t.inspectionVisit}
+                    </span>
                   )}
-                  <label className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-orange-500 text-xs font-bold text-slate-700 cursor-pointer">
-                    {language === 'ar' ? 'اختيار صورة' : 'Choisir photo'}
-                    <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
-                  </label>
                 </div>
-              </div>
-
-              {/* AI Diagnoser Box */}
-              <div className="bg-gradient-to-r from-indigo-900 to-slate-900 rounded-2xl p-4 text-white shadow-lg border border-indigo-500/30">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                    <Sparkles className="w-5 h-5 text-indigo-400 animate-pulse" />
-                    <span className="font-bold text-sm text-indigo-200">{t.aiAssistantTitle}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleAiDiagnose}
-                    disabled={isAnalyzing || (!description.trim() && !issuePhotoBase64)}
-                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition-all disabled:opacity-50 cursor-pointer"
-                  >
-                    {isAnalyzing
-                      ? (language === 'ar' ? 'جاري التحليل...' : 'Analyse en cours...')
-                      : t.analyzeWithAI}
-                  </button>
-                </div>
-
-                {aiError && (
-                  <div className="mt-2 bg-red-900/50 border border-red-400/40 rounded-xl p-2.5 text-xs text-red-200">
-                    {aiError}
-                  </div>
-                )}
-
-                {aiResult ? (
-                  <div className="mt-3 bg-slate-800/80 rounded-xl p-3 border border-indigo-500/20 text-xs space-y-2">
-                    <p className="text-slate-200 font-medium">
-                      <strong className="text-indigo-400">{language === 'ar' ? 'التشخيص:' : 'Diagnostic :'}</strong> {aiResult.summary[language]}
-                    </p>
-                    {aiResult.estimatedRangeTND && (
-                      <p className="text-emerald-400 font-bold">
-                        {t.estimatedPrice}: {aiResult.estimatedRangeTND.min} - {aiResult.estimatedRangeTND.max} {t.tndCurrency}
-                      </p>
-                    )}
-                    <p className="text-slate-300">
-                      <strong className="text-orange-400">{language === 'ar' ? 'التوصية:' : 'Recommandation :'}</strong> {aiResult.recommendedAction[language]}
-                    </p>
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-400">
-                    {language === 'ar' ? 'انقر على زر التحليل لكي يمنحك جيميني تشخيصاً فورياً ونطاق السعر التقريبي بالدينار التونسي.' : 'Cliquez sur Analyser pour obtenir un diagnostic instantané et une estimation en TND.'}
-                  </p>
-                )}
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {language === 'ar'
+                    ? 'للحصول على استجابة أسرع من الحرفيين في ولايتك، اذكر طبيعة العطل بدقة (مثلاً: مكان التسريب، الطابق، أو المساحة التقريبية).'
+                    : 'Pour une prise en charge rapide, précisez le type de panne, l’étage ou la surface approximative.'}
+                </p>
               </div>
 
               {/* Urgency / Schedule Selector */}
@@ -428,7 +316,7 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50"
+                  className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50 cursor-pointer"
                 >
                   {language === 'ar' ? 'السابق' : 'Précédent'}
                 </button>
@@ -436,7 +324,7 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                   type="button"
                   onClick={() => setStep(3)}
                   disabled={!description.trim()}
-                  className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm flex items-center space-x-2 rtl:space-x-reverse shadow-lg shadow-orange-600/30 disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm flex items-center space-x-2 rtl:space-x-reverse shadow-lg shadow-orange-600/30 disabled:opacity-50 cursor-pointer"
                 >
                   <span>{language === 'ar' ? 'التالي: معلومات الاتصال' : 'Suivant: Contact'}</span>
                   {isRtl ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
@@ -449,7 +337,7 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
           {/* STEP 3: Contact Info & OTP SMS Confirmation */}
           {step === 3 && (
             <form onSubmit={handleSendOTP} className="space-y-6">
-              
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-1">
@@ -493,7 +381,6 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                 />
               </div>
 
-              {/* OTP Simulation Section */}
               {otpSent ? (
                 <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 space-y-3">
                   <div className="flex items-center space-x-2 rtl:space-x-reverse text-orange-800">
@@ -508,14 +395,20 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                       type="text"
                       maxLength={4}
                       value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setOtpCode(val);
+                        if (val.length >= 4) {
+                          handleVerifyOTP(val);
+                        }
+                      }}
                       placeholder="1234"
                       className="w-32 px-4 py-2 text-center font-bold tracking-widest text-lg rounded-xl border border-orange-300 bg-white"
                     />
                     <button
                       type="button"
                       onClick={handleVerifyOTP}
-                      className="flex-1 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm shadow-md"
+                      className="flex-1 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm shadow-md cursor-pointer"
                     >
                       {t.verifyOTP}
                     </button>
@@ -526,13 +419,13 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50"
+                    className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50 cursor-pointer"
                   >
                     {language === 'ar' ? 'السابق' : 'Précédent'}
                   </button>
                   <button
                     type="submit"
-                    className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm flex items-center space-x-2 rtl:space-x-reverse shadow-lg shadow-orange-600/30"
+                    className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm flex items-center space-x-2 rtl:space-x-reverse shadow-lg shadow-orange-600/30 cursor-pointer"
                   >
                     <span>{t.submitOrder}</span>
                     <CheckCircle2 className="w-4 h-4" />
