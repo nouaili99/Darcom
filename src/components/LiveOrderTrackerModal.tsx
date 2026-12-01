@@ -3,13 +3,14 @@ import { Language, ServiceOrder } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
 import { SafeImage } from './SafeImage';
-import { X, CheckCircle2, Clock, Phone, Star, ShieldCheck, AlertCircle, Award } from 'lucide-react';
+import { X, CheckCircle2, Clock, Phone, Star, ShieldCheck, AlertCircle, Lock } from 'lucide-react';
 
 interface LiveOrderTrackerModalProps {
   language: Language;
   order: ServiceOrder;
   onClose: () => void;
   onUpdateStatus: (orderId: string, status: ServiceOrder['status'], rating?: number, review?: string) => void;
+  onOpenPaymentModal?: (order: ServiceOrder) => void;
 }
 
 export const LiveOrderTrackerModal: React.FC<LiveOrderTrackerModalProps> = ({
@@ -17,6 +18,7 @@ export const LiveOrderTrackerModal: React.FC<LiveOrderTrackerModalProps> = ({
   order,
   onClose,
   onUpdateStatus,
+  onOpenPaymentModal,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -142,13 +144,33 @@ export const LiveOrderTrackerModal: React.FC<LiveOrderTrackerModalProps> = ({
                       <span>{order.assignedProviderName}</span>
                       <ShieldCheck className="w-4 h-4 text-emerald-300" />
                     </h5>
-                    <a
-                      href={`tel:${order.assignedProviderPhone}`}
-                      className="text-xs text-amber-200 flex items-center gap-1 mt-0.5 hover:underline font-tabular"
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>{order.assignedProviderPhone}</span>
-                    </a>
+                    {order.phoneRevealed && order.escrowPaid && order.assignedProviderPhone ? (
+                      <a
+                        href={`tel:${order.assignedProviderPhone}`}
+                        className="text-xs text-amber-200 flex items-center gap-1 mt-0.5 hover:underline font-tabular"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        <span>{order.assignedProviderPhone}</span>
+                      </a>
+                    ) : (
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] text-sky-100 flex items-center gap-1 font-tabular" dir="ltr">
+                          <Lock className="w-3 h-3 text-amber-300" />
+                          <span>+216 •• ••• •••</span>
+                        </span>
+                        {onOpenPaymentModal && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenPaymentModal(order)}
+                            className="px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[10px] font-extrabold cursor-pointer shadow-sm"
+                          >
+                            {language === 'ar'
+                              ? 'ادفع لتأكيد الضمان وكشف الرقم'
+                              : 'Payer pour révéler le numéro'}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
                 {order.etaMinutes && (

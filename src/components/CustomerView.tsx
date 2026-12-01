@@ -14,7 +14,7 @@ import {
   ArrowRight,
   ArrowLeft,
   Clock,
-  Phone,
+  Lock,
   AlertTriangle,
   CheckCircle2,
   X,
@@ -553,17 +553,21 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-                <a
-                  href={`tel:${prov.phone}`}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 font-tabular"
+              <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                <span
+                  className="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold flex items-center gap-1.5 border border-slate-200"
+                  title={
+                    language === 'ar'
+                      ? 'رقم الهاتف محمي لمنع التواصل خارج المنصة ويظهر بعد الدفع'
+                      : 'Numéro protégé — débloqué après paiement'
+                  }
                 >
-                  <Phone className="w-3.5 h-3.5 text-orange-600" />
-                  <span>{prov.phone}</span>
-                </a>
+                  <Lock className="w-3.5 h-3.5 text-orange-600 flex-shrink-0" />
+                  <span>{language === 'ar' ? 'رقم محمي (بعد الدفع)' : 'N° protégé'}</span>
+                </span>
                 <button
                   onClick={() => onOpenNewOrderModal(prov.track, prov.categories[0])}
-                  className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-md shadow-orange-600/30"
+                  className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-md shadow-orange-600/30 cursor-pointer"
                 >
                   {t.bookNow}
                 </button>

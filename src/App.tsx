@@ -39,6 +39,7 @@ export default function App() {
   };
 
   const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(() => isAdminSessionUnlocked());
+  const [isProviderAuthenticated, setIsProviderAuthenticated] = useState<boolean>(false);
   const [isSecretAdminModalOpen, setIsSecretAdminModalOpen] = useState(false);
   const [copyrightClicks, setCopyrightClicks] = useState(0);
   const [clickTimer, setClickTimer] = useState<any>(null);
@@ -227,8 +228,14 @@ export default function App() {
     showAppToast(language === 'ar' ? 'تم تأكيد الاتفاق واستمرار العمل تحت حماية ضمان داركم.' : 'Accord confirmé, chantier en cours sous garantie DARCOM.');
   };
 
-  const handlePaymentSubmitted = (_orderId: string, ref: string, _method: string) => {
-    showAppToast(language === 'ar' ? `تم تسجيل دفعتك بنجاح بالمرجع ${ref} تحت حماية ضمان داركم!` : `Paiement enregistré avec réf ${ref} sous garantie DARCOM !`);
+  const handlePaymentSubmitted = (orderId: string, ref: string, _method: string) => {
+    setOrders(prev => prev.map(o => (
+      o.id === orderId ? { ...o, escrowPaid: true, paymentRef: ref } : o
+    )));
+    if (selectedOrderForTracker && selectedOrderForTracker.id === orderId) {
+      setSelectedOrderForTracker(prev => prev ? { ...prev, escrowPaid: true, paymentRef: ref } : null);
+    }
+    showAppToast(language === 'ar' ? `تم تسجيل دفعتك بنجاح بالمرجع ${ref} وكشف رقم المهني تحت حماية ضمان داركم!` : `Paiement enregistré (réf ${ref}) — numéro débloqué sous garantie DARCOM !`);
   };
 
   return (
@@ -310,6 +317,8 @@ export default function App() {
             onProviderUpdate={setActiveProvider}
             onOpenShareQR={() => setIsShareQROpen(true)}
             platformSettings={platformSettings}
+            isProviderAuthenticated={isProviderAuthenticated}
+            onProviderAuthenticated={() => setIsProviderAuthenticated(true)}
           />
         )}
 
@@ -351,6 +360,7 @@ export default function App() {
           order={selectedOrderForTracker}
           onClose={() => setSelectedOrderForTracker(null)}
           onUpdateStatus={handleUpdateOrderStatus}
+          onOpenPaymentModal={(order) => setSelectedOrderForPayment(order)}
         />
       )}
 
@@ -418,6 +428,7 @@ export default function App() {
           onClose={() => setIsProviderAuthOpen(false)}
           onLoginSuccess={(provider) => {
             setActiveProvider(provider);
+            setIsProviderAuthenticated(true);
             setIsProviderAuthOpen(false);
             setCurrentRole('provider');
           }}

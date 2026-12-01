@@ -86,7 +86,6 @@ export const MOCK_PROVIDERS: Provider[] = [
     name: 'صبري بن علي',
     avatar: '/src/assets/images/darcom_pro_avatar_1796147107625.jpg',
     phone: '+21698123456',
-    password: 'password123',
     governorate: 'Tunis',
     categories: ['plumbing', 'waterproofing'],
     track: 'estimated_range',
@@ -141,6 +140,7 @@ export const MOCK_ORDERS: ServiceOrder[] = [
     status: 'in_progress',
     acceptanceFeeTND: 3.00,
     phoneRevealed: true,
+    escrowPaid: false,
     assignedProviderId: 'prov-1',
     assignedProviderName: 'صبري بن علي',
     assignedProviderPhone: '+216 98 123 456',
@@ -164,6 +164,7 @@ export const MOCK_ORDERS: ServiceOrder[] = [
     status: 'pending_dispatch',
     acceptanceFeeTND: 15.00,
     phoneRevealed: false,
+    escrowPaid: false,
     createdAt: '2026-02-28T09:15:00Z'
   }
 ];

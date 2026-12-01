@@ -109,6 +109,8 @@ export interface ServiceOrder {
   status: OrderStatus;
   acceptanceFeeTND: number;
   phoneRevealed: boolean;
+  escrowPaid?: boolean;
+  paymentRef?: string;
   assignedProviderId?: string;
   assignedProviderName?: string;
   assignedProviderPhone?: string;

@@ -8,7 +8,7 @@ import { SocialPublishBar } from './SocialPublishBar';
 import { PlatformSettings } from '../utils/platformSettings';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
 import { SafeImage } from './SafeImage';
-import { Briefcase, CheckCircle2, Clock, MapPin, Phone, FileText, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Megaphone, Share2, Plus, X, Edit3, Copy } from 'lucide-react';
+import { Briefcase, CheckCircle2, Clock, MapPin, Phone, FileText, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Megaphone, Share2, Plus, X, Edit3, Copy, Lock } from 'lucide-react';
 
 interface ProviderViewProps {
   language: Language;
@@ -21,6 +21,8 @@ interface ProviderViewProps {
   onProviderUpdate?: (prov: Provider) => void;
   onOpenShareQR?: () => void;
   platformSettings?: PlatformSettings;
+  isProviderAuthenticated?: boolean;
+  onProviderAuthenticated?: () => void;
 }
 
 export const ProviderView: React.FC<ProviderViewProps> = ({
@@ -34,6 +36,8 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
   onProviderUpdate,
   onOpenShareQR,
   platformSettings,
+  isProviderAuthenticated = false,
+  onProviderAuthenticated,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -56,8 +60,8 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
 
   const defaultPromoText =
     language === 'ar'
-      ? `أنا ${currentProvider.name} — محترف معتمد في ${t.categories[currentProvider.categories[0]]} بولاية ${t.governorates[currentProvider.governorate]} ⭐ (${currentProvider.kpis.rating}/5). تواصل معي واحجز خدمتك الآن عبر منصة داركم DARCOM: ${currentProvider.phone}`
-      : `Je suis ${currentProvider.name} — Pro vérifié en ${t.categories[currentProvider.categories[0]]} à ${t.governorates[currentProvider.governorate]} ⭐ (${currentProvider.kpis.rating}/5). Réservez mes services sur DARCOM : ${currentProvider.phone}`;
+      ? `أنا ${currentProvider.name} — محترف معتمد في ${t.categories[currentProvider.categories[0]]} بولاية ${t.governorates[currentProvider.governorate]} ⭐ (${currentProvider.kpis.rating}/5). احجز خدمتك بأمان مع ضمان داركم عبر منصة DARCOM.`
+      : `Je suis ${currentProvider.name} — Pro vérifié en ${t.categories[currentProvider.categories[0]]} à ${t.governorates[currentProvider.governorate]} ⭐ (${currentProvider.kpis.rating}/5). Réservez vos services en toute sécurité sur DARCOM.`;
   const [customPromoText, setCustomPromoText] = useState('');
   const [isUploadFormOpen, setIsUploadFormOpen] = useState(false);
   const [newWorkTitle, setNewWorkTitle] = useState('');
@@ -77,12 +81,23 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
     if (!quoteNotes.trim()) return;
     const formatted =
       language === 'ar'
-        ? `عرض سعر مبدئي (Devis DARCOM)\nالحرفي / المؤسسة: ${currentProvider.name}\nالهاتف: ${currentProvider.phone}\nالولاية: ${t.governorates[currentProvider.governorate]}\n--------------------------\nتفاصيل الأشغال المقترحة:\n• ${quoteNotes.trim()}\n--------------------------\nشروط الدفع والضمان:\n• معاينة وتنفيذ وفق معايير الجودة التونسية\n• الدفع بعد التثبت والإنجاز تحت ضمان داركم`
-        : `DEVIS ESTIMATIF DARCOM\nProfessionnel : ${currentProvider.name}\nTéléphone : ${currentProvider.phone}\nGouvernorat : ${t.governorates[currentProvider.governorate]}\n--------------------------\nDétails des travaux proposés :\n• ${quoteNotes.trim()}\n--------------------------\nConditions & Garantie :\n• Réalisation conforme aux normes tunisiennes\n• Suivi et paiement sécurisé sous garantie DARCOM`;
+        ? `عرض سعر مبدئي (Devis DARCOM)\nالحرفي / المؤسسة: ${currentProvider.name}\nالولاية: ${t.governorates[currentProvider.governorate]}\nالتواصل والحجز: حصرياً عبر منصة داركم DARCOM\n--------------------------\nتفاصيل الأشغال المقترحة:\n• ${quoteNotes.trim()}\n--------------------------\nشروط الدفع والضمان:\n• معاينة وتنفيذ وفق معايير الجودة التونسية\n• الدفع بعد التثبت والإنجاز تحت ضمان داركم`
+        : `DEVIS ESTIMATIF DARCOM\nProfessionnel : ${currentProvider.name}\nGouvernorat : ${t.governorates[currentProvider.governorate]}\nContact : Exclusivement via la plateforme DARCOM\n--------------------------\nDétails des travaux proposés :\n• ${quoteNotes.trim()}\n--------------------------\nConditions & Garantie :\n• Réalisation conforme aux normes tunisiennes\n• Suivi et paiement sécurisé sous garantie DARCOM`;
     setTranslatedQuote(formatted);
   };
 
   const handleAcceptLeadWithBalanceCheck = (lead: ServiceOrder, eta: number) => {
+    if (!isProviderAuthenticated) {
+      setWarningMsg(
+        language === 'ar'
+          ? 'يرجى تسجيل الدخول أو إنشاء حساب مهني أولاً لدفع رسوم القبول وكشف رقم هاتف الزبون.'
+          : 'Veuillez vous connecter pour accepter ce chantier et débloquer le numéro du client.'
+      );
+      setAuthInitialMode('login');
+      setIsAuthOpen(true);
+      return;
+    }
+
     const fee = lead.acceptanceFeeTND || 3.00;
     if (currentProvider.walletBalanceTND < fee) {
       setWarningMsg(t.insufficientBalance);
@@ -185,50 +200,69 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
               </span>
             </div>
             <p className="text-sm text-sky-100 mt-0.5">{t.governorates[currentProvider.governorate]} • {t.categories[currentProvider.categories[0]]}</p>
-            {isEditingPhone ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!phoneDraft.trim()) return;
-                  setCurrentProvider((prev) => ({ ...prev, phone: phoneDraft.trim() }));
-                  setIsEditingPhone(false);
-                }}
-                className="flex items-center gap-1.5 mt-1.5"
-              >
-                <input
-                  type="text"
-                  dir="ltr"
-                  value={phoneDraft}
-                  onChange={(e) => setPhoneDraft(e.target.value)}
-                  className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-600 text-xs text-white font-tabular w-36 focus:outline-none focus:ring-1 focus:ring-orange-500"
-                />
-                <button
-                  type="submit"
-                  className="px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold cursor-pointer"
+            {isProviderAuthenticated ? (
+              isEditingPhone ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!phoneDraft.trim()) return;
+                    setCurrentProvider((prev) => ({ ...prev, phone: phoneDraft.trim() }));
+                    setIsEditingPhone(false);
+                  }}
+                  className="flex items-center gap-1.5 mt-1.5"
                 >
-                  {language === 'ar' ? 'حفظ' : 'OK'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsEditingPhone(false)}
-                  className="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] cursor-pointer"
-                >
-                  ✕
-                </button>
-              </form>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={phoneDraft}
+                    onChange={(e) => setPhoneDraft(e.target.value)}
+                    className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-600 text-xs text-white font-tabular w-36 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  />
+                  <button
+                    type="submit"
+                    className="px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold cursor-pointer"
+                  >
+                    {language === 'ar' ? 'حفظ' : 'OK'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingPhone(false)}
+                    className="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </form>
+              ) : (
+                <div className="flex items-center gap-2 mt-1">
+                  <p className="text-xs text-amber-200 font-tabular" dir="ltr">{currentProvider.phone}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhoneDraft(currentProvider.phone);
+                      setIsEditingPhone(true);
+                    }}
+                    className="text-[11px] text-sky-100 hover:text-white inline-flex items-center gap-1 underline cursor-pointer"
+                  >
+                    <Edit3 className="w-3 h-3" />
+                    <span>{language === 'ar' ? 'تغيير الهاتف' : 'Modifier'}</span>
+                  </button>
+                </div>
+              )
             ) : (
               <div className="flex items-center gap-2 mt-1">
-                <p className="text-xs text-orange-400 font-tabular" dir="ltr">{currentProvider.phone}</p>
+                <p className="text-xs text-sky-100 flex items-center gap-1 font-tabular" dir="ltr">
+                  <Lock className="w-3 h-3 text-amber-300" />
+                  <span>+216 •• ••• •••</span>
+                </p>
                 <button
                   type="button"
                   onClick={() => {
-                    setPhoneDraft(currentProvider.phone);
-                    setIsEditingPhone(true);
+                    setAuthInitialMode('login');
+                    setIsAuthOpen(true);
                   }}
-                  className="text-[11px] text-slate-300 hover:text-white inline-flex items-center gap-1 underline cursor-pointer"
+                  className="text-[11px] text-amber-200 hover:text-white underline cursor-pointer font-bold"
                 >
-                  <Edit3 className="w-3 h-3" />
-                  <span>{language === 'ar' ? 'تغيير الهاتف' : 'Modifier'}</span>
+                  {language === 'ar' ? 'سجّل دخولك لعرض رقمك' : 'Se connecter'}
                 </button>
               </div>
             )}
@@ -351,20 +385,46 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                 </div>
 
                 <div className="space-y-1.5 text-sm">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="font-bold text-slate-900 text-base">{job.customerName}</span>
-                    {/* Phone Reveal Gate: Customer phone is revealed here! */}
-                    <a
-                      href={`tel:${job.customerPhone}`}
-                      className="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-emerald-700 transition-all font-tabular"
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>{job.customerPhone}</span>
-                    </a>
+                    {/* Phone Reveal Gate: Only revealed when authenticated AND acceptance fee is paid */}
+                    {isProviderAuthenticated && job.phoneRevealed ? (
+                      <a
+                        href={`tel:${job.customerPhone}`}
+                        className="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-emerald-700 transition-all font-tabular"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        <span>{job.customerPhone}</span>
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthInitialMode('login');
+                          setIsAuthOpen(true);
+                        }}
+                        className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Lock className="w-3.5 h-3.5 text-orange-600" />
+                        <span>
+                          {!isProviderAuthenticated
+                            ? language === 'ar'
+                              ? 'رقم محمي (سجّل الدخول)'
+                              : 'N° masqué (Connexion requise)'
+                            : language === 'ar'
+                              ? 'مخفي حتى دفع رسوم القبول'
+                              : 'Masqué avant paiement'}
+                        </span>
+                      </button>
+                    )}
                   </div>
                   <p className="text-slate-500 text-xs flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-orange-600" />
-                    <span>{job.address} ({t.governorates[job.governorate]})</span>
+                    <span>
+                      {isProviderAuthenticated && job.phoneRevealed
+                        ? `${job.address} (${t.governorates[job.governorate]})`
+                        : t.governorates[job.governorate]}
+                    </span>
                   </p>
                   <p className="text-xs text-slate-700 bg-white p-3 rounded-xl border border-slate-200">{job.description}</p>
                 </div>
@@ -438,14 +498,17 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                   <p className="text-slate-800 font-bold">{lead.customerName}</p>
                   <p className="text-slate-500 text-xs flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-orange-600" />
-                    <span>{lead.address} ({t.governorates[lead.governorate]})</span>
+                    <span>{t.governorates[lead.governorate]}</span>
                   </p>
                   <p className="text-slate-700 mt-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100">{lead.description}</p>
                   
                   {/* Acceptance Fee & Phone Reveal Notice */}
                   <div className="pt-2 flex items-center justify-between text-xs font-bold text-slate-600">
                     <span>{t.acceptanceFeeLabel} <strong className="text-orange-600 font-tabular">{lead.acceptanceFeeTND || 3.00} {t.tndCurrency}</strong></span>
-                    <span className="text-slate-400 font-normal">{language === 'ar' ? 'رقم الهاتف مخفي حتى القبول' : 'Téléphone masqué avant acceptation'}</span>
+                    <span className="text-slate-500 font-normal flex items-center gap-1">
+                      <Lock className="w-3 h-3 text-orange-600" />
+                      <span>{language === 'ar' ? 'رقم الهاتف مخفي حتى القبول والدفع' : 'Téléphone masqué avant acceptation'}</span>
+                    </span>
                   </div>
                 </div>
 
@@ -753,7 +816,9 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
           onClose={() => setIsAuthOpen(false)}
           onLoginSuccess={(prov) => {
             setCurrentProvider(prov);
+            if (onProviderAuthenticated) onProviderAuthenticated();
             setIsAuthOpen(false);
+            setWarningMsg(null);
           }}
         />
       )}
