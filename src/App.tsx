@@ -55,8 +55,13 @@ export default function App() {
   const [isUserGuideOpen, setIsUserGuideOpen] = useState(false);
   const [isShareQROpen, setIsShareQROpen] = useState(false);
   const [isProviderAuthOpen, setIsProviderAuthOpen] = useState(false);
-  const [isPublicPromoOpen, setIsPublicPromoOpen] = useState(false);
   const [isPromoPublished, setIsPromoPublished] = useState<boolean>(() => loadComprehensivePromo().isPublished);
+  const [isPublicPromoOpen, setIsPublicPromoOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    const hasPromoParam = params.has('promo') || window.location.hash === '#promo';
+    return hasPromoParam && loadComprehensivePromo().isPublished;
+  });
   const [appToast, setAppToast] = useState<string | null>(null);
 
   const showAppToast = (msg: string) => {
@@ -108,6 +113,29 @@ export default function App() {
     window.addEventListener(PROMO_UPDATED_EVENT, syncPublished);
     return () => window.removeEventListener(PROMO_UPDATED_EVENT, syncPublished);
   }, []);
+
+  const openPublicPromo = () => {
+    setIsPublicPromoOpen(true);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('promo', '1');
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // Ignore history errors
+    }
+  };
+
+  const closePublicPromo = () => {
+    setIsPublicPromoOpen(false);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('promo');
+      if (url.hash === '#promo') url.hash = '';
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // Ignore history errors
+    }
+  };
 
   const handleOpenNewOrder = (track: ServiceTrack = 'estimated_range', category: CategoryId = 'plumbing', desc: string = '') => {
     setNewOrderTrack(track);
@@ -219,7 +247,7 @@ export default function App() {
           setCurrentRole('provider');
           setIsProviderAuthOpen(true);
         }}
-        onOpenPublicPromo={isPromoPublished ? () => setIsPublicPromoOpen(true) : undefined}
+        onOpenPublicPromo={isPromoPublished ? openPublicPromo : undefined}
       />
 
       {/* Main Container */}
@@ -297,7 +325,7 @@ export default function App() {
             onOpenShareQR={() => setIsShareQROpen(true)}
             platformSettings={platformSettings}
             onUpdatePlatformSettings={handleUpdatePlatformSettings}
-            onOpenPublicPromo={() => setIsPublicPromoOpen(true)}
+            onOpenPublicPromo={openPublicPromo}
           />
         )}
       </main>
@@ -363,7 +391,7 @@ export default function App() {
       {isPublicPromoOpen && (
         <PublicPromoPage
           language={language}
-          onClose={() => setIsPublicPromoOpen(false)}
+          onClose={closePublicPromo}
           onOpenNewOrderModal={() => handleOpenNewOrder()}
           onOpenProviderAuth={() => {
             setCurrentRole('provider');

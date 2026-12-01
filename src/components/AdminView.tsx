@@ -6,8 +6,11 @@ import { LayoutDashboard, TrendingUp, Users, ShieldCheck, AlertTriangle, CheckCi
 import {
   normalizeAdminPassword,
   hasAdminPassword,
+  hasAdminRecoveryKey,
+  generateRecoveryKey,
   verifyAdminPassword,
   saveAdminPassword,
+  saveAdminRecoveryKey,
 } from '../utils/adminAuth';
 import { SocialPublishBar } from './SocialPublishBar';
 import { PlatformSettings, DEFAULT_PLATFORM_SETTINGS } from '../utils/platformSettings';
@@ -119,6 +122,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [confirmNewPinInput, setConfirmNewPinInput] = useState('');
   const [showPins, setShowPins] = useState(false);
   const [pinFeedback, setPinFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [newRecoveryKeyDisplay, setNewRecoveryKeyDisplay] = useState<string | null>(null);
 
   const [socialPostText, setSocialPostText] = useState(
     language === 'ar'
@@ -159,11 +163,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
-  const handleChangeAdminPin = (e: React.FormEvent) => {
+  const handleChangeAdminPin = async (e: React.FormEvent) => {
     e.preventDefault();
     setPinFeedback(null);
 
-    if (hasAdminPassword() && !verifyAdminPassword(currentPinInput)) {
+    if (hasAdminPassword() && !(await verifyAdminPassword(currentPinInput))) {
       setPinFeedback({
         type: 'error',
         text: language === 'ar' ? 'كلمة السر الحالية غير صحيحة!' : 'Le mot de passe actuel est incorrect !',
@@ -174,10 +178,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
     const newPinNormalized = normalizeAdminPassword(newPinInput);
     const confirmNormalized = normalizeAdminPassword(confirmNewPinInput);
 
-    if (newPinNormalized.length < 4) {
+    if (newPinNormalized.length < 6) {
       setPinFeedback({
         type: 'error',
-        text: language === 'ar' ? 'يجب أن تتكون كلمة السر الجديدة من 4 أحرف أو أرقام على الأقل.' : 'Le nouveau mot de passe doit contenir au moins 4 caractères.',
+        text: language === 'ar' ? 'يجب أن تتكون كلمة السر الجديدة من 6 أحرف أو أرقام على الأقل.' : 'Le nouveau mot de passe doit contenir au moins 6 caractères.',
       });
       return;
     }
@@ -190,13 +194,26 @@ export const AdminView: React.FC<AdminViewProps> = ({
       return;
     }
 
-    saveAdminPassword(newPinNormalized);
+    await saveAdminPassword(newPinNormalized);
     setCurrentPinInput('');
     setNewPinInput('');
     setConfirmNewPinInput('');
     setPinFeedback({
       type: 'success',
-      text: language === 'ar' ? 'تم تحديث كلمة سر الإدارة بنجاح! سيتم اعتمادها عند الدخول القادم.' : 'Mot de passe administrateur mis à jour avec succès !',
+      text: language === 'ar' ? 'تم تشفير وتحديث كلمة سر الإدارة بنجاح! سيتم اعتمادها عند الدخول القادم.' : 'Mot de passe administrateur chiffré et mis à jour avec succès !',
+    });
+  };
+
+  const handleGenerateNewRecoveryKey = async () => {
+    const freshKey = generateRecoveryKey();
+    await saveAdminRecoveryKey(freshKey);
+    setNewRecoveryKeyDisplay(freshKey);
+    setPinFeedback({
+      type: 'success',
+      text:
+        language === 'ar'
+          ? 'تم توليد مفتاح استرداد سري جديد! احفظه الآن في مكان آمن ولن يظهر بعد إغلاق الجلسة.'
+          : 'Nouvelle clé de récupération générée ! Sauvegardez-la en lieu sûr.',
     });
   };
 
@@ -778,7 +795,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                {language === 'ar' ? 'كلمة السر الجديدة (4+)' : 'Nouveau mot de passe (4+)'}
+                {language === 'ar' ? 'كلمة السر الجديدة (6+)' : 'Nouveau mot de passe (6+)'}
               </label>
               <input
                 dir="ltr"
@@ -787,7 +804,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 autoComplete="new-password"
                 value={newPinInput}
                 onChange={(e) => setNewPinInput(e.target.value)}
-                placeholder="••••"
+                placeholder="••••••"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
             </div>
@@ -802,7 +819,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 autoComplete="new-password"
                 value={confirmNewPinInput}
                 onChange={(e) => setConfirmNewPinInput(e.target.value)}
-                placeholder="••••"
+                placeholder="••••••"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
             </div>
@@ -813,6 +830,52 @@ export const AdminView: React.FC<AdminViewProps> = ({
               {language === 'ar' ? 'حفظ كلمة السر الجديدة' : 'Mettre à jour'}
             </button>
           </form>
+
+          {/* Recovery Key Management inside Authenticated Admin */}
+          <div className="bg-sky-950/35 border border-sky-300/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-xs font-extrabold text-white">
+                {language === 'ar' ? 'مفتاح الاسترداد السري للحساب' : 'Clé secrète de récupération'}
+              </p>
+              <p className="text-[11px] text-sky-100">
+                {hasAdminRecoveryKey()
+                  ? language === 'ar'
+                    ? 'تم تفعيل مفتاح استرداد مشفر. يمكنك توليد مفتاح جديد واستبدال القديم من هنا فقط.'
+                    : 'Clé de récupération active. Vous pouvez la renouveler ici.'
+                  : language === 'ar'
+                    ? 'لم يتم توليد مفتاح استرداد بعد — اضغط لتوليد مفتاحك السري وحفظه.'
+                    : 'Aucune clé configurée — générez votre clé secrète maintenant.'}
+              </p>
+              {newRecoveryKeyDisplay && (
+                <div className="mt-2 flex items-center gap-2">
+                  <code dir="ltr" className="px-3 py-1.5 rounded-lg bg-slate-900 text-amber-300 font-mono text-xs font-extrabold select-all border border-amber-400/40">
+                    {newRecoveryKeyDisplay}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyText('rec-key', newRecoveryKeyDisplay)}
+                    className="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    {copiedKey === 'rec-key' ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedKey === 'rec-key' ? (language === 'ar' ? 'نُسخ' : 'Copié') : language === 'ar' ? 'نسخ' : 'Copier'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handleGenerateNewRecoveryKey}
+              className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs whitespace-nowrap cursor-pointer shadow-md"
+            >
+              {hasAdminRecoveryKey()
+                ? language === 'ar'
+                  ? 'تجديد مفتاح الاسترداد'
+                  : 'Renouveler la clé'
+                : language === 'ar'
+                  ? 'توليد مفتاح استرداد سري'
+                  : 'Générer une clé secrète'}
+            </button>
+          </div>
         </div>
       </section>
 

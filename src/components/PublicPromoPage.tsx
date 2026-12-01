@@ -22,6 +22,7 @@ import {
   Video,
   Maximize2,
   BookOpen,
+  Download,
 } from 'lucide-react';
 
 interface PublicPromoPageProps {
@@ -381,6 +382,7 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
             <SocialPublishBar
               language={language}
               shareText={`${promo.headline[language]} — ${promo.description[language]}`}
+              shareUrl={typeof window !== 'undefined' ? `${window.location.origin}/?promo=1` : undefined}
               compact
             />
           </div>
@@ -453,9 +455,19 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
               alt={lightboxItem.title}
               className="w-full max-h-[80vh] object-contain bg-black"
             />
-            <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
-              <span className="font-bold text-sm">{lightboxItem.title}</span>
-              <span className="text-xs text-slate-400 font-tabular">{lightboxItem.createdAt}</span>
+            <div className="p-4 bg-slate-900 text-white flex items-center justify-between gap-3">
+              <div>
+                <span className="font-bold text-sm block">{lightboxItem.title}</span>
+                <span className="text-xs text-slate-400 font-tabular">{lightboxItem.createdAt}</span>
+              </div>
+              <a
+                href={lightboxItem.url}
+                download={`${lightboxItem.title || 'darcom-promo'}.jpg`}
+                className="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-extrabold flex items-center gap-1.5"
+              >
+                <Download className="w-4 h-4" />
+                <span>{language === 'ar' ? 'تحميل الصورة' : 'Télécharger'}</span>
+              </a>
             </div>
           </div>
         </div>
