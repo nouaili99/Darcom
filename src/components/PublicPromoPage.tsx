@@ -45,6 +45,8 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
 
   const [promo, setPromo] = useState<ComprehensivePromoState>(() => loadComprehensivePromo());
   const [videoFailed, setVideoFailed] = useState(false);
+  const [forceDefaultVideo, setForceDefaultVideo] = useState(false);
+  const [failedGalleryVideos, setFailedGalleryVideos] = useState<Record<string, boolean>>({});
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
   const [lightboxItem, setLightboxItem] = useState<PromoMediaItem | null>(null);
@@ -56,6 +58,8 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
         if (active) {
           setPromo(hydrated);
           setVideoFailed(false);
+          setForceDefaultVideo(false);
+          setFailedGalleryVideos({});
         }
       });
     };
@@ -73,8 +77,9 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
   const mainImage =
     promo.mediaItems.find((m) => m.type === 'image' || m.type === 'flyer')?.url ||
     LOCAL_PROMO_ASSETS.hero;
-  const mainVideo =
-    promo.mediaItems.find((m) => m.type === 'video')?.url || LOCAL_PROMO_ASSETS.video;
+  const mainVideo = forceDefaultVideo
+    ? LOCAL_PROMO_ASSETS.video
+    : promo.mediaItems.find((m) => m.type === 'video' && m.url)?.url || LOCAL_PROMO_ASSETS.video;
   const uploadedAudio = promo.mediaItems.find((m) => m.type === 'audio' && m.url);
 
   const toggleVoiceNarration = () => {
@@ -250,16 +255,38 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
                   <Video className="w-10 h-10 text-amber-300" />
                   <p className="text-sm font-bold text-white">
                     {language === 'ar'
-                      ? 'تعذر تشغيل هذا الفيديو على المتصفح، يمكنك الاستماع إلى الملخص الصوتي أعلاه.'
+                      ? 'تعذر تشغيل هذا الفيديو مباشرة على المتصفح.'
                       : 'Impossible de lire cette vidéo sur ce navigateur.'}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => setVideoFailed(false)}
-                    className="px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-bold cursor-pointer"
-                  >
-                    {language === 'ar' ? 'إعادة المحاولة' : 'Réessayer'}
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setVideoFailed(false)}
+                      className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold cursor-pointer"
+                    >
+                      {language === 'ar' ? 'إعادة المحاولة' : 'Réessayer'}
+                    </button>
+                    {mainVideo !== LOCAL_PROMO_ASSETS.video && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForceDefaultVideo(true);
+                          setVideoFailed(false);
+                        }}
+                        className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer"
+                      >
+                        {language === 'ar' ? 'تشغيل الفيديو الرسمي' : 'Vidéo officielle'}
+                      </button>
+                    )}
+                    <a
+                      href={mainVideo}
+                      download="darcom-promo.mp4"
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{language === 'ar' ? 'تحميل الفيديو' : 'Télécharger'}</span>
+                    </a>
+                  </div>
                 </div>
               ) : (
                 <video
@@ -268,15 +295,15 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
                   poster={mainImage}
                   controls
                   playsInline
-                  preload="metadata"
+                  preload="auto"
                   onError={() => setVideoFailed(true)}
                   className="w-full h-full object-contain bg-black"
                 />
               )}
             </div>
 
-            {/* Expandable Voiceover Script */}
-            <div className="flex items-center justify-between text-xs pt-1">
+            {/* Expandable Voiceover Script & Video Download */}
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs pt-1">
               <button
                 type="button"
                 onClick={() => setShowTranscript((prev) => !prev)}
@@ -293,6 +320,15 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
                     : 'Afficher le texte du résumé vocal'}
                 </span>
               </button>
+
+              <a
+                href={mainVideo}
+                download="darcom-promo.mp4"
+                className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold flex items-center gap-1.5 transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{language === 'ar' ? 'تحميل الفيديو (MP4)' : 'Télécharger (MP4)'}</span>
+              </a>
             </div>
             {showTranscript && (
               <div className="bg-white/15 backdrop-blur-sm rounded-2xl p-4 text-xs sm:text-sm text-white leading-relaxed border border-white/20">
@@ -341,14 +377,33 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
                         </span>
                       </button>
                     ) : item.type === 'video' ? (
-                      <video
-                        src={item.url}
-                        poster={LOCAL_PROMO_ASSETS.hero}
-                        controls
-                        playsInline
-                        preload="metadata"
-                        className="w-full h-full object-cover bg-black"
-                      />
+                      failedGalleryVideos[item.id] ? (
+                        <div className="w-full h-full bg-sky-950 flex flex-col items-center justify-center p-4 text-white text-center gap-2">
+                          <Video className="w-8 h-8 text-amber-300" />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFailedGalleryVideos((prev) => ({ ...prev, [item.id]: false }))
+                            }
+                            className="px-3 py-1.5 rounded-lg bg-orange-600 text-white text-xs font-bold cursor-pointer"
+                          >
+                            {language === 'ar' ? 'إعادة تشغيل الفيديو' : 'Recharger vidéo'}
+                          </button>
+                        </div>
+                      ) : (
+                        <video
+                          key={item.url}
+                          src={item.url}
+                          poster={LOCAL_PROMO_ASSETS.hero}
+                          controls
+                          playsInline
+                          preload="auto"
+                          onError={() =>
+                            setFailedGalleryVideos((prev) => ({ ...prev, [item.id]: true }))
+                          }
+                          className="w-full h-full object-cover bg-black"
+                        />
+                      )
                     ) : (
                       <div className="w-full h-full bg-gradient-to-tr from-[#0369A1] to-[#0284C7] flex flex-col items-center justify-center p-4 text-white text-center space-y-2">
                         <Mic className="w-8 h-8 text-amber-300" />

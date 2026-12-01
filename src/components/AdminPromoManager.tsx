@@ -673,14 +673,22 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
                           <p className="text-xs font-bold">
                             {language === 'ar' ? 'تعذر تشغيل هذا الفيديو' : 'Vidéo indisponible'}
                           </p>
+                          <button
+                            type="button"
+                            onClick={() => setMediaErrors((prev) => ({ ...prev, [item.id]: false }))}
+                            className="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold cursor-pointer"
+                          >
+                            {language === 'ar' ? 'إعادة المحاولة' : 'Réessayer'}
+                          </button>
                         </div>
                       ) : (
                         <video
+                          key={item.url}
                           src={item.url}
                           poster={LOCAL_PROMO_ASSETS.hero}
                           controls
                           playsInline
-                          preload="metadata"
+                          preload="auto"
                           onError={() => setMediaErrors((prev) => ({ ...prev, [item.id]: true }))}
                           className="w-full h-full object-cover bg-black"
                         />

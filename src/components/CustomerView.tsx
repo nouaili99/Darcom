@@ -3,7 +3,6 @@ import { Language, ServiceOrder, TunisianGovernorate, ServiceTrack, CategoryId }
 import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES, MOCK_PROVIDERS } from '../data/mockData';
 import { SafeImage } from './SafeImage';
-import { PWAInstallButton } from './PWAInstallButton';
 import {
   Search,
   MapPin,
@@ -23,6 +22,7 @@ import {
   Layers,
   Users,
   RotateCcw,
+  PlayCircle,
 } from 'lucide-react';
 
 interface CustomerViewProps {
@@ -34,6 +34,7 @@ interface CustomerViewProps {
   onCustomerConfirmAgreement: (orderId: string) => void;
   activeOrders: ServiceOrder[];
   onOpenUserGuide: () => void;
+  onOpenPublicPromo?: () => void;
 }
 
 export const CustomerView: React.FC<CustomerViewProps> = ({
@@ -45,6 +46,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   onCustomerConfirmAgreement,
   activeOrders,
   onOpenUserGuide,
+  onOpenPublicPromo,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -183,24 +185,33 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             </button>
           </div>
 
-          {/* Hero Actions: Install App + Quick User Guide */}
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <PWAInstallButton language={language} variant="hero" />
-            <div className="flex items-center gap-2 bg-sky-900/30 px-4 py-2 rounded-2xl border border-sky-200/25">
-              <span className="text-xs text-sky-50 font-medium hidden sm:inline">
-                {language === 'ar'
-                  ? 'تريد معرفة خطوات الطلب والضمان؟'
-                  : 'Besoin d’aide pour commander ?'}
-              </span>
+          {/* Quick User Guide & Promo Video Links */}
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-2">
+            <span className="text-xs text-sky-50 font-medium">
+              {language === 'ar'
+                ? 'تريد معرفة خطوات الطلب، الأسعار التقديرية، أو ضمان داركم؟'
+                : 'Besoin d’aide pour commander ou consulter les tarifs ?'}
+            </span>
+            <button
+              type="button"
+              onClick={onOpenUserGuide}
+              className="text-xs font-extrabold text-amber-200 hover:text-white underline flex items-center gap-1 cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>{language === 'ar' ? 'افتح دليل المستخدم' : 'Ouvrir le guide'}</span>
+            </button>
+            {onOpenPublicPromo && (
               <button
                 type="button"
-                onClick={onOpenUserGuide}
-                className="text-xs font-extrabold text-amber-200 hover:text-white flex items-center gap-1.5 cursor-pointer"
+                onClick={onOpenPublicPromo}
+                className="text-xs font-extrabold text-white hover:text-amber-200 underline flex items-center gap-1 cursor-pointer"
               >
-                <BookOpen className="w-4 h-4" />
-                <span>{language === 'ar' ? 'دليل المستخدم' : 'Guide utilisateur'}</span>
+                <PlayCircle className="w-3.5 h-3.5 text-amber-300" />
+                <span>
+                  {language === 'ar' ? 'شاهد الفيديو الترويجي والعروض' : 'Voir la vidéo & offres'}
+                </span>
               </button>
-            </div>
+            )}
           </div>
 
         </div>

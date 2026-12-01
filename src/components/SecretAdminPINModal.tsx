@@ -206,7 +206,7 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
     if (normalizedPass !== normalizedConfirm) {
       setErrorMsg(
         isRtl
-          ? 'كلمة السر الجديدة وتأكيدها غير متطابقين!'
+          ? 'كلمة السر الجديدة وتأكيدها غير متطابقتين!'
           : 'Les deux mots de passe ne correspondent pas !'
       );
       return;
@@ -254,22 +254,20 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] bg-sky-950/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
+      className="fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white border border-sky-200 text-slate-900 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden my-8">
+      <div className="bg-slate-900 border border-slate-700 text-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden my-8">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#0284C7] to-[#0369A1] px-6 py-5 flex items-center justify-between text-white border-b border-sky-300/30">
+        <div className="bg-slate-950 px-6 py-5 flex items-center justify-between border-b border-slate-800">
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shadow-lg ${
                 mode === 'setup'
-                  ? 'bg-emerald-500'
-                  : mode === 'recover'
-                    ? 'bg-amber-500'
-                    : 'bg-orange-500'
+                  ? 'bg-gradient-to-tr from-emerald-600 to-teal-500 shadow-emerald-600/20'
+                  : 'bg-gradient-to-tr from-orange-600 to-amber-500 shadow-orange-600/20'
               }`}
             >
               {mode === 'setup' ? (
@@ -279,20 +277,20 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
               )}
             </div>
             <div>
-              <h3 className="font-extrabold text-base text-white">
+              <h3 className="font-bold text-base text-white">
                 {mode === 'setup'
                   ? isRtl
-                    ? 'إعداد أمان الإدارة (للمرة الأولى)'
-                    : 'Configuration Sécurité Admin'
+                    ? 'تعيين كلمة سر الإدارة (الدخول الأول)'
+                    : 'Créer le mot de passe Admin'
                   : mode === 'recover'
                     ? isRtl
                       ? 'استرداد حساب الإدارة المحمي'
                       : 'Récupération sécurisée Admin'
                     : isRtl
-                      ? 'دخول الإدارة المحمي'
+                      ? 'دخول الإدارة'
                       : 'Connexion Administration'}
               </h3>
-              <p className="text-xs text-sky-100">
+              <p className="text-xs text-slate-400">
                 {mode === 'setup'
                   ? isRtl
                     ? 'كلمة سر مشفرة + مفتاح استرداد خاص بك'
@@ -308,7 +306,7 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
           <button
             onClick={onClose}
             type="button"
-            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/30 flex items-center justify-center text-white transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
             aria-label={t.close}
           >
             <X className="w-4 h-4" />
@@ -323,13 +321,13 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
                 ? handleRecoverSubmit
                 : handleUnlockSubmit
           }
-          className="p-6 space-y-4"
+          className="p-6 space-y-5"
         >
           <div className="text-center py-1 space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center mx-auto">
-              <KeyRound className={`w-6 h-6 ${mode === 'setup' ? 'text-emerald-600' : 'text-[#0284C7]'}`} />
+            <div className="w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center mx-auto shadow-inner">
+              <KeyRound className={`w-7 h-7 ${mode === 'setup' ? 'text-emerald-400' : 'text-orange-400'}`} />
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed font-medium">
+            <p className="text-xs text-slate-300 leading-relaxed">
               {mode === 'setup'
                 ? isRtl
                   ? 'اختر كلمة سر قوية (6 أحرف أو أرقام على الأقل) واحتفظ بمفتاح الاسترداد أدناه. لن يتمكن أي شخص من تغيير كلمة السر بدونه.'
@@ -339,53 +337,52 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
                     ? 'لأمانك، لا يمكن إعادة تعيين كلمة السر إلا بإدخال مفتاح الاسترداد السري الذي حفظته عند التفعيل.'
                     : 'Entrez votre clé de récupération secrète pour définir un nouveau mot de passe.'
                   : isRtl
-                    ? 'أدخل كلمة سر الإدارة المشفرة لفتح لوحة التحكم.'
+                    ? 'أدخل كلمة سر الإدارة التي قمت بحفظها لفتح لوحة التحكم.'
                     : 'Saisissez votre mot de passe administrateur pour accéder au tableau de bord.'}
             </p>
           </div>
 
           {infoMsg && (
-            <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-xl text-xs font-bold flex items-start gap-2 select-all">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-600 mt-0.5" />
+            <div className="p-3 bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 rounded-xl text-xs font-bold flex items-start gap-2 select-all">
+              <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-400 mt-0.5" />
               <span className="break-words">{infoMsg}</span>
             </div>
           )}
 
           {errorMsg && (
-            <div className="p-3 bg-red-50 border border-red-300 text-red-800 rounded-xl text-xs font-bold flex items-start gap-2">
-              <ShieldAlert className="w-4 h-4 flex-shrink-0 text-red-600 mt-0.5" />
+            <div className="p-3 bg-red-950/60 border border-red-500/40 text-red-300 rounded-xl text-xs font-bold flex items-start gap-2">
+              <ShieldAlert className="w-4 h-4 flex-shrink-0 text-red-400 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          {/* Setup Mode: Secret Recovery Key Box */}
           {mode === 'setup' && (
-            <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 space-y-2.5">
+            <div className="bg-slate-950/80 border border-amber-500/40 rounded-2xl p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold text-amber-900">
+                <span className="text-xs font-extrabold text-amber-300">
                   {isRtl ? 'مفتاح الاسترداد السري (يُعرض مرة واحدة):' : 'Clé de récupération secrète (à sauvegarder) :'}
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyRecovery}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 text-[11px] font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-white hover:bg-slate-700 text-[11px] font-bold cursor-pointer"
                 >
-                  {copiedRecovery ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedRecovery ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedRecovery ? (isRtl ? 'تم النسخ' : 'Copié') : isRtl ? 'نسخ' : 'Copier'}</span>
                 </button>
               </div>
               <div
                 dir="ltr"
-                className="bg-white border border-amber-200 rounded-xl px-3 py-2 text-center font-mono text-xs sm:text-sm font-extrabold text-slate-900 tracking-wider select-all"
+                className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-center font-mono text-xs sm:text-sm font-extrabold text-amber-300 tracking-wider select-all"
               >
                 {generatedRecoveryKey}
               </div>
-              <label className="flex items-start gap-2 text-[11px] font-bold text-amber-950 cursor-pointer pt-1">
+              <label className="flex items-start gap-2 text-[11px] font-bold text-slate-200 cursor-pointer pt-1">
                 <input
                   type="checkbox"
                   checked={savedRecoveryConfirmed}
                   onChange={(e) => setSavedRecoveryConfirmed(e.target.checked)}
-                  className="mt-0.5 rounded border-amber-400 text-[#0284C7] focus:ring-[#0284C7]"
+                  className="mt-0.5 rounded border-slate-600 text-orange-500 focus:ring-orange-500"
                 />
                 <span>
                   {isRtl
@@ -396,12 +393,11 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
             </div>
           )}
 
-          {/* Recovery Mode: Enter Recovery Key or Locked Notice */}
           {mode === 'recover' && (
             <>
               {recoveryConfigured ? (
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-extrabold text-slate-700">
+                  <label className="block text-xs font-bold text-slate-300">
                     {isRtl ? 'مفتاح الاسترداد السري (DARCOM-...)' : 'Clé de récupération secrète (DARCOM-...)'}
                   </label>
                   <input
@@ -412,17 +408,17 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
                     value={recoveryKeyInput}
                     onChange={(e) => setRecoveryKeyInput(e.target.value)}
                     placeholder="DARCOM-XXXX-XXXX-XXXX"
-                    className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-mono text-center text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#0284C7] disabled:opacity-50"
+                    className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-amber-300 font-mono text-center text-sm font-bold focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:opacity-50"
                   />
                 </div>
               ) : (
-                <div className="p-4 bg-red-50 border border-red-200 rounded-2xl text-xs text-red-900 font-bold leading-relaxed space-y-2">
+                <div className="p-4 bg-red-950/60 border border-red-500/40 rounded-2xl text-xs text-red-200 font-bold leading-relaxed space-y-2">
                   <p>
                     {isRtl
                       ? 'تم تعطيل إعادة التعيين المفتوحة لحماية الإدارة من الاختراق، ولم يتم إعداد مفتاح استرداد مسبق لهذا الحساب.'
                       : 'La réinitialisation ouverte est désactivée pour protéger l’administration, et aucune clé de récupération n’a été configurée.'}
                   </p>
-                  <p className="font-medium text-red-800">
+                  <p className="font-medium text-red-300">
                     {isRtl
                       ? 'يمكن تغيير كلمة السر وتوليد مفتاح استرداد فقط من داخل لوحة الإدارة بعد تسجيل الدخول بكلمة السر الصحيحة.'
                       : 'Vous pouvez changer le mot de passe et générer une clé de récupération uniquement depuis le tableau de bord une fois connecté.'}
@@ -432,10 +428,9 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
             </>
           )}
 
-          {/* Password Field (shown in login, setup, or recover if recoveryConfigured) */}
           {(mode !== 'recover' || recoveryConfigured) && (
             <div className="space-y-1.5">
-              <label className="block text-xs font-extrabold text-slate-700">
+              <label className="block text-xs font-bold text-slate-300">
                 {mode === 'login'
                   ? isRtl
                     ? 'كلمة سر الإدارة'
@@ -446,7 +441,7 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
               </label>
               <div
                 dir="ltr"
-                className="flex items-center rounded-xl bg-slate-50 border border-slate-300 focus-within:ring-2 focus-within:ring-[#0284C7] focus-within:border-[#0284C7] overflow-hidden"
+                className="flex items-center rounded-xl bg-slate-950 border border-slate-700 focus-within:ring-2 focus-within:ring-orange-500 focus-within:border-orange-500 overflow-hidden transition-all"
               >
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -457,12 +452,12 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
                   placeholder="••••••"
-                  className="flex-1 px-4 py-3 bg-transparent text-slate-900 font-mono tracking-widest text-center text-base font-bold focus:outline-none disabled:opacity-50"
+                  className="flex-1 px-4 py-3 bg-transparent text-white font-mono tracking-widest text-center text-base focus:outline-none disabled:opacity-50"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="px-3.5 py-3 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer flex-shrink-0"
+                  className="px-3.5 py-3 text-slate-400 hover:text-white transition-colors cursor-pointer flex-shrink-0"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -471,15 +466,14 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
             </div>
           )}
 
-          {/* Confirm Password Field (Setup or Recover with key) */}
           {(mode === 'setup' || (mode === 'recover' && recoveryConfigured)) && (
             <div className="space-y-1.5">
-              <label className="block text-xs font-extrabold text-slate-700">
+              <label className="block text-xs font-bold text-slate-300">
                 {isRtl ? 'تأكيد كلمة السر' : 'Confirmer le mot de passe'}
               </label>
               <div
                 dir="ltr"
-                className="flex items-center rounded-xl bg-slate-50 border border-slate-300 focus-within:ring-2 focus-within:ring-emerald-500 focus-within:border-emerald-500 overflow-hidden"
+                className="flex items-center rounded-xl bg-slate-950 border border-slate-700 focus-within:ring-2 focus-within:ring-emerald-500 focus-within:border-emerald-500 overflow-hidden transition-all"
               >
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -489,15 +483,15 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
                   value={confirmPasswordInput}
                   onChange={(e) => setConfirmPasswordInput(e.target.value)}
                   placeholder="••••••"
-                  className="flex-1 px-4 py-3 bg-transparent text-slate-900 font-mono tracking-widest text-center text-base font-bold focus:outline-none disabled:opacity-50"
+                  className="flex-1 px-4 py-3 bg-transparent text-white font-mono tracking-widest text-center text-base focus:outline-none disabled:opacity-50"
                 />
                 {isSetupMatch && (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 mr-2 flex-shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mr-2 flex-shrink-0" />
                 )}
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="px-3.5 py-3 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer flex-shrink-0"
+                  className="px-3.5 py-3 text-slate-400 hover:text-white transition-colors cursor-pointer flex-shrink-0"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -507,8 +501,8 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
           )}
 
           {lockoutTimer > 0 && (
-            <div className="p-3 bg-amber-50 border border-amber-300 text-amber-900 text-xs rounded-xl text-center font-extrabold font-tabular">
-              {isRtl ? `مقفول مؤقتاً للحماية: انتظر ${lockoutTimer} ثانية` : `Bloqué par sécurité : ${lockoutTimer}s`}
+            <div className="p-3 bg-amber-950/60 border border-amber-500/40 text-amber-300 text-xs rounded-xl text-center font-bold font-tabular">
+              {isRtl ? `مقفول مؤقتاً للحماية: انتظر ${lockoutTimer} ثانية` : `Bloqué : patientez ${lockoutTimer}s`}
             </div>
           )}
 
@@ -522,17 +516,17 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
                 (mode !== 'login' && !normalizedConfirm) ||
                 (mode === 'recover' && !recoveryKeyInput.trim())
               }
-              className={`w-full py-3 rounded-xl text-white font-extrabold text-sm shadow-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer ${
+              className={`w-full py-3 rounded-xl text-white font-bold text-sm shadow-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer ${
                 mode === 'setup'
-                  ? 'bg-emerald-600 hover:bg-emerald-700'
-                  : 'bg-[#0284C7] hover:bg-[#0369A1]'
+                  ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'
+                  : 'bg-orange-600 hover:bg-orange-700 shadow-orange-600/30'
               }`}
             >
               {mode === 'setup' ? <ShieldCheck className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
               <span>
                 {mode === 'setup'
                   ? isRtl
-                    ? 'حفظ كلمة السر المشفرة وفتح الإدارة'
+                    ? 'حفظ كلمة السر وفتح الإدارة'
                     : 'Enregistrer et ouvrir l’administration'
                   : mode === 'recover'
                     ? isRtl
@@ -545,9 +539,8 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
             </button>
           )}
 
-          {/* Switch between Login & Secure Recovery */}
           {mode === 'login' && (
-            <div className="pt-2 border-t border-slate-200 text-center">
+            <div className="pt-2 border-t border-slate-800 text-center">
               <button
                 type="button"
                 onClick={() => {
@@ -557,7 +550,7 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
                   setConfirmPasswordInput('');
                   setMode('recover');
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#0284C7] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-orange-400 transition-colors cursor-pointer"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>
@@ -570,7 +563,7 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
           )}
 
           {mode === 'recover' && (
-            <div className="pt-2 border-t border-slate-200 text-center">
+            <div className="pt-2 border-t border-slate-800 text-center">
               <button
                 type="button"
                 onClick={() => {
@@ -581,7 +574,7 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
                   setRecoveryKeyInput('');
                   setMode('login');
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0284C7] hover:text-[#0369A1] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-orange-400 transition-colors cursor-pointer"
               >
                 {isRtl ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />}
                 <span>{isRtl ? 'العودة لتسجيل الدخول بكلمة السر' : 'Retour à la connexion'}</span>

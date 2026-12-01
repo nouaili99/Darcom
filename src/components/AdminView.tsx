@@ -539,16 +539,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {/* Welcome Bonus Settings */}
       <section className="bg-gradient-to-r from-[#0369A1] via-[#0284C7] to-[#0369A1] rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-sky-300/40 space-y-6">
         <div className="flex items-center space-x-3 rtl:space-x-reverse">
-          <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-md">
-            <Sparkles className="w-5 h-5 text-white" />
+          <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
+            <Sparkles className="w-5 h-5 text-indigo-300" />
           </div>
           <div>
             <h3 className="font-bold text-lg">{language === 'ar' ? 'إعدادات الرصيد الترحيبي التلقائي' : 'Paramètre du Bonus de Bienvenue'}</h3>
-            <p className="text-xs text-sky-100">{language === 'ar' ? 'حدد المبلغ الذي يحصل عليه كل حرفي ومقاول جديد فور تسجيله' : 'Définissez le montant accordé automatiquement aux nouveaux pros'}</p>
+            <p className="text-xs text-indigo-200">{language === 'ar' ? 'حدد المبلغ الذي يحصل عليه كل حرفي ومقاول جديد فور تسجيله' : 'Définissez le montant accordé automatiquement aux nouveaux pros'}</p>
           </div>
         </div>
 
-        <form onSubmit={handleSaveBonusSetting} className="flex flex-col sm:flex-row gap-4 items-center bg-sky-950/35 p-4 rounded-2xl border border-sky-300/30">
+        <form onSubmit={handleSaveBonusSetting} className="flex flex-col sm:flex-row gap-4 items-center bg-slate-800/80 p-4 rounded-2xl border border-indigo-500/25">
           <div className="flex-1 w-full">
             <label className="block text-xs font-bold text-slate-300 mb-1">{t.defaultWelcomeBonusSetting}</label>
             <input

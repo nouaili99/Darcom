@@ -29,7 +29,7 @@ export const LOCAL_PROMO_ASSETS = {
   plumbing: '/src/assets/images/darcom_work_plumbing_1796147107393.jpg',
   waterproofing: '/src/assets/images/darcom_work_waterproofing_1796147108456.jpg',
   avatar: '/src/assets/images/darcom_pro_avatar_1796147107625.jpg',
-  video: '/darcom-promo.mp4',
+  video: '/darcom-promo.mp4?v=2',
 };
 
 export const DEFAULT_PROMO_STATE: ComprehensivePromoState = {
@@ -91,31 +91,36 @@ function isBrokenExternalUrl(url: string): boolean {
   );
 }
 
+function getFallbackAssetForType(type: PromoMediaItem['type']): string {
+  if (type === 'video') return LOCAL_PROMO_ASSETS.video;
+  if (type === 'flyer') return LOCAL_PROMO_ASSETS.construction;
+  return LOCAL_PROMO_ASSETS.hero;
+}
+
 function sanitizePromoState(parsed: Partial<ComprehensivePromoState>): ComprehensivePromoState {
   const rawItems = Array.isArray(parsed.mediaItems) ? parsed.mediaItems : DEFAULT_PROMO_STATE.mediaItems;
 
   const cleanedItems: PromoMediaItem[] = rawItems
     .map((item): PromoMediaItem | null => {
       if (!item || !item.id) return null;
-      // Preserve IndexedDB stored blobs
+      // Preserve IndexedDB stored blobs (fall back safely if unresolved)
       if (item.storageKey) {
+        const cachedUrl = objectUrlCache.get(item.storageKey) || item.url;
         return {
           ...item,
-          url: objectUrlCache.get(item.storageKey) || item.url || '',
+          url: cachedUrl || (item.type === 'audio' ? '' : getFallbackAssetForType(item.type)),
         };
+      }
+      // Upgrade unversioned default promo video URL so browsers fetch the latest encoded MP4
+      if (item.url === '/darcom-promo.mp4') {
+        return { ...item, url: LOCAL_PROMO_ASSETS.video };
       }
       // Replace broken legacy URLs with working local equivalents
       if (isBrokenExternalUrl(item.url)) {
-        if (item.type === 'video') {
-          return { ...item, url: LOCAL_PROMO_ASSETS.video };
-        }
-        if (item.type === 'flyer') {
-          return { ...item, url: LOCAL_PROMO_ASSETS.construction };
-        }
         if (item.type === 'audio') {
           return null;
         }
-        return { ...item, url: LOCAL_PROMO_ASSETS.hero };
+        return { ...item, url: getFallbackAssetForType(item.type) };
       }
       return item;
     })
@@ -229,20 +234,26 @@ export function loadComprehensivePromo(): ComprehensivePromoState {
 }
 
 export async function hydratePromoMedia(state: ComprehensivePromoState): Promise<ComprehensivePromoState> {
-  const hydratedItems = await Promise.all(
-    state.mediaItems.map(async (item) => {
-      if (item.storageKey) {
-        const resolvedUrl = await getMediaBlobUrl(item.storageKey);
-        if (resolvedUrl) {
-          return { ...item, url: resolvedUrl };
+  const hydratedItems = (
+    await Promise.all(
+      state.mediaItems.map(async (item): Promise<PromoMediaItem | null> => {
+        if (item.storageKey) {
+          const resolvedUrl = await getMediaBlobUrl(item.storageKey);
+          if (resolvedUrl) {
+            return { ...item, url: resolvedUrl };
+          }
+          if (item.type === 'audio') {
+            return null;
+          }
+          return { ...item, url: getFallbackAssetForType(item.type) };
         }
-      }
-      return item;
-    })
-  );
+        return item;
+      })
+    )
+  ).filter((item): item is PromoMediaItem => item !== null);
   return {
     ...state,
-    mediaItems: hydratedItems,
+    mediaItems: hydratedItems.length > 0 ? hydratedItems : DEFAULT_PROMO_STATE.mediaItems,
   };
 }
 
