@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Language, UserRole, ServiceOrder, ServiceTrack, CategoryId, Provider } from './types/marketplace';
 import { translations } from './i18n/translations';
 import { MOCK_ORDERS, MOCK_PROVIDERS } from './data/mockData';
-import { Navbar } from './components/Navbar';
+import { Navbar, SessionKind } from './components/Navbar';
 import { CustomerView } from './components/CustomerView';
 import { ProviderView } from './components/ProviderView';
 import { AdminView } from './components/AdminView';
@@ -15,20 +15,76 @@ import { ShareQRModal } from './components/ShareQRModal';
 import { CustomerPaymentModal } from './components/CustomerPaymentModal';
 import { SecretAdminPINModal } from './components/SecretAdminPINModal';
 import { ProviderAuthModal } from './components/ProviderAuthModal';
+import { CustomerAuthModal } from './components/CustomerAuthModal';
 import { SocialPublishBar } from './components/SocialPublishBar';
 import { AdminSlideUnlock } from './components/AdminSlideUnlock';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { isAdminSessionUnlocked, setAdminSessionUnlocked } from './utils/adminAuth';
+import { CustomerProfile } from './utils/customerAuth';
 import { PlatformSettings, loadPlatformSettings, savePlatformSettings } from './utils/platformSettings';
 import { LOCAL_PROMO_ASSETS, PROMO_UPDATED_EVENT, loadComprehensivePromo } from './utils/promoStorage';
 import { SafeImage } from './components/SafeImage';
 import { ShieldCheck, PhoneCall, QrCode, Lock, Megaphone, Mail, CheckCircle2 } from 'lucide-react';
 
+const ACTIVE_SESSION_STORAGE_KEY = 'darcom_active_session_v1';
+
+type StoredActiveSession =
+  | { kind: 'customer'; customer: CustomerProfile }
+  | { kind: 'provider'; provider: Provider };
+
+function loadActiveSession(): StoredActiveSession | null {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return null;
+    const raw = window.sessionStorage.getItem(ACTIVE_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredActiveSession;
+    if (parsed?.kind === 'customer' && parsed.customer?.id && parsed.customer?.name) {
+      return parsed;
+    }
+    if (parsed?.kind === 'provider' && parsed.provider?.id && parsed.provider?.name) {
+      const { password: _omitted, ...safeProvider } = parsed.provider as Provider & { password?: string };
+      return { kind: 'provider', provider: safeProvider };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveActiveSession(session: StoredActiveSession | null): void {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return;
+    if (!session) {
+      window.sessionStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
+      return;
+    }
+    if (session.kind === 'provider') {
+      const { password: _omitted, ...safeProvider } = session.provider as Provider & { password?: string };
+      window.sessionStorage.setItem(
+        ACTIVE_SESSION_STORAGE_KEY,
+        JSON.stringify({ kind: 'provider', provider: safeProvider })
+      );
+      return;
+    }
+    window.sessionStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    // ignore sessionStorage errors
+  }
+}
+
 export default function App() {
+  const [initialSession] = useState<StoredActiveSession | null>(() => loadActiveSession());
   const [language, setLanguage] = useState<Language>('ar');
-  const [currentRole, setCurrentRole] = useState<UserRole>('customer');
+  const [currentRole, setCurrentRole] = useState<UserRole>(() =>
+    initialSession?.kind === 'provider' ? 'provider' : 'customer'
+  );
   const [orders, setOrders] = useState<ServiceOrder[]>(MOCK_ORDERS);
-  const [activeProvider, setActiveProvider] = useState<Provider>(MOCK_PROVIDERS[0]);
+  const [activeProvider, setActiveProvider] = useState<Provider>(() =>
+    initialSession?.kind === 'provider' ? initialSession.provider : MOCK_PROVIDERS[0]
+  );
+  const [customerSession, setCustomerSession] = useState<CustomerProfile | null>(() =>
+    initialSession?.kind === 'customer' ? initialSession.customer : null
+  );
   const [defaultWelcomeBonus, setDefaultWelcomeBonus] = useState<number>(20.00);
   const [platformAnnouncement, setPlatformAnnouncement] = useState<string | null>(null);
   const [platformSettings, setPlatformSettings] = useState<PlatformSettings>(() => loadPlatformSettings());
@@ -39,7 +95,9 @@ export default function App() {
   };
 
   const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(() => isAdminSessionUnlocked());
-  const [isProviderAuthenticated, setIsProviderAuthenticated] = useState<boolean>(false);
+  const [isProviderAuthenticated, setIsProviderAuthenticated] = useState<boolean>(
+    () => initialSession?.kind === 'provider'
+  );
   const [isSecretAdminModalOpen, setIsSecretAdminModalOpen] = useState(false);
   const [copyrightClicks, setCopyrightClicks] = useState(0);
   const [clickTimer, setClickTimer] = useState<any>(null);
@@ -55,6 +113,7 @@ export default function App() {
   const [isUserGuideOpen, setIsUserGuideOpen] = useState(false);
   const [isShareQROpen, setIsShareQROpen] = useState(false);
   const [isProviderAuthOpen, setIsProviderAuthOpen] = useState(false);
+  const [isCustomerAuthOpen, setIsCustomerAuthOpen] = useState(false);
   const [isPromoPublished, setIsPromoPublished] = useState<boolean>(() => loadComprehensivePromo().isPublished);
   const [isPublicPromoOpen, setIsPublicPromoOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -94,10 +153,28 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const sessionKind: SessionKind =
+    isAdminUnlocked && currentRole === 'admin'
+      ? 'admin'
+      : isProviderAuthenticated
+      ? 'provider'
+      : customerSession
+      ? 'customer'
+      : 'guest';
+
+  const handleLogout = () => {
+    setCustomerSession(null);
+    setIsProviderAuthenticated(false);
+    saveActiveSession(null);
+    setCurrentRole('customer');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showAppToast(language === 'ar' ? 'تم تسجيل الخروج بنجاح.' : 'Déconnexion réussie.');
+  };
+
   const handleLockAdmin = () => {
     setIsAdminUnlocked(false);
     setAdminSessionUnlocked(false);
-    setCurrentRole('customer');
+    setCurrentRole(isProviderAuthenticated ? 'provider' : 'customer');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -146,6 +223,17 @@ export default function App() {
 
   const handleSubmitOrder = (newOrder: ServiceOrder) => {
     setOrders(prev => [newOrder, ...prev]);
+    if (!customerSession && !isProviderAuthenticated) {
+      const nextCustomer: CustomerProfile = {
+        id: `cust-${Date.now()}`,
+        name: newOrder.customerName,
+        phone: newOrder.customerPhone,
+        governorate: newOrder.governorate,
+      };
+      setCustomerSession(nextCustomer);
+      saveActiveSession({ kind: 'customer', customer: nextCustomer });
+      setCurrentRole('customer');
+    }
     setIsNewOrderOpen(false);
     setSelectedOrderForTracker(newOrder);
   };
@@ -175,10 +263,10 @@ export default function App() {
           ...o,
           status: 'accepted',
           phoneRevealed: true, // Phone Reveal Gate activates upon acceptance!
-          assignedProviderId: 'prov-1',
-          assignedProviderName: 'صبري بن علي',
-          assignedProviderPhone: '+216 98 123 456',
-          assignedProviderAvatar: LOCAL_PROMO_ASSETS.avatar,
+          assignedProviderId: activeProvider.id,
+          assignedProviderName: activeProvider.name,
+          assignedProviderPhone: activeProvider.phone,
+          assignedProviderAvatar: activeProvider.avatar || LOCAL_PROMO_ASSETS.avatar,
           etaMinutes,
           acceptedAt: new Date().toISOString()
         };
@@ -246,14 +334,36 @@ export default function App() {
         language={language}
         setLanguage={setLanguage}
         currentRole={currentRole}
-        setCurrentRole={setCurrentRole}
+        setCurrentRole={(role) => {
+          if (role === 'provider' && !isProviderAuthenticated) {
+            setIsProviderAuthOpen(true);
+            return;
+          }
+          if (role === 'customer' && isProviderAuthenticated) {
+            return;
+          }
+          setCurrentRole(role);
+        }}
+        sessionKind={sessionKind}
+        sessionUserName={
+          sessionKind === 'provider'
+            ? activeProvider.name
+            : sessionKind === 'customer'
+            ? customerSession?.name
+            : undefined
+        }
         onOpenUserGuide={() => setIsUserGuideOpen(true)}
         onOpenShareQR={() => setIsShareQROpen(true)}
-        onOpenProviderAuth={() => {
-          setCurrentRole('provider');
-          setIsProviderAuthOpen(true);
-        }}
+        onOpenCustomerAuth={
+          sessionKind === 'guest' ? () => setIsCustomerAuthOpen(true) : undefined
+        }
+        onOpenProviderAuth={
+          sessionKind === 'guest' ? () => setIsProviderAuthOpen(true) : undefined
+        }
         onOpenPublicPromo={isPromoPublished ? openPublicPromo : undefined}
+        onLogout={
+          sessionKind === 'customer' || sessionKind === 'provider' ? handleLogout : undefined
+        }
       />
 
       {/* Main Container */}
@@ -291,7 +401,7 @@ export default function App() {
           </div>
         )}
 
-        {currentRole === 'customer' && (
+        {currentRole === 'customer' && !isProviderAuthenticated && (
           <CustomerView
             language={language}
             onOpenNewOrderModal={handleOpenNewOrder}
@@ -305,7 +415,7 @@ export default function App() {
           />
         )}
 
-        {currentRole === 'provider' && (
+        {currentRole === 'provider' && isProviderAuthenticated && (
           <ProviderView
             language={language}
             orders={orders}
@@ -314,15 +424,21 @@ export default function App() {
             onUpdateOrderStatus={(orderId, status) => handleUpdateOrderStatus(orderId, status)}
             defaultWelcomeBonus={defaultWelcomeBonus}
             activeProvider={activeProvider}
-            onProviderUpdate={setActiveProvider}
+            onProviderUpdate={(prov) => {
+              setActiveProvider(prov);
+              if (isProviderAuthenticated) {
+                saveActiveSession({ kind: 'provider', provider: prov });
+              }
+            }}
             onOpenShareQR={() => setIsShareQROpen(true)}
             platformSettings={platformSettings}
             isProviderAuthenticated={isProviderAuthenticated}
             onProviderAuthenticated={() => setIsProviderAuthenticated(true)}
+            onLogout={handleLogout}
           />
         )}
 
-        {currentRole === 'admin' && (
+        {currentRole === 'admin' && isAdminUnlocked && (
           <AdminView
             language={language}
             orders={orders}
@@ -340,12 +456,15 @@ export default function App() {
       </main>
 
       {/* Modals */}
-      {isNewOrderOpen && (
+      {isNewOrderOpen && !isProviderAuthenticated && (
         <NewOrderModal
           language={language}
           initialTrack={newOrderTrack}
           initialCategory={newOrderCategory}
           initialDescription={newOrderDescription}
+          initialGovernorate={customerSession?.governorate}
+          initialCustomerName={customerSession?.name}
+          initialCustomerPhone={customerSession?.phone}
           onClose={() => {
             setIsNewOrderOpen(false);
             setNewOrderDescription('');
@@ -379,12 +498,14 @@ export default function App() {
         <UserGuideDrawer
           language={language}
           currentRole={currentRole}
+          sessionKind={sessionKind}
           onClose={() => setIsUserGuideOpen(false)}
-          onOpenNewOrderModal={handleOpenNewOrder}
-          onOpenProviderAuth={() => {
-            setCurrentRole('provider');
-            setIsProviderAuthOpen(true);
-          }}
+          onOpenNewOrderModal={sessionKind === 'provider' ? undefined : handleOpenNewOrder}
+          onOpenProviderAuth={
+            sessionKind === 'customer' || sessionKind === 'provider'
+              ? undefined
+              : () => setIsProviderAuthOpen(true)
+          }
           platformSettings={platformSettings}
           defaultWelcomeBonus={defaultWelcomeBonus}
         />
@@ -402,11 +523,12 @@ export default function App() {
         <PublicPromoPage
           language={language}
           onClose={closePublicPromo}
-          onOpenNewOrderModal={() => handleOpenNewOrder()}
-          onOpenProviderAuth={() => {
-            setCurrentRole('provider');
-            setIsProviderAuthOpen(true);
-          }}
+          onOpenNewOrderModal={sessionKind === 'provider' ? undefined : () => handleOpenNewOrder()}
+          onOpenProviderAuth={
+            sessionKind === 'customer' || sessionKind === 'provider'
+              ? undefined
+              : () => setIsProviderAuthOpen(true)
+          }
           onOpenUserGuide={() => setIsUserGuideOpen(true)}
         />
       )}
@@ -420,6 +542,28 @@ export default function App() {
         />
       )}
 
+      {/* Customer Auth & Registration Modal */}
+      {isCustomerAuthOpen && (
+        <CustomerAuthModal
+          language={language}
+          initialMode="login"
+          onClose={() => setIsCustomerAuthOpen(false)}
+          onLoginSuccess={(customer) => {
+            setCustomerSession(customer);
+            setIsProviderAuthenticated(false);
+            saveActiveSession({ kind: 'customer', customer });
+            setIsCustomerAuthOpen(false);
+            setCurrentRole('customer');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showAppToast(
+              language === 'ar'
+                ? `مرحباً ${customer.name}! تم فتح فضاء الحريف الخاص بك.`
+                : `Bienvenue ${customer.name} ! Votre espace client est actif.`
+            );
+          }}
+        />
+      )}
+
       {/* Provider Auth & Registration Modal */}
       {isProviderAuthOpen && (
         <ProviderAuthModal
@@ -427,10 +571,18 @@ export default function App() {
           initialMode="signup"
           onClose={() => setIsProviderAuthOpen(false)}
           onLoginSuccess={(provider) => {
+            setCustomerSession(null);
             setActiveProvider(provider);
             setIsProviderAuthenticated(true);
+            saveActiveSession({ kind: 'provider', provider });
             setIsProviderAuthOpen(false);
             setCurrentRole('provider');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showAppToast(
+              language === 'ar'
+                ? `مرحباً ${provider.name}! تم فتح لوحة المهني الخاصة بك.`
+                : `Bienvenue ${provider.name} ! Votre tableau professionnel est actif.`
+            );
           }}
           defaultWelcomeBonus={defaultWelcomeBonus}
         />
@@ -450,7 +602,15 @@ export default function App() {
       <footer className="bg-[#0284C7] text-sky-100 pt-12 pb-20 sm:pb-14 border-t border-sky-400/30 text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="flex items-center space-x-3 rtl:space-x-reverse cursor-pointer" onClick={() => setCurrentRole('customer')}>
+            <div
+              className="flex items-center space-x-3 rtl:space-x-reverse cursor-pointer"
+              onClick={() => {
+                if (sessionKind !== 'provider' && currentRole !== 'admin') {
+                  setCurrentRole('customer');
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
               <div className="w-10 h-10 rounded-xl overflow-hidden bg-white flex items-center justify-center border border-white/30 shadow-md">
                 <SafeImage src="/assets/aistudio/1796036349463_55f65ae0.jpg" alt="DARCOM" className="w-full h-full object-cover" />
               </div>

@@ -139,7 +139,7 @@ export const MOCK_ORDERS: ServiceOrder[] = [
     },
     status: 'in_progress',
     acceptanceFeeTND: 3.00,
-    phoneRevealed: true,
+    phoneRevealed: false,
     escrowPaid: false,
     assignedProviderId: 'prov-1',
     assignedProviderName: 'صبري بن علي',

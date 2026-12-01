@@ -28,6 +28,7 @@ import {
 interface UserGuideDrawerProps {
   language: Language;
   currentRole: UserRole;
+  sessionKind?: 'guest' | 'customer' | 'provider' | 'admin';
   onClose: () => void;
   onOpenNewOrderModal?: (track: ServiceTrack, categoryId: CategoryId, description?: string) => void;
   onOpenProviderAuth?: () => void;
@@ -40,6 +41,7 @@ type GuideTab = 'customer' | 'provider' | 'pricing' | 'faq';
 export const UserGuideDrawer: React.FC<UserGuideDrawerProps> = ({
   language,
   currentRole,
+  sessionKind = 'guest',
   onClose,
   onOpenNewOrderModal,
   onOpenProviderAuth,
@@ -50,7 +52,7 @@ export const UserGuideDrawer: React.FC<UserGuideDrawerProps> = ({
   const isRtl = language === 'ar';
 
   const [activeTab, setActiveTab] = useState<GuideTab>(
-    currentRole === 'provider' ? 'provider' : 'customer'
+    currentRole === 'provider' || sessionKind === 'provider' ? 'provider' : 'customer'
   );
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [searchFilter, setSearchFilter] = useState('');
@@ -256,30 +258,34 @@ export const UserGuideDrawer: React.FC<UserGuideDrawerProps> = ({
         {/* Navigation Tabs + Quick Search */}
         <div className="bg-slate-100 px-4 sm:px-6 py-3 border-b border-slate-200 space-y-2.5 flex-shrink-0">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('customer')}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
-                activeTab === 'customer'
-                  ? 'bg-orange-600 text-white shadow-sm'
-                  : 'bg-white text-slate-700 border border-slate-200 hover:border-orange-300'
-              }`}
-            >
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>{language === 'ar' ? 'دليل الزبون' : 'Guide Client'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('provider')}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
-                activeTab === 'provider'
-                  ? 'bg-orange-600 text-white shadow-sm'
-                  : 'bg-white text-slate-700 border border-slate-200 hover:border-orange-300'
-              }`}
-            >
-              <Briefcase className="w-3.5 h-3.5" />
-              <span>{language === 'ar' ? 'دليل الحرفي والمقاول' : 'Guide Pro'}</span>
-            </button>
+            {sessionKind !== 'provider' && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('customer')}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                  activeTab === 'customer'
+                    ? 'bg-orange-600 text-white shadow-sm'
+                    : 'bg-white text-slate-700 border border-slate-200 hover:border-orange-300'
+                }`}
+              >
+                <UserCheck className="w-3.5 h-3.5" />
+                <span>{language === 'ar' ? 'دليل الزبون' : 'Guide Client'}</span>
+              </button>
+            )}
+            {sessionKind !== 'customer' && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('provider')}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                  activeTab === 'provider'
+                    ? 'bg-orange-600 text-white shadow-sm'
+                    : 'bg-white text-slate-700 border border-slate-200 hover:border-orange-300'
+                }`}
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                <span>{language === 'ar' ? 'دليل الحرفي والمقاول' : 'Guide Pro'}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setActiveTab('pricing')}

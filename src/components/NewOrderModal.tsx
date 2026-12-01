@@ -11,6 +11,9 @@ interface NewOrderModalProps {
   initialTrack?: ServiceTrack;
   initialCategory?: CategoryId;
   initialDescription?: string;
+  initialGovernorate?: TunisianGovernorate;
+  initialCustomerName?: string;
+  initialCustomerPhone?: string;
 }
 
 export const NewOrderModal: React.FC<NewOrderModalProps> = ({
@@ -20,6 +23,9 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
   initialTrack = 'estimated_range',
   initialCategory = 'plumbing',
   initialDescription = '',
+  initialGovernorate = 'Tunis',
+  initialCustomerName = '',
+  initialCustomerPhone = '',
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -27,13 +33,13 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [track, setTrack] = useState<ServiceTrack>(initialTrack);
   const [categoryId, setCategoryId] = useState<CategoryId>(initialCategory);
-  const [governorate, setGovernorate] = useState<TunisianGovernorate>('Tunis');
+  const [governorate, setGovernorate] = useState<TunisianGovernorate>(initialGovernorate);
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState(initialDescription);
   const [urgency, setUrgency] = useState<UrgencyLevel>('urgent');
   const [scheduledDateTime, setScheduledDateTime] = useState('');
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerName, setCustomerName] = useState(initialCustomerName);
+  const [customerPhone, setCustomerPhone] = useState(initialCustomerPhone);
 
   // OTP State
   const [otpSent, setOtpSent] = useState(false);

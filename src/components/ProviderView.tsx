@@ -7,8 +7,9 @@ import { ProviderAuthModal } from './ProviderAuthModal';
 import { SocialPublishBar } from './SocialPublishBar';
 import { PlatformSettings } from '../utils/platformSettings';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
+import { maskPhoneNumber } from '../utils/providerAuth';
 import { SafeImage } from './SafeImage';
-import { Briefcase, CheckCircle2, Clock, MapPin, Phone, FileText, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Megaphone, Share2, Plus, X, Edit3, Copy, Lock } from 'lucide-react';
+import { Briefcase, CheckCircle2, Clock, MapPin, Phone, FileText, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Megaphone, Share2, Plus, X, Edit3, Copy, Lock, Eye, EyeOff } from 'lucide-react';
 
 interface ProviderViewProps {
   language: Language;
@@ -23,6 +24,7 @@ interface ProviderViewProps {
   platformSettings?: PlatformSettings;
   isProviderAuthenticated?: boolean;
   onProviderAuthenticated?: () => void;
+  onLogout?: () => void;
 }
 
 export const ProviderView: React.FC<ProviderViewProps> = ({
@@ -38,6 +40,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
   platformSettings,
   isProviderAuthenticated = false,
   onProviderAuthenticated,
+  onLogout,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -68,14 +71,18 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
   const [newWorkImage, setNewWorkImage] = useState('');
   const [providerToast, setProviderToast] = useState<string | null>(null);
   const [isEditingPhone, setIsEditingPhone] = useState(false);
+  const [showOwnPhone, setShowOwnPhone] = useState(false);
   const [phoneDraft, setPhoneDraft] = useState(currentProvider.phone);
+  const [hasPaidRecharge, setHasPaidRecharge] = useState(false);
 
   const incomingLeads = orders.filter(o => o.governorate === currentProvider.governorate && o.status === 'pending_dispatch');
   
-  const myAcceptedJobs = orders.filter(o => 
-    o.assignedProviderId === currentProvider.id || 
-    (o.status !== 'pending_dispatch' && o.status !== 'cancelled' && (o.assignedProviderPhone === currentProvider.phone || o.assignedProviderName === currentProvider.name))
-  );
+  const myAcceptedJobs = isProviderAuthenticated
+    ? orders.filter(o => 
+        o.assignedProviderId === currentProvider.id || 
+        (o.status !== 'pending_dispatch' && o.status !== 'cancelled' && (o.assignedProviderPhone === currentProvider.phone || o.assignedProviderName === currentProvider.name))
+      )
+    : [];
 
   const handleFormatDevisTemplate = () => {
     if (!quoteNotes.trim()) return;
@@ -142,6 +149,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
       createdAt: new Date().toISOString()
     };
     setTransactions(prev => [newTx, ...prev]);
+    setHasPaidRecharge(true);
 
     setIsTopUpOpen(false);
     setWarningMsg(null);
@@ -161,24 +169,43 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
             <p className="text-xs sm:text-sm text-sky-50 leading-relaxed font-medium">{t.welcomeBonusBanner}</p>
           </div>
           <div className="flex items-center gap-2.5 flex-shrink-0">
-            <button
-              onClick={() => {
-                setAuthInitialMode('signup');
-                setIsAuthOpen(true);
-              }}
-              className="px-4 py-2.5 bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-700 hover:to-amber-600 text-white rounded-xl text-xs font-extrabold whitespace-nowrap shadow-md transition-all cursor-pointer"
-            >
-              {t.authTabSignup}
-            </button>
-            <button
-              onClick={() => {
-                setAuthInitialMode('login');
-                setIsAuthOpen(true);
-              }}
-              className="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold whitespace-nowrap border border-white/30 transition-all cursor-pointer"
-            >
-              {t.authTabLogin}
-            </button>
+            {isProviderAuthenticated ? (
+              <>
+                <span className="px-3.5 py-2 bg-emerald-500/25 border border-emerald-300/40 text-emerald-100 rounded-xl text-xs font-extrabold whitespace-nowrap">
+                  {language === 'ar' ? '✓ حساب مهني مفعل' : '✓ Compte Pro actif'}
+                </span>
+                {onLogout && (
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    className="px-4 py-2.5 bg-white/15 hover:bg-red-500/80 text-white rounded-xl text-xs font-bold whitespace-nowrap border border-white/30 transition-all cursor-pointer"
+                  >
+                    {language === 'ar' ? 'تسجيل الخروج' : 'Déconnexion'}
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <button
+                  onClick={() => {
+                    setAuthInitialMode('signup');
+                    setIsAuthOpen(true);
+                  }}
+                  className="px-4 py-2.5 bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-700 hover:to-amber-600 text-white rounded-xl text-xs font-extrabold whitespace-nowrap shadow-md transition-all cursor-pointer"
+                >
+                  {t.authTabSignup}
+                </button>
+                <button
+                  onClick={() => {
+                    setAuthInitialMode('login');
+                    setIsAuthOpen(true);
+                  }}
+                  className="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold whitespace-nowrap border border-white/30 transition-all cursor-pointer"
+                >
+                  {t.authTabLogin}
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -234,7 +261,17 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                 </form>
               ) : (
                 <div className="flex items-center gap-2 mt-1">
-                  <p className="text-xs text-amber-200 font-tabular" dir="ltr">{currentProvider.phone}</p>
+                  <p className="text-xs text-amber-200 font-tabular" dir="ltr">
+                    {showOwnPhone ? currentProvider.phone : maskPhoneNumber(currentProvider.phone)}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowOwnPhone((prev) => !prev)}
+                    className="text-[11px] text-sky-100 hover:text-white inline-flex items-center gap-1 underline cursor-pointer"
+                  >
+                    {showOwnPhone ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                    <span>{showOwnPhone ? (language === 'ar' ? 'إخفاء' : 'Masquer') : (language === 'ar' ? 'إظهار رقمي' : 'Afficher')}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -355,7 +392,37 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
       )}
 
       {/* MY ACCEPTED & ACTIVE JOBS SECTION (Phone Revealed + 2-Hour Report) */}
-      {myAcceptedJobs.length > 0 && (
+      {!isProviderAuthenticated ? (
+        <section className="bg-white rounded-3xl p-6 border border-sky-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center flex-shrink-0">
+              <Lock className="w-5 h-5 text-[#0284C7]" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-sm text-slate-900">
+                {language === 'ar'
+                  ? 'أرقام هواتف الزبائن محمية في لوحة الحرفي'
+                  : 'Numéros des clients protégés dans l’Espace Pro'}
+              </h3>
+              <p className="text-xs text-slate-600 mt-0.5">
+                {language === 'ar'
+                  ? 'سجّل دخولك وقم بشحن محفظتك أو تأكيد الدفع لكشف أرقام الزبائن المقبولين والتواصل معهم.'
+                  : 'Connectez-vous et validez le paiement pour révéler les coordonnées des clients.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setAuthInitialMode('login');
+              setIsAuthOpen(true);
+            }}
+            className="px-4 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold whitespace-nowrap cursor-pointer shadow-sm"
+          >
+            {language === 'ar' ? 'تسجيل الدخول كحرفي' : 'Connexion Pro'}
+          </button>
+        </section>
+      ) : myAcceptedJobs.length > 0 && (
         <section id="provider-jobs-section" className="scroll-mt-24 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
           <div className="flex items-center justify-between">
             <div>
@@ -364,7 +431,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                 <span>{language === 'ar' ? 'الأشغال المقبولة وقيد التنفيذ' : 'Mes Chantiers Acceptés & En Cours'}</span>
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                {language === 'ar' ? 'تم كشف رقم هاتف الزبون بعد خصم رسوم القبول. تواصل معه فوراً.' : 'Numéro du client débloqué après déduction des frais.'}
+                {language === 'ar' ? 'يُكشف رقم هاتف الزبون فقط بعد شحن المحفظة وتفعيل الدفع للطلب.' : 'Le numéro du client est débloqué uniquement après paiement confirmé.'}
               </p>
             </div>
             <span className="px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-full">
@@ -373,7 +440,12 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {myAcceptedJobs.map(job => (
+            {myAcceptedJobs.map(job => {
+              const canRevealCustomerPhone =
+                isProviderAuthenticated &&
+                job.phoneRevealed &&
+                (hasPaidRecharge || !!job.escrowPaid);
+              return (
               <div key={job.id} className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-orange-600 font-tabular">#{job.id}</span>
@@ -387,8 +459,8 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                 <div className="space-y-1.5 text-sm">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="font-bold text-slate-900 text-base">{job.customerName}</span>
-                    {/* Phone Reveal Gate: Only revealed when authenticated AND acceptance fee is paid */}
-                    {isProviderAuthenticated && job.phoneRevealed ? (
+                    {/* Phone Reveal Gate: Only revealed when authenticated AND paid (top-up or escrowPaid) */}
+                    {canRevealCustomerPhone ? (
                       <a
                         href={`tel:${job.customerPhone}`}
                         className="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-emerald-700 transition-all font-tabular"
@@ -399,21 +471,14 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                     ) : (
                       <button
                         type="button"
-                        onClick={() => {
-                          setAuthInitialMode('login');
-                          setIsAuthOpen(true);
-                        }}
-                        className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        onClick={() => setIsTopUpOpen(true)}
+                        className="px-3 py-1.5 bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-800 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                       >
                         <Lock className="w-3.5 h-3.5 text-orange-600" />
                         <span>
-                          {!isProviderAuthenticated
-                            ? language === 'ar'
-                              ? 'رقم محمي (سجّل الدخول)'
-                              : 'N° masqué (Connexion requise)'
-                            : language === 'ar'
-                              ? 'مخفي حتى دفع رسوم القبول'
-                              : 'Masqué avant paiement'}
+                          {language === 'ar'
+                            ? 'رقم محمي — اشحن المحفظة / فعّل الدفع للكشف'
+                            : 'N° masqué — Recharger / payer pour débloquer'}
                         </span>
                       </button>
                     )}
@@ -421,7 +486,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                   <p className="text-slate-500 text-xs flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-orange-600" />
                     <span>
-                      {isProviderAuthenticated && job.phoneRevealed
+                      {canRevealCustomerPhone
                         ? `${job.address} (${t.governorates[job.governorate]})`
                         : t.governorates[job.governorate]}
                     </span>
@@ -462,7 +527,8 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                   </div>
                 </div>
               </div>
-            ))}
+            );
+            })}
           </div>
         </section>
       )}

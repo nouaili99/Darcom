@@ -3,6 +3,7 @@ import { Language, Provider, TunisianGovernorate, CategoryId } from '../types/ma
 import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES } from '../data/mockData';
 import { supabase } from '../services/supabaseClient';
+import { authenticateLocalProvider, registerLocalProvider } from '../utils/providerAuth';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
 import { SafeImage } from './SafeImage';
 import {
@@ -113,7 +114,6 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
           id: 'prov-' + Date.now(),
           name: fullName.trim() || (isRtl ? 'حرفي معتمد' : 'Artisan Vérifié'),
           phone: formattedFullPhone,
-          password,
           avatar: LOCAL_PROMO_ASSETS.avatar,
           governorate,
           categories: [categoryId],
@@ -138,7 +138,17 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
           falseCancellationFlagsCount: 0,
         };
 
-        onLoginSuccess(newProvider);
+        const regResult = await registerLocalProvider(phoneDigits, password, newProvider);
+        if (!regResult.ok) {
+          setErrorMsg(
+            isRtl
+              ? 'هذا الرقم مسجل بالفعل، يرجى تسجيل الدخول باستخدام كلمة السر الخاصة بك.'
+              : 'Ce numéro est déjà inscrit. Veuillez vous connecter.'
+          );
+          return;
+        }
+
+        onLoginSuccess(regResult.provider);
       } else {
         if (supabase) {
           const { error } = await supabase.auth.signInWithPassword({
@@ -146,38 +156,53 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
             password,
           });
           if (error) throw error;
+
+          const supabaseProvider: Provider = {
+            id: 'prov-' + phoneDigits,
+            name: isRtl ? 'حرفي معتمد' : 'Professionnel DARCOM',
+            phone: formattedFullPhone || normalizedPhoneE164,
+            avatar: LOCAL_PROMO_ASSETS.avatar,
+            governorate: 'Tunis',
+            categories: ['plumbing'],
+            track: 'estimated_range',
+            isVerified: true,
+            isAvailableNow: true,
+            isBoosted: false,
+            kpis: {
+              avgResponseMinutes: 10,
+              punctualityRate: 96,
+              completedJobsCount: 0,
+              rating: 5.0,
+            },
+            bio: {
+              ar: 'أخصائي معتمد في شبكة داركم.',
+              fr: 'Professionnel qualifié DARCOM.',
+            },
+            portfolio: [],
+            leadCredits: 10,
+            walletBalanceTND: defaultWelcomeBonus,
+            tier: 'free',
+            falseCancellationFlagsCount: 0,
+          };
+          onLoginSuccess(supabaseProvider);
+          return;
         }
 
-        const loggedProvider: Provider = {
-          id: 'prov-1',
-          name: 'صبري بن علي',
-          phone: formattedFullPhone || normalizedPhoneE164,
-          password,
-          avatar: LOCAL_PROMO_ASSETS.avatar,
-          governorate: 'Tunis',
-          categories: ['plumbing'],
-          track: 'estimated_range',
-          isVerified: true,
-          isAvailableNow: true,
-          isBoosted: true,
-          kpis: {
-            avgResponseMinutes: 8,
-            punctualityRate: 98,
-            completedJobsCount: 234,
-            rating: 4.9,
-          },
-          bio: {
-            ar: 'أخصائي سباكة وعزل معتمد بخبرة تتجاوز 12 عاماً.',
-            fr: 'Plombier qualifié et spécialiste en étanchéité.',
-          },
-          portfolio: [],
-          leadCredits: 15,
-          walletBalanceTND: 35.0,
-          tier: 'pro',
-          falseCancellationFlagsCount: 0,
-        };
+        const authResult = await authenticateLocalProvider(phoneDigits, password);
+        if (!authResult.ok) {
+          setErrorMsg(
+            authResult.reason === 'not_found'
+              ? isRtl
+                ? 'لا يوجد حساب مسجل بهذا الرقم. يرجى إنشاء حساب مهني جديد أولاً.'
+                : 'Aucun compte enregistré pour ce numéro. Veuillez créer un compte pro.'
+              : isRtl
+                ? 'كلمة السر غير صحيحة، يرجى المحاولة مرة أخرى.'
+                : 'Mot de passe incorrect.'
+          );
+          return;
+        }
 
-        onLoginSuccess(loggedProvider);
+        onLoginSuccess(authResult.provider);
       }
     } catch (err: any) {
       setErrorMsg(err.message || (isRtl ? 'تعذّر تسجيل الدخول، يرجى التثبت من المعطيات.' : 'Erreur d’authentification.'));
