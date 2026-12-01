@@ -72,12 +72,12 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({ language, onClose })
             </div>
             <div>
               <h3 className="font-bold text-lg">{t.shareQRTitle}</h3>
-              <p className="text-xs text-slate-400">{t.shareQRSubtitle}</p>
+              <p className="text-xs text-sky-100">{t.shareQRSubtitle}</p>
             </div>
           </div>
           <button 
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition-colors"
+            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -124,9 +124,9 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({ language, onClose })
               </div>
             </div>
           ) : (
-            <div className="bg-gradient-to-br from-[#0F172A] to-[#1E3A8A] text-white p-6 rounded-3xl shadow-xl border border-slate-800 space-y-4 text-center">
-              <span className="px-3 py-1 bg-orange-500/20 text-orange-400 text-xs font-bold rounded-full">
-                TuniService Pro Tunisia
+            <div className="bg-gradient-to-br from-[#0284C7] to-[#0369A1] text-white p-6 rounded-3xl shadow-xl border border-sky-300/40 space-y-4 text-center">
+              <span className="px-3 py-1 bg-white/20 text-amber-200 text-xs font-bold rounded-full">
+                DARCOM Tunisia
               </span>
               <h4 className="font-extrabold text-xl">{language === 'ar' ? 'سوق الخدمات المنزلية والبناء' : 'Marketplace Habitat Tunisie'}</h4>
               <div className="bg-white p-4 rounded-2xl inline-block shadow-md">

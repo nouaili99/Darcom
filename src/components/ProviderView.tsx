@@ -6,6 +6,8 @@ import { TopUpModal } from './TopUpModal';
 import { ProviderAuthModal } from './ProviderAuthModal';
 import { SocialPublishBar } from './SocialPublishBar';
 import { PlatformSettings } from '../utils/platformSettings';
+import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
+import { SafeImage } from './SafeImage';
 import { Briefcase, CheckCircle2, Clock, MapPin, Phone, FileText, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Megaphone, Share2, Plus, X, Edit3, Copy } from 'lucide-react';
 
 interface ProviderViewProps {
@@ -134,14 +136,14 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
     <div className="space-y-8 pb-16">
       
       {/* Welcome Bonus Banner — Top-aligned Info + Clean Actions */}
-      <div className="bg-gradient-to-br from-[#0F172A] via-[#13294B] to-[#0F172A] rounded-3xl p-6 text-white shadow-lg border border-emerald-500/30 space-y-4">
+      <div className="bg-gradient-to-br from-[#0369A1] via-[#0284C7] to-[#0EA5E9] rounded-3xl p-6 text-white shadow-lg border border-sky-300/40 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/30 text-amber-200 text-xs font-extrabold">
               <Award className="w-3.5 h-3.5 text-amber-300" />
               <span>{language === 'ar' ? 'رصيد الترحيب التلقائي نشط' : 'Bonus de bienvenue actif'}</span>
             </div>
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">{t.welcomeBonusBanner}</p>
+            <p className="text-xs sm:text-sm text-sky-50 leading-relaxed font-medium">{t.welcomeBonusBanner}</p>
           </div>
           <div className="flex items-center gap-2.5 flex-shrink-0">
             <button
@@ -149,7 +151,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                 setAuthInitialMode('signup');
                 setIsAuthOpen(true);
               }}
-              className="px-4 py-2.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white rounded-xl text-xs font-extrabold whitespace-nowrap shadow-md shadow-orange-600/25 transition-all cursor-pointer"
+              className="px-4 py-2.5 bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-700 hover:to-amber-600 text-white rounded-xl text-xs font-extrabold whitespace-nowrap shadow-md transition-all cursor-pointer"
             >
               {t.authTabSignup}
             </button>
@@ -158,7 +160,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                 setAuthInitialMode('login');
                 setIsAuthOpen(true);
               }}
-              className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold whitespace-nowrap border border-white/20 transition-all cursor-pointer"
+              className="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold whitespace-nowrap border border-white/30 transition-all cursor-pointer"
             >
               {t.authTabLogin}
             </button>
@@ -167,21 +169,22 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
       </div>
 
       {/* Header Profile Summary with Wallet Card */}
-      <div className="bg-gradient-to-r from-[#0F172A] to-[#1E3A8A] rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="bg-gradient-to-r from-[#0284C7] to-[#0369A1] rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-sky-300/40 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center space-x-4 rtl:space-x-reverse">
-          <img
+          <SafeImage
             src={currentProvider.avatar}
+            fallbackSrc={LOCAL_PROMO_ASSETS.avatar}
             alt={currentProvider.name}
-            className="w-20 h-20 rounded-2xl object-cover border-2 border-orange-500 shadow-md"
+            className="w-20 h-20 rounded-2xl object-cover border-2 border-amber-300 shadow-md flex-shrink-0"
           />
           <div>
             <div className="flex items-center space-x-2 rtl:space-x-reverse">
               <h2 className="text-xl font-bold">{currentProvider.name}</h2>
-              <span className="px-2.5 py-0.5 text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full flex items-center gap-1">
+              <span className="px-2.5 py-0.5 text-xs font-bold bg-emerald-500/25 text-emerald-100 border border-emerald-300/40 rounded-full flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3" /> {t.verifiedPro}
               </span>
             </div>
-            <p className="text-sm text-slate-300 mt-0.5">{t.governorates[currentProvider.governorate]} • {t.categories[currentProvider.categories[0]]}</p>
+            <p className="text-sm text-sky-100 mt-0.5">{t.governorates[currentProvider.governorate]} • {t.categories[currentProvider.categories[0]]}</p>
             {isEditingPhone ? (
               <form
                 onSubmit={(e) => {
@@ -233,19 +236,19 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
         </div>
 
         {/* Wallet & Top Up Card */}
-        <div className="flex items-center gap-4 bg-slate-900/90 p-4 rounded-2xl border border-slate-700">
+        <div className="flex items-center gap-4 bg-white/15 backdrop-blur-md p-4 rounded-2xl border border-white/25">
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
-            <div className="w-12 h-12 rounded-xl bg-orange-600/20 text-orange-400 border border-orange-500/30 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-orange-500 text-white flex items-center justify-center shadow-sm">
               <Wallet className="w-6 h-6" />
             </div>
             <div>
-              <span className="text-xs text-slate-400 block">{t.walletBalance}</span>
+              <span className="text-xs text-sky-100 block">{t.walletBalance}</span>
               <span className="text-xl font-extrabold text-white font-tabular">{currentProvider.walletBalanceTND.toFixed(2)} {t.tndCurrency}</span>
             </div>
           </div>
           <button
             onClick={() => setIsTopUpOpen(true)}
-            className="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-orange-600/30 transition-all flex items-center gap-1.5"
+            className="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <CreditCard className="w-4 h-4" />
             <span>{t.rechargeWallet}</span>
@@ -502,20 +505,20 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
       </section>
 
       {/* Professional Devis Template Helper */}
-      <section id="provider-devis-guide-section" className="scroll-mt-24 bg-[#0F172A] rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-slate-800 space-y-6">
+      <section id="provider-devis-guide-section" className="scroll-mt-24 bg-gradient-to-br from-[#0369A1] to-[#0284C7] rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-sky-300/40 space-y-6">
         <div className="flex items-center space-x-3 rtl:space-x-reverse">
-          <div className="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center shadow-md">
+          <div className="w-10 h-10 rounded-xl bg-orange-500 flex items-center justify-center shadow-md">
             <FileText className="w-5 h-5 text-white" />
           </div>
           <div>
             <h3 className="font-bold text-lg">{language === 'ar' ? 'مولّد قالب عرض السعر (Devis Pro)' : 'Générateur de Modèle Devis Pro'}</h3>
-            <p className="text-xs text-slate-300">{language === 'ar' ? 'أدرج تفاصيل الأشغال لتوليد قالب عرض سعر منسق وجاهز للإرسال إلى الزبون' : 'Saisissez les détails des travaux pour générer un modèle de devis prêt à envoyer'}</p>
+            <p className="text-xs text-sky-100">{language === 'ar' ? 'أدرج تفاصيل الأشغال لتوليد قالب عرض سعر منسق وجاهز للإرسال إلى الزبون' : 'Saisissez les détails des travaux pour générer un modèle de devis prêt à envoyer'}</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-slate-300 mb-2">
+            <label className="block text-xs font-bold text-sky-50 mb-2">
               {language === 'ar' ? 'بنود الأشغال والمواد والضمان' : 'Détails des travaux et fournitures'}
             </label>
             <textarea
@@ -523,7 +526,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
               value={quoteNotes}
               onChange={(e) => setQuoteNotes(e.target.value)}
               placeholder={language === 'ar' ? 'مثال: تركيب أنابيب معزولة وضمان سنة كاملة مع تسليم خلال يومين...' : 'Ex: Installation tuyaux isolés avec garantie 1 an, délai 48h...'}
-              className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="w-full px-4 py-3 rounded-xl bg-white/15 border border-white/25 text-sm text-white placeholder:text-sky-100 focus:outline-none focus:ring-2 focus:ring-amber-300"
             ></textarea>
             <button
               type="button"
@@ -535,10 +538,10 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
             </button>
           </div>
 
-          <div className="bg-slate-800/80 p-4 rounded-xl border border-slate-700 flex flex-col justify-between gap-3">
+          <div className="bg-white/15 backdrop-blur-sm p-4 rounded-xl border border-white/25 flex flex-col justify-between gap-3">
             <div>
-              <span className="text-xs text-orange-300 font-bold block mb-2">{language === 'ar' ? 'النص الجاهز للإرسال:' : 'Modèle prêt à envoyer :'}</span>
-              <p className="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">{translatedQuote || (language === 'ar' ? 'سيظهر هنا قالب عرض السعر المنسق ببياناتك المهنية.' : 'Le modèle formaté avec vos coordonnées apparaîtra ici.')}</p>
+              <span className="text-xs text-amber-200 font-bold block mb-2">{language === 'ar' ? 'النص الجاهز للإرسال:' : 'Modèle prêt à envoyer :'}</span>
+              <p className="text-xs text-white whitespace-pre-wrap leading-relaxed">{translatedQuote || (language === 'ar' ? 'سيظهر هنا قالب عرض السعر المنسق ببياناتك المهنية.' : 'Le modèle formaté avec vos coordonnées apparaîtra ici.')}</p>
             </div>
             {translatedQuote && (
               <button
@@ -548,7 +551,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                   setProviderToast(language === 'ar' ? 'تم نسخ نص عرض السعر!' : 'Devis copié !');
                   setTimeout(() => setProviderToast(null), 3000);
                 }}
-                className="self-end flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white cursor-pointer"
+                className="self-end flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold text-white cursor-pointer"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>{t.copy}</span>
@@ -627,7 +630,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
             onSubmit={(e) => {
               e.preventDefault();
               if (!newWorkTitle.trim()) return;
-              const fallbackImg = 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=500';
+              const fallbackImg = LOCAL_PROMO_ASSETS.plumbing;
               const newItem = {
                 id: 'p-' + Date.now(),
                 title: newWorkTitle.trim(),
@@ -718,8 +721,8 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {currentProvider.portfolio.map(item => (
             <div key={item.id} className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm group">
-              <div className="h-48 overflow-hidden relative">
-                <img src={item.image} alt={item.title} className="w-full h-full object-cover group-hover:scale-105 transition-all duration-300" />
+              <div className="h-48 overflow-hidden relative bg-sky-50">
+                <SafeImage src={item.image} alt={item.title} fallbackSrc={LOCAL_PROMO_ASSETS.plumbing} className="w-full h-full object-cover group-hover:scale-105 transition-all duration-300" />
               </div>
               <div className="p-4">
                 <h4 className="font-bold text-sm text-slate-900">{item.title}</h4>

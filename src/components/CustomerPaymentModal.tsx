@@ -3,6 +3,7 @@ import { Language, ServiceOrder } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { X, ShieldCheck, CreditCard, Upload, CheckCircle2, Phone, Building } from 'lucide-react';
 import { PlatformSettings, DEFAULT_PLATFORM_SETTINGS } from '../utils/platformSettings';
+import { SafeImage } from './SafeImage';
 
 interface CustomerPaymentModalProps {
   language: Language;
@@ -44,16 +45,16 @@ export const CustomerPaymentModal: React.FC<CustomerPaymentModalProps> = ({
         <div className="bg-[#0284C7] text-white px-6 py-5 flex items-center justify-between">
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
             <div className="w-10 h-10 rounded-xl overflow-hidden bg-white p-1 flex items-center justify-center">
-              <img src="/assets/aistudio/1796036349463_55f65ae0.jpg" alt="DARCOM" className="w-full h-full object-contain" />
+              <SafeImage src="/assets/aistudio/1796036349463_55f65ae0.jpg" alt="DARCOM" className="w-full h-full object-contain" />
             </div>
             <div>
               <h3 className="font-bold text-lg">{language === 'ar' ? 'الدفع الآمن مع ضمان داركم' : 'Paiement Sécurisé & Garantie DARCOM'}</h3>
-              <p className="text-xs text-slate-400">DARCOM SARL • {language === 'ar' ? 'حساب وسيط مضمون' : 'Compte séquestre garanti'}</p>
+              <p className="text-xs text-sky-100">DARCOM SARL • {language === 'ar' ? 'حساب وسيط مضمون' : 'Compte séquestre garanti'}</p>
             </div>
           </div>
           <button 
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition-colors"
+            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

@@ -35,7 +35,7 @@ export const FloatingUserGuideButton: React.FC<FloatingUserGuideButtonProps> = (
         title={t.floatingGuideTooltip}
         className={`relative flex items-center ${
           isRtl ? 'flex-row' : 'flex-row-reverse'
-        } gap-2.5 p-3.5 sm:px-4 sm:py-3.5 rounded-full bg-gradient-to-tr from-[#0F172A] via-slate-800 to-orange-700 text-white shadow-2xl shadow-slate-900/40 hover:scale-105 active:scale-95 transition-all duration-300 border border-orange-400/30 cursor-pointer select-none`}
+        } gap-2.5 p-3.5 sm:px-4 sm:py-3.5 rounded-full bg-gradient-to-tr from-[#0284C7] via-[#0369A1] to-orange-600 text-white shadow-2xl shadow-sky-900/35 hover:scale-105 active:scale-95 transition-all duration-300 border border-sky-300/40 cursor-pointer select-none`}
       >
         <div className="relative flex items-center justify-center w-6 h-6">
           <BookOpen className="w-5 h-5 text-orange-400 group-hover:scale-110 transition-transform duration-300" />

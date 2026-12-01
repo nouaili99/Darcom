@@ -3,6 +3,8 @@ import { Language, Provider, TunisianGovernorate, CategoryId } from '../types/ma
 import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES } from '../data/mockData';
 import { supabase } from '../services/supabaseClient';
+import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
+import { SafeImage } from './SafeImage';
 import {
   X,
   Phone,
@@ -112,7 +114,7 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
           name: fullName.trim() || (isRtl ? 'حرفي معتمد' : 'Artisan Vérifié'),
           phone: formattedFullPhone,
           password,
-          avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150',
+          avatar: LOCAL_PROMO_ASSETS.avatar,
           governorate,
           categories: [categoryId],
           track: selectedTrack,
@@ -151,7 +153,7 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
           name: 'صبري بن علي',
           phone: formattedFullPhone || normalizedPhoneE164,
           password,
-          avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150',
+          avatar: LOCAL_PROMO_ASSETS.avatar,
           governorate: 'Tunis',
           categories: ['plumbing'],
           track: 'estimated_range',
@@ -191,14 +193,14 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
         role="dialog"
         aria-modal="true"
       >
-        {/* TOP HERO HEADER (الكتابة والمعلومات من فوق بشكل منظم وجميل) */}
-        <div className="relative bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0F172A] text-white px-6 pt-6 pb-5 overflow-hidden">
+        {/* TOP HERO HEADER */}
+        <div className="relative bg-gradient-to-br from-[#0369A1] via-[#0284C7] to-[#0EA5E9] text-white px-6 pt-6 pb-5 overflow-hidden">
           <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#F59E0B_1px,transparent_1px)] [background-size:16px_16px]" />
 
           {/* Top Bar: Logo + Close Button */}
           <div className="relative z-10 flex items-center justify-between mb-4">
-            <div className="inline-flex items-center gap-2.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-white/15">
-              <img
+            <div className="inline-flex items-center gap-2.5 bg-white/15 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-white/25">
+              <SafeImage
                 src="/assets/aistudio/1796036349463_55f65ae0.jpg"
                 alt="DARCOM"
                 className="w-7 h-7 rounded-lg object-cover bg-white"

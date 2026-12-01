@@ -1,15 +1,65 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0F172A" />
-      <stop offset="100%" stop-color="#1E3A8A" />
+    <!-- 3D Sky Blue Outer Bevel & Base -->
+    <linearGradient id="skyBase" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#0369A1" />
     </linearGradient>
-    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#EA580C" />
-      <stop offset="100%" stop-color="#F59E0B" />
+    <!-- 3D Glossy Top Specular Reflection -->
+    <linearGradient id="topGloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45" />
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
     </linearGradient>
+    <!-- 3D House Extrusion Side Shadow -->
+    <linearGradient id="houseShadow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9A3412" />
+      <stop offset="100%" stop-color="#7C2D12" />
+    </linearGradient>
+    <!-- 3D House Front Orange-Gold Face -->
+    <linearGradient id="houseFace" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24" />
+      <stop offset="45%" stop-color="#F97316" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+    <!-- Inner Door Glow -->
+    <linearGradient id="doorGlow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE" />
+      <stop offset="100%" stop-color="#7DD3FC" />
+    </linearGradient>
+    <filter id="dropShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#075985" flood-opacity="0.45" />
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)" />
-  <path d="M256 108L116 226v168c0 13.3 10.7 24 24 24h76V304c0-11 9-20 20-20h40c11 0 20 9 20 20v114h76c13.3 0 24-10.7 24-24V226L256 108z" fill="url(#accent)" />
-  <path d="M256 154l-96 81v143h38v-94c0-22.1 17.9-40 40-40h36c22.1 0 40 17.9 40 40v94h38V235l-96-81z" fill="#0F172A" opacity="0.28" />
+
+  <!-- Rounded 3D App Tile -->
+  <rect width="512" height="512" rx="116" fill="url(#skyBase)" />
+  <!-- Inner 3D Rim Highlight & Bottom Depth -->
+  <rect x="10" y="10" width="492" height="492" rx="106" fill="none" stroke="#BAE6FD" stroke-opacity="0.5" stroke-width="5" />
+  <path d="M116 496h280c64 0 100-36 100-100v16c0 64-36 100-100 100H116c-64 0-100-36-100-100v-16c0 64 36 100 100 100z" fill="#075985" opacity="0.45" />
+
+  <!-- Subtle Radial Sky Halo -->
+  <circle cx="256" cy="240" r="175" fill="#7DD3FC" opacity="0.18" />
+
+  <!-- 3D Extruded Depth Layer (shifted down-right for isometric 3D feel) -->
+  <g transform="translate(14, 16)" opacity="0.85">
+    <path d="M256 108L108 232c-8 7-4 20 7 20h21v144c0 15 12 28 28 28h184c16 0 28-13 28-28V252h21c11 0 15-13 7-20L256 108z" fill="url(#houseShadow)" />
+  </g>
+
+  <!-- 3D Main Front House Emblem -->
+  <g filter="url(#dropShadow)">
+    <path d="M256 108L108 232c-8 7-4 20 7 20h21v144c0 15 12 28 28 28h184c16 0 28-13 28-28V252h21c11 0 15-13 7-20L256 108z" fill="url(#houseFace)" />
+    <!-- Bright 3D Roof Ridge Bevel -->
+    <path d="M256 108L114 227l18 14L256 138l124 103 18-14L256 108z" fill="#FEF3C7" opacity="0.55" />
+    <!-- 3D Recessed Doorway Arch -->
+    <rect x="210" y="284" width="92" height="140" rx="46" fill="#0C4A6E" opacity="0.35" />
+    <path d="M216 330c0-22.1 17.9-40 40-40s40 17.9 40 40v94h-80v-94z" fill="url(#doorGlow)" />
+    <!-- Small Window / Spark Accent -->
+    <circle cx="256" cy="214" r="20" fill="#FFFFFF" opacity="0.92" />
+    <circle cx="256" cy="214" r="10" fill="#0284C7" />
+  </g>
+
+  <!-- Top Glossy Glass Sheen -->
+  <path d="M116 12h280c57 0 104 47 104 104v70c-78 38-162 56-244 56S90 224 12 186v-70C12 59 59 12 116 12z" fill="url(#topGloss)" />
 </svg>

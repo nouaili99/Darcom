@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Language, ServiceOrder, TunisianGovernorate, ServiceTrack, CategoryId } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES, MOCK_PROVIDERS } from '../data/mockData';
+import { SafeImage } from './SafeImage';
 import {
   Search,
   MapPin,
@@ -124,7 +125,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           {/* Logo Badge */}
           <div className="flex items-center justify-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white shadow-xl border border-orange-500/30">
-              <img src="/assets/aistudio/1796036349463_55f65ae0.jpg" alt="DARCOM" className="h-10 w-auto object-contain rounded-lg" />
+              <SafeImage src="/assets/aistudio/1796036349463_55f65ae0.jpg" alt="DARCOM" className="h-10 w-auto object-contain rounded-lg" />
               <div className="text-right rtl:text-right text-slate-900 border-r rtl:border-r-0 rtl:border-l border-slate-200 pr-2 rtl:pr-0 rtl:pl-2">
                 <span className="font-extrabold text-sm block">داركم | DARCOM</span>
                 <span className="text-[10px] text-orange-600 block">خدمات وحلول بناء في تونس</span>
@@ -132,10 +133,10 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             </div>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-white">
             {t.appSubtitle}
           </h1>
-          <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto font-normal">
+          <p className="text-base sm:text-lg text-sky-50 max-w-2xl mx-auto font-medium">
             {t.tagline}
           </p>
 
@@ -183,7 +184,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
 
           {/* Quick User Guide Banner */}
           <div className="flex items-center justify-center gap-2 pt-2">
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-sky-50 font-medium">
               {language === 'ar'
                 ? 'تريد معرفة خطوات الطلب، الأسعار التقديرية، أو ضمان داركم؟'
                 : 'Besoin d’aide pour commander ou consulter les tarifs ?'}
@@ -191,7 +192,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             <button
               type="button"
               onClick={onOpenUserGuide}
-              className="text-xs font-bold text-orange-400 hover:text-orange-300 underline flex items-center gap-1 cursor-pointer"
+              className="text-xs font-extrabold text-amber-200 hover:text-white underline flex items-center gap-1 cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span>{language === 'ar' ? 'افتح دليل المستخدم' : 'Ouvrir le guide'}</span>
@@ -313,7 +314,12 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                     </span>
                   </div>
                   <h4 className="font-bold text-sm text-slate-900">{t.categories[order.categoryId]}</h4>
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">{order.description}</p>
+                  <p className="text-xs text-slate-600 mt-1 line-clamp-2">{order.description}</p>
+                  {order.photoUrl && (
+                    <div className="mt-2.5 h-24 rounded-xl overflow-hidden border border-slate-200">
+                      <SafeImage src={order.photoUrl} alt={t.categories[order.categoryId]} className="w-full h-full object-cover" />
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-slate-100 space-y-2">
@@ -492,7 +498,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
               <div>
                 <div className="flex items-center space-x-4 rtl:space-x-reverse mb-4">
                   <div className="relative">
-                    <img
+                    <SafeImage
                       src={prov.avatar}
                       alt={prov.name}
                       className="w-16 h-16 rounded-2xl object-cover border-2 border-orange-500 shadow-md"

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Language, ServiceOrder } from '../types/marketplace';
 import { translations } from '../i18n/translations';
+import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
+import { SafeImage } from './SafeImage';
 import { X, CheckCircle2, Clock, Phone, Star, ShieldCheck, AlertCircle, Award } from 'lucide-react';
 
 interface LiveOrderTrackerModalProps {
@@ -54,12 +56,12 @@ export const LiveOrderTrackerModal: React.FC<LiveOrderTrackerModalProps> = ({
             </div>
             <div>
               <h3 className="font-bold text-lg">{language === 'ar' ? 'تتبع الطلب الحي' : 'Suivi en direct'}</h3>
-              <p className="text-xs text-slate-400 font-tabular">#{order.id}</p>
+              <p className="text-xs text-sky-100 font-tabular">#{order.id}</p>
             </div>
           </div>
           <button 
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition-colors"
+            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -112,26 +114,37 @@ export const LiveOrderTrackerModal: React.FC<LiveOrderTrackerModalProps> = ({
               <span className="text-slate-500">{language === 'ar' ? 'الوصف:' : 'Description:'}</span>
               <span className="font-medium text-slate-800 text-right rtl:text-right max-w-xs truncate">{order.description}</span>
             </div>
+            {order.photoUrl && (
+              <div className="pt-2">
+                <span className="text-xs text-slate-500 block mb-1.5">
+                  {language === 'ar' ? 'صورة المعاينة المرفقة:' : 'Photo jointe :'}
+                </span>
+                <div className="h-36 rounded-xl overflow-hidden border border-slate-200">
+                  <SafeImage src={order.photoUrl} alt={t.categories[order.categoryId]} className="w-full h-full object-cover" />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Assigned Provider Card with 3 Objective KPIs */}
           {order.assignedProviderName ? (
-            <div className="bg-gradient-to-r from-slate-900 to-[#1E3A8A] rounded-2xl p-4 text-white shadow-xl space-y-4">
+            <div className="bg-gradient-to-r from-[#0284C7] to-[#0369A1] rounded-2xl p-4 text-white shadow-xl space-y-4 border border-sky-300/40">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3 rtl:space-x-reverse">
-                  <img
-                    src={order.assignedProviderAvatar || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150'}
+                  <SafeImage
+                    src={order.assignedProviderAvatar || LOCAL_PROMO_ASSETS.avatar}
+                    fallbackSrc={LOCAL_PROMO_ASSETS.avatar}
                     alt={order.assignedProviderName}
-                    className="w-12 h-12 rounded-xl object-cover border-2 border-orange-500"
+                    className="w-12 h-12 rounded-xl object-cover border-2 border-amber-300"
                   />
                   <div>
                     <h5 className="font-bold text-sm text-white flex items-center gap-1.5">
                       <span>{order.assignedProviderName}</span>
-                      <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                      <ShieldCheck className="w-4 h-4 text-emerald-300" />
                     </h5>
                     <a
                       href={`tel:${order.assignedProviderPhone}`}
-                      className="text-xs text-orange-400 flex items-center gap-1 mt-0.5 hover:underline font-tabular"
+                      className="text-xs text-amber-200 flex items-center gap-1 mt-0.5 hover:underline font-tabular"
                     >
                       <Phone className="w-3.5 h-3.5" />
                       <span>{order.assignedProviderPhone}</span>
@@ -139,26 +152,26 @@ export const LiveOrderTrackerModal: React.FC<LiveOrderTrackerModalProps> = ({
                   </div>
                 </div>
                 {order.etaMinutes && (
-                  <div className="bg-orange-500/20 border border-orange-500/30 px-3 py-1.5 rounded-xl text-center">
-                    <span className="text-[10px] text-orange-300 block">{language === 'ar' ? 'وقت الوصول المتوقع' : 'ETA'}</span>
-                    <span className="text-xs font-bold text-orange-400 font-tabular">{order.etaMinutes} min</span>
+                  <div className="bg-white/15 border border-white/25 px-3 py-1.5 rounded-xl text-center">
+                    <span className="text-[10px] text-sky-100 block">{language === 'ar' ? 'وقت الوصول المتوقع' : 'ETA'}</span>
+                    <span className="text-xs font-bold text-amber-200 font-tabular">{order.etaMinutes} min</span>
                   </div>
                 )}
               </div>
 
               {/* 3 Objective Behavioral KPIs */}
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-center">
-                <div className="bg-slate-800/80 p-2 rounded-xl">
-                  <span className="text-[10px] text-slate-400 block">{t.responseSpeed}</span>
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/20 text-center">
+                <div className="bg-white/15 p-2 rounded-xl">
+                  <span className="text-[10px] text-sky-100 block">{t.responseSpeed}</span>
                   <span className="text-xs font-bold text-white font-tabular">12 min</span>
                 </div>
-                <div className="bg-slate-800/80 p-2 rounded-xl">
-                  <span className="text-[10px] text-slate-400 block">{t.punctuality}</span>
-                  <span className="text-xs font-bold text-emerald-400 font-tabular">96%</span>
+                <div className="bg-white/15 p-2 rounded-xl">
+                  <span className="text-[10px] text-sky-100 block">{t.punctuality}</span>
+                  <span className="text-xs font-bold text-emerald-200 font-tabular">96%</span>
                 </div>
-                <div className="bg-slate-800/80 p-2 rounded-xl">
-                  <span className="text-[10px] text-slate-400 block">{t.completedJobs}</span>
-                  <span className="text-xs font-bold text-orange-400 font-tabular">142</span>
+                <div className="bg-white/15 p-2 rounded-xl">
+                  <span className="text-[10px] text-sky-100 block">{t.completedJobs}</span>
+                  <span className="text-xs font-bold text-amber-200 font-tabular">142</span>
                 </div>
               </div>
             </div>

@@ -20,7 +20,9 @@ import { AdminSlideUnlock } from './components/AdminSlideUnlock';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { isAdminSessionUnlocked, setAdminSessionUnlocked } from './utils/adminAuth';
 import { PlatformSettings, loadPlatformSettings, savePlatformSettings } from './utils/platformSettings';
-import { ShieldCheck, PhoneCall, QrCode, Lock, Megaphone, Mail } from 'lucide-react';
+import { LOCAL_PROMO_ASSETS, PROMO_UPDATED_EVENT, loadComprehensivePromo } from './utils/promoStorage';
+import { SafeImage } from './components/SafeImage';
+import { ShieldCheck, PhoneCall, QrCode, Lock, Megaphone, Mail, CheckCircle2 } from 'lucide-react';
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('ar');
@@ -53,6 +55,13 @@ export default function App() {
   const [isShareQROpen, setIsShareQROpen] = useState(false);
   const [isProviderAuthOpen, setIsProviderAuthOpen] = useState(false);
   const [isPublicPromoOpen, setIsPublicPromoOpen] = useState(false);
+  const [isPromoPublished, setIsPromoPublished] = useState<boolean>(() => loadComprehensivePromo().isPublished);
+  const [appToast, setAppToast] = useState<string | null>(null);
+
+  const showAppToast = (msg: string) => {
+    setAppToast(msg);
+    setTimeout(() => setAppToast(null), 4000);
+  };
 
   const t = translations[language];
 
@@ -90,6 +99,14 @@ export default function App() {
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = language;
   }, [language]);
+
+  useEffect(() => {
+    const syncPublished = () => {
+      setIsPromoPublished(loadComprehensivePromo().isPublished);
+    };
+    window.addEventListener(PROMO_UPDATED_EVENT, syncPublished);
+    return () => window.removeEventListener(PROMO_UPDATED_EVENT, syncPublished);
+  }, []);
 
   const handleOpenNewOrder = (track: ServiceTrack = 'estimated_range', category: CategoryId = 'plumbing', desc: string = '') => {
     setNewOrderTrack(track);
@@ -132,7 +149,7 @@ export default function App() {
           assignedProviderId: 'prov-1',
           assignedProviderName: 'صبري بن علي',
           assignedProviderPhone: '+216 98 123 456',
-          assignedProviderAvatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150',
+          assignedProviderAvatar: LOCAL_PROMO_ASSETS.avatar,
           etaMinutes,
           acceptedAt: new Date().toISOString()
         };
@@ -151,7 +168,7 @@ export default function App() {
       }
       return o;
     }));
-    alert(language === 'ar' ? 'تم تسجيل الإبلاغ ونقل الطلب لمراجعة النزاعات والتحقق مع الزبون.' : 'Signalement enregistré. En attente de confirmation.');
+    showAppToast(language === 'ar' ? 'تم تسجيل الإبلاغ ونقل الطلب لمراجعة النزاعات والتحقق مع الزبون.' : 'Signalement enregistré. En attente de confirmation.');
   };
 
   const handleCustomerConfirmCancel = (orderId: string) => {
@@ -166,7 +183,7 @@ export default function App() {
       }
       return o;
     }));
-    alert(language === 'ar' ? 'تم تأكيد الإلغاء واسترجاع رسوم القبول إلى محفظة المحترف.' : 'Annulation confirmée et frais remboursés au pro.');
+    showAppToast(language === 'ar' ? 'تم تأكيد الإلغاء واسترجاع رسوم القبول إلى محفظة المحترف.' : 'Annulation confirmée et frais remboursés au pro.');
   };
 
   const handleCustomerConfirmAgreement = (orderId: string) => {
@@ -179,11 +196,11 @@ export default function App() {
       }
       return o;
     }));
-    alert(language === 'ar' ? 'تم تأكيد الاتفاق واستمرار العمل تحت حماية ضمان داركم.' : 'Accord confirmé, chantier en cours sous garantie DARCOM.');
+    showAppToast(language === 'ar' ? 'تم تأكيد الاتفاق واستمرار العمل تحت حماية ضمان داركم.' : 'Accord confirmé, chantier en cours sous garantie DARCOM.');
   };
 
-  const handlePaymentSubmitted = (orderId: string, ref: string, method: string) => {
-    alert(language === 'ar' ? `تم تسجيل دفعتك بنجاح بالمرجع ${ref} تحت حماية ضمان داركم!` : `Paiement enregistré avec réf ${ref} sous garantie DARCOM !`);
+  const handlePaymentSubmitted = (_orderId: string, ref: string, _method: string) => {
+    showAppToast(language === 'ar' ? `تم تسجيل دفعتك بنجاح بالمرجع ${ref} تحت حماية ضمان داركم!` : `Paiement enregistré avec réf ${ref} sous garantie DARCOM !`);
   };
 
   return (
@@ -201,11 +218,27 @@ export default function App() {
           setCurrentRole('provider');
           setIsProviderAuthOpen(true);
         }}
-        onOpenPublicPromo={() => setIsPublicPromoOpen(true)}
+        onOpenPublicPromo={isPromoPublished ? () => setIsPublicPromoOpen(true) : undefined}
       />
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {appToast && (
+          <div className="mb-5 bg-emerald-50 border border-emerald-200 text-emerald-900 px-5 py-3.5 rounded-2xl shadow-md flex items-center justify-between gap-3 animate-fade-in">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+              <span>{appToast}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAppToast(null)}
+              className="text-emerald-700 hover:text-emerald-900 text-xs font-bold cursor-pointer"
+              aria-label={t.close}
+            >
+              ✕
+            </button>
+          </div>
+        )}
         {platformAnnouncement && (
           <div className="mb-6 bg-gradient-to-r from-orange-600 to-amber-500 text-white px-5 py-3.5 rounded-2xl shadow-lg flex items-center justify-between gap-3 animate-fade-in">
             <div className="flex items-center gap-2.5 text-xs sm:text-sm font-extrabold">
@@ -378,30 +411,30 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center space-x-3 rtl:space-x-reverse cursor-pointer" onClick={() => setCurrentRole('customer')}>
-              <div className="w-10 h-10 rounded-xl overflow-hidden bg-white flex items-center justify-center border border-slate-700 shadow-md">
-                <img src="/assets/aistudio/1796036349463_55f65ae0.jpg" alt="DARCOM" className="w-full h-full object-cover" />
+              <div className="w-10 h-10 rounded-xl overflow-hidden bg-white flex items-center justify-center border border-white/30 shadow-md">
+                <SafeImage src="/assets/aistudio/1796036349463_55f65ae0.jpg" alt="DARCOM" className="w-full h-full object-cover" />
               </div>
               <div>
                 <span className="font-bold text-white text-sm block">{t.appTitle}</span>
-                <span className="text-slate-500 text-[11px]">{t.secureEscrow}</span>
+                <span className="text-sky-100 text-[11px]">{t.secureEscrow}</span>
               </div>
             </div>
             
-            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-slate-300">
+            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-sky-50">
               <button
                 onClick={() => setIsShareQROpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-600/20 text-orange-400 border border-orange-500/30 rounded-xl hover:bg-orange-600/30 transition-all font-bold"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-500 text-white border border-orange-400/40 rounded-xl hover:bg-orange-600 transition-all font-bold cursor-pointer"
               >
                 <QrCode className="w-4 h-4" />
                 <span>{t.shareQRButton}</span>
               </button>
               <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <ShieldCheck className="w-4 h-4 text-emerald-300" />
                 <span>{t.tunisianQuality}</span>
               </span>
               <a
                 href={`tel:${platformSettings.supportPhone.replace(/\s+/g, '')}`}
-                className="flex items-center gap-1.5 text-orange-400 font-tabular font-bold"
+                className="flex items-center gap-1.5 text-amber-200 hover:text-white font-tabular font-bold"
                 dir="ltr"
               >
                 <PhoneCall className="w-4 h-4" />
@@ -409,22 +442,22 @@ export default function App() {
               </a>
               <a
                 href={`mailto:${platformSettings.adminEmail}`}
-                className="flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors"
+                className="flex items-center gap-1.5 text-sky-100 hover:text-white transition-colors"
                 dir="ltr"
               >
-                <Mail className="w-4 h-4 text-indigo-400" />
+                <Mail className="w-4 h-4 text-amber-200" />
                 <span>{platformSettings.adminEmail}</span>
               </a>
             </div>
           </div>
 
           {/* Social Media Quick Publish Strip in Footer */}
-          <div className="pt-5 border-t border-slate-800/80 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+          <div className="pt-5 border-t border-sky-400/30 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
             <div>
               <span className="text-xs font-bold text-white block">
                 {language === 'ar' ? 'انشر منصة داركم على أدوات التواصل الاجتماعي:' : 'Partagez DARCOM sur vos réseaux sociaux :'}
               </span>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-sky-100">
                 {language === 'ar' ? 'واتساب • فيسبوك • تيليغرام • X • لينكدإن • إنستغرام وتيك توك' : 'WhatsApp • Facebook • Telegram • X • LinkedIn • IG & TikTok'}
               </span>
             </div>
@@ -441,7 +474,7 @@ export default function App() {
           </div>
 
           {/* Bottom Bar with 5-Click Secret Trigger on Copyright */}
-          <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-3">
+          <div className="pt-6 border-t border-sky-400/30 flex flex-col sm:flex-row items-center justify-between text-[11px] text-sky-100 gap-3">
             <p 
               onClick={handleCopyrightClick}
               className="cursor-default select-none transition-colors"
@@ -449,7 +482,7 @@ export default function App() {
               © 2026 DARCOM (داركم). {language === 'ar' ? 'جميع الحقوق محفوظة. حلول بناء وخدمات منازل تونس.' : 'Tous droits réservés. Solutions Services & Bâtiment Tunisie.'}
             </p>
             <div className="flex items-center gap-4">
-              <span className="font-tabular font-mono text-[10px] text-slate-600">DARCOM v2.6-PROD</span>
+              <span className="font-tabular font-mono text-[10px] text-sky-200">DARCOM v2.6-PROD</span>
               {isAdminUnlocked ? (
                 <div className="flex items-center gap-3">
                   <button

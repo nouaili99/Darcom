@@ -257,6 +257,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       <AdminPromoManager
         language={language}
         onOpenPublicPromo={onOpenPublicPromo || (() => {})}
+        onOpenShareQR={onOpenShareQR}
       />
 
       {/* KPI Cards Grid */}
@@ -398,7 +399,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
         {/* Publish Official Announcement Banner on Platform */}
         {onPublishAnnouncement && (
-          <div className="bg-gradient-to-r from-slate-900 to-[#1E3A8A] rounded-2xl p-5 text-white space-y-3 border border-slate-800">
+          <div className="bg-gradient-to-r from-[#0369A1] to-[#0284C7] rounded-2xl p-5 text-white space-y-3 border border-sky-300/40">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h4 className="text-sm font-bold flex items-center gap-2">
                 <Send className="w-4 h-4 text-amber-400" />
@@ -519,7 +520,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       </section>
 
       {/* Welcome Bonus Settings */}
-      <section className="bg-gradient-to-r from-indigo-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-indigo-500/30 space-y-6">
+      <section className="bg-gradient-to-r from-[#0369A1] via-[#0284C7] to-[#0369A1] rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-sky-300/40 space-y-6">
         <div className="flex items-center space-x-3 rtl:space-x-reverse">
           <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
             <Sparkles className="w-5 h-5 text-indigo-300 animate-pulse" />

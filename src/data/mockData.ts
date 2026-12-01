@@ -84,7 +84,7 @@ export const MOCK_PROVIDERS: Provider[] = [
   {
     id: 'prov-1',
     name: 'صبري بن علي',
-    avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150',
+    avatar: '/src/assets/images/darcom_pro_avatar_1796147107625.jpg',
     phone: '+21698123456',
     password: 'password123',
     governorate: 'Tunis',
@@ -104,8 +104,8 @@ export const MOCK_PROVIDERS: Provider[] = [
       fr: 'Plombier qualifié et spécialiste en étanchéité avec plus de 12 ans d’expérience.'
     },
     portfolio: [
-      { id: 'p1', title: 'إصلاح شبكة مياه في العرس', image: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=400', date: '2026-02-10' },
-      { id: 'p2', title: 'عزل سطح بناية في المنزه', image: 'https://images.unsplash.com/photo-1590381105924-c72589b9ef3f?w=400', date: '2026-01-15' }
+      { id: 'p1', title: 'إصلاح شبكة مياه في العرس', image: '/src/assets/images/darcom_work_plumbing_1796147107393.jpg', date: '2026-02-10' },
+      { id: 'p2', title: 'عزل سطح بناية في المنزه', image: '/src/assets/images/darcom_work_waterproofing_1796147108456.jpg', date: '2026-01-15' }
     ],
     leadCredits: 15,
     walletBalanceTND: 35.00,
@@ -126,7 +126,7 @@ export const MOCK_ORDERS: ServiceOrder[] = [
     track: 'estimated_range',
     urgency: 'urgent',
     description: 'تسرب مياه تحت حوض المطبخ مع تلف في الأنابيب البلاستيكية.',
-    photoUrl: 'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?w=400',
+    photoUrl: '/src/assets/images/darcom_work_plumbing_1796147107393.jpg',
     aiDiagnosis: {
       summary: {
         ar: 'تسرب في وصلة الصرف تحت الحوض يتطلب استبدال الكوع وربط الأنابيب.',
@@ -144,7 +144,7 @@ export const MOCK_ORDERS: ServiceOrder[] = [
     assignedProviderId: 'prov-1',
     assignedProviderName: 'صبري بن علي',
     assignedProviderPhone: '+216 98 123 456',
-    assignedProviderAvatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150',
+    assignedProviderAvatar: '/src/assets/images/darcom_pro_avatar_1796147107625.jpg',
     etaMinutes: 25,
     createdAt: '2026-02-28T10:30:00Z',
     acceptedAt: '2026-02-28T10:32:00Z'

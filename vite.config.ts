@@ -12,14 +12,14 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
+        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg', 'darcom-promo.mp4'],
         manifest: {
           id: '/',
           name: 'DARCOM | داركم - خدمات المنازل والبناء',
           short_name: 'DARCOM داركم',
           description: 'منصة داركم للخدمات المنزلية ومقاولات البناء في تونس.',
-          theme_color: '#0F172A',
-          background_color: '#0F172A',
+          theme_color: '#0284C7',
+          background_color: '#F0F9FF',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -46,7 +46,7 @@ export default defineConfig(() => {
         },
         workbox: {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,mp4,woff,woff2}'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

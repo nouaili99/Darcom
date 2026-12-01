@@ -336,13 +336,13 @@ export const UserGuideDrawer: React.FC<UserGuideDrawerProps> = ({
           {/* TAB 1: CUSTOMER GUIDE */}
           {activeTab === 'customer' && (
             <div className="space-y-5">
-              <div className="bg-gradient-to-r from-[#0F172A] to-slate-800 text-white rounded-2xl p-5 shadow-md">
+              <div className="bg-gradient-to-r from-[#0284C7] to-[#0369A1] text-white rounded-2xl p-5 shadow-md">
                 <h4 className="font-extrabold text-sm sm:text-base mb-1">
                   {language === 'ar'
                     ? 'كيف تطلب خدمة صيانة أو مقاولة في أقل من دقيقة؟'
                     : 'Comment commander un service ou chantier en moins d’une minute ?'}
                 </h4>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-sky-100">
                   {language === 'ar'
                     ? 'تغطي منصة داركم 11 ولاية تونسية مع حرفيين ومقاولين معتمدين وحماية كاملة للضمان.'
                     : 'DARCOM couvre les gouvernorats tunisiens avec des artisans vérifiés et garantie de suivi.'}
@@ -563,9 +563,9 @@ export const UserGuideDrawer: React.FC<UserGuideDrawerProps> = ({
               </div>
 
               {/* Direct Official Support Card */}
-              <div className="bg-[#0F172A] text-white rounded-2xl p-4 sm:p-5 space-y-3">
+              <div className="bg-gradient-to-r from-[#0284C7] to-[#0369A1] text-white rounded-2xl p-4 sm:p-5 space-y-3">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-300" />
                   <h5 className="font-bold text-sm">
                     {language === 'ar' ? 'تواصل مباشر مع إدارة ودعم داركم' : 'Support officiel DARCOM'}
                   </h5>
