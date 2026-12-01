@@ -56,10 +56,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 
   const buttonClass =
     variant === 'hero'
-      ? 'inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl bg-white text-[#0284C7] hover:bg-sky-50 font-extrabold text-xs sm:text-sm shadow-xl border-2 border-amber-300/80 transition-all hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap'
+      ? 'inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl bg-white text-[#0284C7] hover:bg-sky-50 font-extrabold text-xs sm:text-sm shadow-xl border-2 border-amber-300/80 transition-colors cursor-pointer whitespace-nowrap'
       : compact
-        ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-[11px] font-extrabold shadow-md border border-white/40 transition-all active:scale-95 cursor-pointer whitespace-nowrap'
-        : 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs sm:text-sm font-extrabold shadow-lg border border-white/40 transition-all hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap';
+        ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-[11px] font-extrabold shadow-md border border-white/40 transition-colors cursor-pointer whitespace-nowrap'
+        : 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs sm:text-sm font-extrabold shadow-lg border border-white/40 transition-colors cursor-pointer whitespace-nowrap';
 
   return (
     <>

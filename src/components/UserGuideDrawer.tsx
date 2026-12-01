@@ -255,7 +255,7 @@ export const UserGuideDrawer: React.FC<UserGuideDrawerProps> = ({
 
         {/* Navigation Tabs + Quick Search */}
         <div className="bg-slate-100 px-4 sm:px-6 py-3 border-b border-slate-200 space-y-2.5 flex-shrink-0">
-          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setActiveTab('customer')}

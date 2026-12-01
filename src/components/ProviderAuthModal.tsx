@@ -231,7 +231,7 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
 
             {/* Top Welcome Bonus Pill Banner (integrated cleanly at the top) */}
             <div className="mt-3 inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-xs font-bold shadow-inner">
-              <Sparkles className="w-4 h-4 text-amber-300 flex-shrink-0 animate-pulse" />
+              <Sparkles className="w-4 h-4 text-amber-300 flex-shrink-0" />
               <span>
                 {isRtl
                   ? `رصيد ترحيبي فوري بقيمة ${defaultWelcomeBonus.toFixed(0)} د.ت عند التسجيل`

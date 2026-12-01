@@ -205,7 +205,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F0F9FF] text-slate-900 font-sans flex flex-col selection:bg-orange-500 selection:text-white">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#F0F9FF] text-slate-900 font-sans flex flex-col selection:bg-orange-500 selection:text-white">
       
       {/* Top Navbar */}
       <Navbar
@@ -223,7 +223,7 @@ export default function App() {
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="flex-1 max-w-7xl w-full min-w-0 mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
         {appToast && (
           <div className="mb-5 bg-emerald-50 border border-emerald-200 text-emerald-900 px-5 py-3.5 rounded-2xl shadow-md flex items-center justify-between gap-3 animate-fade-in">
             <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold">
@@ -411,7 +411,7 @@ export default function App() {
       <OfflineIndicator language={language} />
 
       {/* Footer */}
-      <footer className="bg-[#0284C7] text-sky-100 pt-12 pb-20 sm:pb-14 border-t border-sky-400/30 text-xs">
+      <footer className="bg-[#0284C7] text-sky-100 pt-12 pb-28 sm:pb-24 border-t border-sky-400/30 text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center space-x-3 rtl:space-x-reverse cursor-pointer" onClick={() => setCurrentRole('customer')}>

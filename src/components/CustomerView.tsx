@@ -142,15 +142,15 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           </p>
 
           {/* Search & Governorate Filter Bar */}
-          <div className="bg-white p-3 rounded-2xl shadow-2xl max-w-3xl mx-auto flex flex-col sm:flex-row gap-3">
-            <div className="flex-1 flex items-center px-3 bg-slate-50 rounded-xl border border-slate-200">
+          <div className="bg-white p-3 rounded-2xl shadow-2xl max-w-3xl w-full mx-auto flex flex-col sm:flex-row gap-3 min-w-0">
+            <div className="flex-1 min-w-0 flex items-center px-3 bg-slate-50 rounded-xl border border-slate-200">
               <Search className="w-5 h-5 text-slate-400 flex-shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.searchPlaceholder}
-                className="w-full px-3 py-3 bg-transparent focus:outline-none text-sm text-slate-800 placeholder-slate-400"
+                className="w-full min-w-0 px-3 py-3 bg-transparent focus:outline-none text-sm text-slate-800 placeholder-slate-400"
               />
               {searchQuery && (
                 <button
@@ -167,7 +167,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             <select
               value={selectedGov}
               onChange={(e) => setSelectedGov(e.target.value as any)}
-              className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="w-full sm:w-auto px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
             >
               <option value="All">{language === 'ar' ? 'كل الولايات (تونس)' : 'Tous les gouvernorats'}</option>
               {governorates.map(gov => (
@@ -211,7 +211,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         aria-label={language === 'ar' ? 'شريط التصفح السريع' : 'Navigation rapide'}
         className="bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2"
       >
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-0.5">
+        <div className="flex flex-wrap items-center gap-2 py-0.5">
           {activeOrders.length > 0 && (
             <button
               type="button"
@@ -262,7 +262,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         <section id="active-orders-section" className="scroll-mt-24 bg-orange-50 border border-orange-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2 rtl:space-x-reverse">
-              <Clock className="w-5 h-5 text-orange-600 animate-pulse" />
+              <Clock className="w-5 h-5 text-orange-600" />
               <h3 className="font-bold text-base text-orange-900">
                 {language === 'ar' ? 'طلباتك النشطة قيد المتابعة' : 'Vos demandes actives'}
               </h3>
@@ -384,7 +384,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         </div>
 
         {/* One-Tap Category Quick Filter Strip */}
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1">
+        <div className="flex flex-wrap items-center gap-2 pb-1">
           <button
             type="button"
             onClick={() => setSelectedCategory('All')}
@@ -573,7 +573,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           title={language === 'ar' ? 'العودة إلى الأعلى' : 'Haut de page'}
           className={`fixed z-30 bottom-5 sm:bottom-6 ${
             isRtl ? 'right-5 sm:right-6' : 'left-5 sm:left-6'
-          } w-11 h-11 rounded-full bg-[#0284C7] hover:bg-orange-600 text-white shadow-xl border border-sky-400/30 flex items-center justify-center transition-all hover:scale-105 cursor-pointer animate-fade-in`}
+          } w-11 h-11 rounded-full bg-[#0284C7] hover:bg-orange-600 text-white shadow-xl border border-sky-400/30 flex items-center justify-center transition-colors cursor-pointer`}
         >
           <ArrowUp className="w-5 h-5" />
         </button>

@@ -259,7 +259,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
       {/* Quick Provider Navigation Bar */}
       <nav
         aria-label={language === 'ar' ? 'تصفح أقسام المحترف' : 'Navigation Pro'}
-        className="bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl p-2.5 shadow-sm flex items-center gap-2 overflow-x-auto scrollbar-none"
+        className="bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl p-2.5 shadow-sm flex flex-wrap items-center gap-2"
       >
         <button
           type="button"
