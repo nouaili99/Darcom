@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Language } from '../types/marketplace';
 import { usePWAInstall } from '../hooks/usePWAInstall';
-import { Download, Smartphone, Share, PlusSquare, ExternalLink, X, CheckCircle2 } from 'lucide-react';
+import { Download, Smartphone, Share, PlusSquare, ExternalLink, X, CheckCircle2, Sparkles } from 'lucide-react';
 
 interface PWAInstallButtonProps {
   language: Language;
@@ -37,19 +37,23 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       <button
         type="button"
         onClick={handleClick}
-        className={`inline-flex items-center gap-1.5 rounded-xl font-bold transition-all cursor-pointer whitespace-nowrap ${
+        className={`relative inline-flex items-center gap-2 rounded-2xl font-extrabold transition-all duration-300 cursor-pointer whitespace-nowrap overflow-hidden group hover:scale-105 active:scale-95 ${
           compact
-            ? 'px-2.5 py-1.5 text-xs bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/35'
-            : 'px-3.5 py-2 text-xs sm:text-sm bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md shadow-emerald-600/25'
+            ? 'px-3 py-1.5 text-xs bg-gradient-to-r from-sky-500 via-blue-600 to-orange-500 text-white shadow-md shadow-sky-500/30 border border-white/30'
+            : 'px-4 py-2.5 text-xs sm:text-sm bg-gradient-to-r from-sky-500 via-blue-600 to-orange-500 text-white shadow-xl shadow-sky-500/40 hover:shadow-sky-500/60 border-2 border-white/40'
         }`}
-        title={isRtl ? 'تثبيت داركم كتطبيق على الهاتف أو الحاسوب' : 'Installer DARCOM comme application'}
+        title={isRtl ? 'تثبيت داركم كتطبيق ثلاثي الأبعاد على هاتفك' : 'Installer l’application 3D DARCOM'}
       >
-        {isInstallable ? (
-          <Download className="w-3.5 h-3.5 flex-shrink-0" />
-        ) : (
-          <Smartphone className="w-3.5 h-3.5 flex-shrink-0" />
-        )}
-        <span>{isRtl ? 'تثبيت التطبيق' : 'Installer l’App'}</span>
+        {/* 3D Glossy Light Reflection Effect */}
+        <span className="absolute inset-x-0 top-0 h-1/2 bg-white/25 rounded-t-2xl pointer-events-none group-hover:bg-white/35 transition-colors" />
+        
+        <div className="relative flex items-center justify-center w-5 h-5 rounded-xl bg-white/20 p-0.5 shadow-inner">
+          <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
+        </div>
+
+        <span className="relative drop-shadow-sm font-extrabold tracking-tight">
+          {isRtl ? '✨ تثبيت التطبيق (3D)' : '✨ Installer App (3D)'}
+        </span>
       </button>
 
       {showGuideModal && (
@@ -60,24 +64,24 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           }}
         >
           <div className="bg-white text-slate-900 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200 my-8">
-            <div className="bg-[#0F172A] text-white px-6 py-4 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0284C7] to-blue-600 text-white px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center">
-                  <Smartphone className="w-5 h-5 text-white" />
+                <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30 shadow-inner">
+                  <Smartphone className="w-5 h-5 text-white animate-bounce" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base">
-                    {isRtl ? 'استعمال داركم كتطبيق' : 'Installer DARCOM en Application'}
+                  <h3 className="font-extrabold text-base">
+                    {isRtl ? 'تثبيت داركم كتطبيق ثلاثي الأبعاد' : 'Installer DARCOM en Application 3D'}
                   </h3>
-                  <p className="text-xs text-slate-400">
-                    {isRtl ? 'يعمل على الأندرويد، الآيفون، والحاسوب' : 'Android, iPhone & Ordinateur (PWA)'}
+                  <p className="text-xs text-sky-100">
+                    {isRtl ? 'يعمل على الأندرويد، الآيفون، والحاسوب' : 'Android, iPhone & PC'}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowGuideModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-black/20 hover:bg-black/40 flex items-center justify-center text-white cursor-pointer transition-colors"
                 aria-label={isRtl ? 'إغلاق' : 'Fermer'}
               >
                 <X className="w-4 h-4" />
@@ -86,7 +90,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 
             <div className="p-6 space-y-4 text-sm">
               {isIOS ? (
-                <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div className="space-y-3 bg-sky-50/70 p-4 rounded-2xl border border-sky-100">
                   <p className="font-bold text-slate-900">
                     {isRtl ? 'خطوات التثبيت على iPhone / iPad (Safari):' : 'Installation sur iPhone / iPad (Safari) :'}
                   </p>
@@ -99,7 +103,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                     </span>
                   </div>
                   <div className="flex items-start gap-2.5 text-xs text-slate-700">
-                    <PlusSquare className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+                    <PlusSquare className="w-4 h-4 text-sky-600 flex-shrink-0 mt-0.5" />
                     <span>
                       {isRtl
                         ? '2. مرّر للأسفل واختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).'
@@ -108,7 +112,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div className="space-y-3 bg-sky-50/70 p-4 rounded-2xl border border-sky-100">
                   <p className="font-bold text-slate-900">
                     {isRtl ? 'خطوات التثبيت على Android أو الحاسوب:' : 'Installation sur Android ou PC :'}
                   </p>
@@ -121,7 +125,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   )}
                   <ul className="space-y-2 text-xs text-slate-700">
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-sky-600 flex-shrink-0" />
                       <span>
                         {isRtl
                           ? 'على الهاتف (Chrome): اضغط قائمة النقاط ⋮ ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'
@@ -129,7 +133,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                       </span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-sky-600 flex-shrink-0" />
                       <span>
                         {isRtl
                           ? 'على الحاسوب (Chrome / Edge): اضغط أيقونة التثبيت في شريط العنوان أو زر «تثبيت التطبيق».'
@@ -145,7 +149,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   href={appUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 transition-all"
+                  className="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-sky-600/25 transition-all"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>{isRtl ? 'فتح التطبيق في نافذة مستقلة للتثبيت' : 'Ouvrir dans un onglet pour installer'}</span>
@@ -155,7 +159,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <button
                 type="button"
                 onClick={() => setShowGuideModal(false)}
-                className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer transition-colors"
               >
                 {isRtl ? 'إغلاق' : 'Fermer'}
               </button>

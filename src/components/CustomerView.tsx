@@ -117,7 +117,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
     <div className="space-y-10 pb-16">
       
       {/* Hero Section with DARCOM Branding */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0F172A] text-white py-16 px-4 sm:px-6 lg:px-8 rounded-3xl shadow-2xl border border-slate-800">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0284C7] via-[#0EA5E9] to-[#0284C7] text-white py-16 px-4 sm:px-6 lg:px-8 rounded-3xl shadow-2xl border border-sky-400/30">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#F59E0B_1px,transparent_1px)] [background-size:16px_16px]"></div>
         <div className="max-w-4xl mx-auto text-center relative z-10 space-y-6">
           
@@ -380,7 +380,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             onClick={() => setSelectedCategory('All')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all cursor-pointer ${
               selectedCategory === 'All'
-                ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-sm'
+                ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-sm'
                 : 'bg-white text-slate-600 border-slate-200 hover:border-orange-400'
             }`}
           >
@@ -563,7 +563,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           title={language === 'ar' ? 'العودة إلى الأعلى' : 'Haut de page'}
           className={`fixed z-30 bottom-5 sm:bottom-6 ${
             isRtl ? 'right-5 sm:right-6' : 'left-5 sm:left-6'
-          } w-11 h-11 rounded-full bg-[#0F172A] hover:bg-orange-600 text-white shadow-xl border border-slate-700 flex items-center justify-center transition-all hover:scale-105 cursor-pointer animate-fade-in`}
+          } w-11 h-11 rounded-full bg-[#0284C7] hover:bg-orange-600 text-white shadow-xl border border-sky-400/30 flex items-center justify-center transition-all hover:scale-105 cursor-pointer animate-fade-in`}
         >
           <ArrowUp className="w-5 h-5" />
         </button>

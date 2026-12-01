@@ -3,14 +3,29 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-size: 15px;
+    line-height: 1.6;
   }
 
   html[dir="rtl"] body {
     font-family: "Cairo", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+    font-weight: 500;
   }
 
   html[dir="ltr"] body {
     font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+    font-weight: 500;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 800;
+    letter-spacing: -0.01em;
   }
 }
 

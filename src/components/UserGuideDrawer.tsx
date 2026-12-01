@@ -226,7 +226,7 @@ export const UserGuideDrawer: React.FC<UserGuideDrawerProps> = ({
         aria-modal="true"
       >
         {/* Header */}
-        <div className="bg-[#0F172A] text-white px-5 sm:px-6 py-4 flex items-center justify-between border-b border-slate-800 shadow-md">
+        <div className="bg-[#0284C7] text-white px-5 sm:px-6 py-4 flex items-center justify-between border-b border-sky-400/30 shadow-md">
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-600/30">
               <BookOpen className="w-5 h-5 text-white" />

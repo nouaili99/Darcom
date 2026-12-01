@@ -1,45 +1,66 @@
 import React, { useState, useEffect } from 'react';
 import { Language } from '../types/marketplace';
 import { translations } from '../i18n/translations';
-import { Megaphone, Image as ImageIcon, Video, Upload, CheckCircle2, Globe, Eye, Trash2, Share2, Sparkles, X } from 'lucide-react';
+import { Megaphone, Image as ImageIcon, Video, Upload, CheckCircle2, Globe, Eye, Trash2, Share2, Sparkles, X, Plus, Play, Pause, FileText, Check, Copy } from 'lucide-react';
 
-interface PromoAssets {
-  bannerImage: string;
-  summaryVideo: string;
-  voiceoverScript: { ar: string; fr: string };
-  customUploads: Array<{ id: string; type: 'image' | 'video'; url: string; title: string }>;
-  isPublished: boolean;
+interface PromoMediaItem {
+  id: string;
+  type: 'image' | 'video' | 'audio' | 'flyer';
+  url: string;
+  title: string;
+  createdAt: string;
 }
 
-const STORAGE_KEY = 'darcom_promo_assets_v1';
+interface ComprehensivePromoState {
+  isPublished: boolean;
+  headline: { ar: string; fr: string };
+  description: { ar: string; fr: string };
+  mediaItems: PromoMediaItem[];
+}
 
-const DEFAULT_PROMO: PromoAssets = {
-  bannerImage: 'https://images.unsplash.com/photo-1581094288338-2314dddb7ece?w=1200',
-  summaryVideo: 'https://assets.mixkit.co/videos/preview/mixkit-handymen-renovating-a-house-41584-large.mp4',
-  voiceoverScript: {
-    ar: 'مرحباً بكم في منصة داركم (DARCOM) في تونس. المنصة الأولى المتكاملة لخدمات الصيانة المنزلية ومقاولات البناء في جميع الولايات التونسية. من السباكة والكهرباء والتكييف إلى التشطيبات والترميم الشامل، نربطك بأفضل الحرفيين والمقاولين المعتمدين مع ضمان الجودة، تتبع الطلبات لحظياً، والدفع الآمن.',
-    fr: 'Bienvenue sur DARCOM Tunisie. La première plateforme intégrée pour la maintenance et les travaux du bâtiment dans tous les gouvernorats. De la plomberie aux grands chantiers, connectez-vous aux meilleurs professionnels vérifiés avec suivi en direct et paiement sécurisé.'
-  },
-  customUploads: [
-    { id: 'up-1', type: 'image', url: 'https://images.unsplash.com/photo-1541888946425-d0fbb18f107d?w=800', title: 'ورشة بناء كبرى في تونس العاصمة' },
-    { id: 'up-2', type: 'image', url: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=800', title: 'تدخل سريع لصيانة الكهرباء' }
-  ],
+const STORAGE_KEY = 'darcom_comprehensive_promo_v2';
+
+const INITIAL_PROMO: ComprehensivePromoState = {
   isPublished: true,
+  headline: {
+    ar: 'منصة داركم DARCOM — بوابتك الأولى لخدمات المنازل والمقاولات في تونس',
+    fr: 'DARCOM Tunisie — Votre portail de référence pour l’habitat et le bâtiment'
+  },
+  description: {
+    ar: 'اكتشف أفضل الحرفيين والمقاولين المعتمدين في جميع ولايات تونس. صيانة سريعة، تشطيبات، عزل ومقاولات كبرى مع ضمان الجودة والدفع الآمن.',
+    fr: 'Découvrez les meilleurs artisans et entrepreneurs vérifiés dans tous les gouvernorats tunisiens. Maintenance rapide et grands chantiers.'
+  },
+  mediaItems: [
+    {
+      id: 'm-1',
+      type: 'image',
+      url: 'https://images.unsplash.com/photo-1581094288338-2314dddb7ece?w=1000',
+      title: 'صورة إشهارية رئيسية - داركم تونس',
+      createdAt: '2026-03-01'
+    },
+    {
+      id: 'm-2',
+      type: 'video',
+      url: 'https://assets.mixkit.co/videos/preview/mixkit-handymen-renovating-a-house-41584-large.mp4',
+      title: 'فيديو ملخص المنصة (دقيقة واحدة)',
+      createdAt: '2026-03-01'
+    }
+  ]
 };
 
-export function loadPromoAssets(): PromoAssets {
+export function loadComprehensivePromo(): ComprehensivePromoState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch {
     // fallback
   }
-  return DEFAULT_PROMO;
+  return INITIAL_PROMO;
 }
 
-export function savePromoAssets(assets: PromoAssets): void {
+export function saveComprehensivePromo(state: ComprehensivePromoState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(assets));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // fallback
   }
@@ -57,9 +78,11 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
   const t = translations[language];
   const isRtl = language === 'ar';
 
-  const [assets, setAssets] = useState<PromoAssets>(loadPromoAssets());
+  const [promoState, setPromoState] = useState<ComprehensivePromoState>(loadComprehensivePromo());
   const [toast, setToast] = useState<string | null>(null);
-  const [manualTitle, setManualTitle] = useState('');
+  const [mediaTitle, setMediaTitle] = useState('');
+  const [mediaType, setMediaType] = useState<'image' | 'video' | 'audio' | 'flyer'>('image');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -67,54 +90,75 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
   };
 
   const handleTogglePublish = () => {
-    const next = { ...assets, isPublished: !assets.isPublished };
-    setAssets(next);
-    savePromoAssets(next);
+    const next = { ...promoState, isPublished: !promoState.isPublished };
+    setPromoState(next);
+    saveComprehensivePromo(next);
     showToast(
       next.isPublished
-        ? (language === 'ar' ? 'تم نشر صفحة العروض والإشهار للعموم بنجاح!' : 'Page promotionnelle publiée pour le public !')
+        ? (language === 'ar' ? 'تم نشر صفحة الإشهار التفاعلية للعموم بنجاح!' : 'Page publicitaire publiée !')
         : (language === 'ar' ? 'تم إيقاف نشر الصفحة مؤقتاً.' : 'Publication suspendue.')
     );
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video') => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleManualUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        const newItem = {
-          id: 'up-' + Date.now(),
-          type,
-          url: reader.result,
-          title: manualTitle.trim() || (type === 'image' ? (language === 'ar' ? 'صورة إشهارية جديدة' : 'Nouvelle image') : (language === 'ar' ? 'فيديو ترويجي جديد' : 'Nouvelle vidéo'))
-        };
-        const next = {
-          ...assets,
-          customUploads: [newItem, ...assets.customUploads]
-        };
-        setAssets(next);
-        savePromoAssets(next);
-        setManualTitle('');
-        showToast(language === 'ar' ? 'تمت إضافة الملف بنجاح من هاتفك!' : 'Fichier ajouté avec succès depuis votre appareil !');
-      }
-    };
-    reader.readAsDataURL(file);
+    Array.from(files).forEach((file) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === 'string') {
+          const detectedType: 'image' | 'video' | 'audio' | 'flyer' =
+            file.type.startsWith('video/')
+              ? 'video'
+              : file.type.startsWith('audio/')
+              ? 'audio'
+              : mediaType;
+
+          const newItem: PromoMediaItem = {
+            id: 'm-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            type: detectedType,
+            url: reader.result,
+            title: mediaTitle.trim() || file.name || (language === 'ar' ? 'ملف إشهاري جديد' : 'Nouveau média'),
+            createdAt: new Date().toISOString().split('T')[0]
+          };
+
+          setPromoState(prev => {
+            const next = {
+              ...prev,
+              mediaItems: [newItem, ...prev.mediaItems]
+            };
+            saveComprehensivePromo(next);
+            return next;
+          });
+          setMediaTitle('');
+          showToast(language === 'ar' ? 'تمت إضافة الوسائط الإشهارية بنجاح من هاتفك!' : 'Média ajouté avec succès depuis votre appareil !');
+        }
+      };
+      reader.readAsDataURL(file);
+    });
   };
 
-  const handleDeleteUpload = (id: string) => {
+  const handleDeleteMedia = (id: string) => {
     const next = {
-      ...assets,
-      customUploads: assets.customUploads.filter(item => item.id !== id)
+      ...promoState,
+      mediaItems: promoState.mediaItems.filter(item => item.id !== id)
     };
-    setAssets(next);
-    savePromoAssets(next);
-    showToast(language === 'ar' ? 'تم حذف العنصر.' : 'Élément supprimé.');
+    setPromoState(next);
+    saveComprehensivePromo(next);
+    showToast(language === 'ar' ? 'تم حذف العنصر الإشهاري.' : 'Élément supprimé.');
+  };
+
+  const handleCopyLink = (id: string) => {
+    navigator.clipboard.writeText(window.location.origin + '/#promo-' + id);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
   };
 
   return (
     <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+      
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
         <div className="flex items-center space-x-3 rtl:space-x-reverse">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-orange-600 to-amber-500 text-white flex items-center justify-center shadow-md shadow-orange-600/30">
@@ -122,12 +166,12 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
           </div>
           <div>
             <h3 className="font-extrabold text-lg text-slate-900">
-              {language === 'ar' ? 'إدارة وسائل الإشهار وصفحة العروض التفاعلية' : 'Gestion Publicité & Page Promo'}
+              {language === 'ar' ? 'مركز وسائل الإشهار وصفحة العروض التفاعلية' : 'Centre Publicitaire & Page Interactive'}
             </h3>
             <p className="text-xs text-slate-500">
               {language === 'ar'
-                ? 'تحكم في الصورة الإشهارية، فيديو الملخص الصوتي (دقيقة)، والإضافات اليدوية من هاتفك'
-                : 'Gérez l’image, la vidéo récapitulative (1 min) et vos ajouts manuels'}
+                ? 'أضف الصور، الفيديوهات، والملفات الصوتية يدوياً من هاتفك ونشرها فوراً للعموم'
+                : 'Ajoutez photos, vidéos et audio depuis votre téléphone et publiez instantanément'}
             </p>
           </div>
         </div>
@@ -146,14 +190,14 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
             type="button"
             onClick={handleTogglePublish}
             className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm ${
-              assets.isPublished
+              promoState.isPublished
                 ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                 : 'bg-slate-800 hover:bg-slate-700 text-white'
             }`}
           >
             <Globe className="w-4 h-4" />
             <span>
-              {assets.isPublished
+              {promoState.isPublished
                 ? (language === 'ar' ? 'الصفحة منشورة للعموم (انقر للإيقاف)' : 'Publié (Cliquer pour désactiver)')
                 : (language === 'ar' ? 'نشر الصفحة للعموم' : 'Publier pour le public')}
             </span>
@@ -168,186 +212,130 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
         </div>
       )}
 
-      {/* Main Assets Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        {/* Banner Image Asset */}
-        <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-4">
-          <div className="flex items-center justify-between">
-            <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-              <ImageIcon className="w-4 h-4 text-orange-600" />
-              <span>{language === 'ar' ? 'الصورة الإشهارية الرسمية للمشروع' : 'Image publicitaire officielle'}</span>
-            </h4>
-          </div>
-          
-          <div className="h-44 rounded-xl overflow-hidden border border-slate-300 relative group bg-black">
-            <img src={assets.bannerImage} alt="Promo Banner" className="w-full h-full object-cover group-hover:opacity-90 transition-opacity" />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              {language === 'ar' ? 'رفع صورة إشهارية جديدة من هاتفك أو الكمبيوتر' : 'Télécharger une nouvelle image'}
-            </label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onloadend = () => {
-                  if (typeof reader.result === 'string') {
-                    const next = { ...assets, bannerImage: reader.result };
-                    setAssets(next);
-                    savePromoAssets(next);
-                    showToast(language === 'ar' ? 'تم تحديث الصورة الإشهارية بنجاح!' : 'Image mise à jour !');
-                  }
-                };
-                reader.readAsDataURL(file);
-              }}
-              className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-orange-600 file:text-white hover:file:bg-orange-700 file:cursor-pointer"
-            />
-          </div>
-        </div>
-
-        {/* 1-Minute Summary Video & Voiceover Script */}
-        <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-4">
-          <div className="flex items-center justify-between">
-            <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-              <Video className="w-4 h-4 text-indigo-600" />
-              <span>{language === 'ar' ? 'فيديو ملخص المنصة (صوت بشري - دقيقة واحدة)' : 'Vidéo récapitulative (1 min)'}</span>
-            </h4>
-            <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold">
-              Voiceover 1 min
-            </span>
-          </div>
-
-          <div className="h-44 rounded-xl overflow-hidden border border-slate-300 relative bg-black flex items-center justify-center">
-            {assets.summaryVideo.startsWith('data:video') || assets.summaryVideo.startsWith('http') ? (
-              <video src={assets.summaryVideo} controls className="w-full h-full object-cover" />
-            ) : (
-              <p className="text-xs text-slate-400">فيديو توضيحي</p>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              {language === 'ar' ? 'رفع فيديو الملخص الصوتي من هاتفك' : 'Télécharger la vidéo récapitulative'}
-            </label>
-            <input
-              type="file"
-              accept="video/*"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onloadend = () => {
-                  if (typeof reader.result === 'string') {
-                    const next = { ...assets, summaryVideo: reader.result };
-                    setAssets(next);
-                    savePromoAssets(next);
-                    showToast(language === 'ar' ? 'تم تحديث الفيديو بنجاح!' : 'Vidéo mise à jour !');
-                  }
-                };
-                reader.readAsDataURL(file);
-              }}
-              className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 file:cursor-pointer"
-            />
-          </div>
-        </div>
-
-      </div>
-
-      {/* Voiceover Script Box */}
-      <div className="bg-slate-900 text-white rounded-2xl p-5 space-y-3">
-        <h4 className="font-bold text-sm text-amber-300 flex items-center gap-2">
-          <Sparkles className="w-4 h-4" />
-          <span>{language === 'ar' ? 'نص التعليق الصوتي البشري (ملخص دقيقة واحدة)' : 'Script de la voix off (1 minute)'}</span>
+      {/* Manual Upload Control Panel from Phone */}
+      <div className="bg-gradient-to-br from-slate-900 via-[#13294B] to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-xl space-y-4">
+        <h4 className="font-bold text-sm text-orange-300 flex items-center gap-2">
+          <Upload className="w-4 h-4 text-orange-400" />
+          <span>{language === 'ar' ? 'إضافة وسائط إشهارية يدوياً من هاتفك' : 'Ajouter manuellement des médias publicitaires'}</span>
         </h4>
-        <textarea
-          rows={3}
-          value={assets.voiceoverScript[language]}
-          onChange={(e) => {
-            const next = {
-              ...assets,
-              voiceoverScript: {
-                ...assets.voiceoverScript,
-                [language]: e.target.value
-              }
-            };
-            setAssets(next);
-            savePromoAssets(next);
-          }}
-          className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
-        ></textarea>
-      </div>
-
-      {/* Manual Upload Zones (Image & Video Additions) */}
-      <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-4">
-        <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-          <Upload className="w-4 h-4 text-orange-600" />
-          <span>{language === 'ar' ? 'إضافة صور وفيديوهات يدوياً من هاتفك' : 'Ajouter manuellement des photos et vidéos'}</span>
-        </h4>
+        <p className="text-xs text-slate-300">
+          {language === 'ar'
+            ? 'حدد نوع الوسائط (صورة إشهارية، فيديو توضيحي، أو تسجيل صوتي بشري)، اكتب العنوان، ثم اضغط زر التحميل من هاتفك.'
+            : 'Sélectionnez le type de média, indiquez un titre, puis téléchargez depuis votre appareil.'}
+        </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              {language === 'ar' ? 'عنوان العنصر (اختياري)' : 'Titre du média'}
+            <label className="block text-xs font-bold text-slate-300 mb-1">
+              {language === 'ar' ? 'نوع الوسائط' : 'Type de média'}
+            </label>
+            <select
+              value={mediaType}
+              onChange={(e) => setMediaType(e.target.value as any)}
+              className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white focus:outline-none focus:ring-2 focus:ring-orange-500 font-medium"
+            >
+              <option value="image">{language === 'ar' ? 'صورة إشهارية (Image)' : 'Image publicitaire'}</option>
+              <option value="video">{language === 'ar' ? 'فيديو توضيحي (Video)' : 'Vidéo de présentation'}</option>
+              <option value="audio">{language === 'ar' ? 'تسجيل صوتي بشري (Audio 1 min)' : 'Voix off audio (1 min)'}</option>
+              <option value="flyer">{language === 'ar' ? 'ملصق إشهاري (Flyer)' : 'Flyer / Affiche'}</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-300 mb-1">
+              {language === 'ar' ? 'عنوان الوسائط' : 'Titre du média'}
             </label>
             <input
               type="text"
-              value={manualTitle}
-              onChange={(e) => setManualTitle(e.target.value)}
-              placeholder={language === 'ar' ? 'مثال: إشهار ولاية سوسة' : 'Ex: Promo Sousse'}
-              className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+              value={mediaTitle}
+              onChange={(e) => setMediaTitle(e.target.value)}
+              placeholder={language === 'ar' ? 'مثال: إشهار ولاية سوسة الصيفي' : 'Ex: Promo Sousse'}
+              className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
             />
           </div>
+
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              {language === 'ar' ? 'رفع صورة يدوية' : 'Ajouter une image'}
+            <label className="block text-xs font-bold text-slate-300 mb-1">
+              {language === 'ar' ? 'اختر الملف من هاتفك' : 'Choisir le fichier'}
             </label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => handleFileUpload(e, 'image')}
-              className="w-full text-[11px] text-slate-500 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-800 file:text-white file:cursor-pointer"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              {language === 'ar' ? 'رفع فيديو يدوي' : 'Ajouter une vidéo'}
+            <label className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold cursor-pointer shadow-md transition-all">
+              <Upload className="w-4 h-4" />
+              <span>{language === 'ar' ? 'تحميل من الهاتف' : 'Parcourir...'}</span>
+              <input
+                type="file"
+                accept="image/*,video/*,audio/*"
+                onChange={handleManualUpload}
+                className="hidden"
+              />
             </label>
-            <input
-              type="file"
-              accept="video/*"
-              onChange={(e) => handleFileUpload(e, 'video')}
-              className="w-full text-[11px] text-slate-500 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-800 file:text-white file:cursor-pointer"
-            />
           </div>
         </div>
+      </div>
 
-        {/* Uploaded Gallery Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-          {assets.customUploads.map(item => (
-            <div key={item.id} className="bg-white rounded-xl overflow-hidden border border-slate-200 shadow-xs relative group">
-              <div className="h-28 bg-black relative">
-                {item.type === 'image' ? (
-                  <img src={item.url} alt={item.title} className="w-full h-full object-cover" />
-                ) : (
-                  <video src={item.url} className="w-full h-full object-cover" />
-                )}
+      {/* Media Items Library Grid */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h4 className="font-bold text-sm text-slate-900">
+            {language === 'ar' ? `مكتبة الوسائط الإشهارية النشطة (${promoState.mediaItems.length})` : `Bibliothèque médias (${promoState.mediaItems.length})`}
+          </h4>
+          <span className="text-xs text-slate-400">
+            {language === 'ar' ? 'تظهر مباشرة في صفحة العروض العامة' : 'Affiché sur la page publique'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {promoState.mediaItems.map((item) => (
+            <div key={item.id} className="bg-slate-50 rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col justify-between group">
+              <div>
+                <div className="h-44 bg-black relative flex items-center justify-center">
+                  {item.type === 'image' || item.type === 'flyer' ? (
+                    <img src={item.url} alt={item.title} className="w-full h-full object-cover" />
+                  ) : item.type === 'video' ? (
+                    <video src={item.url} controls className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-tr from-indigo-900 to-slate-900 flex flex-col items-center justify-center p-4 text-white text-center">
+                      <Sparkles className="w-8 h-8 text-amber-300 mb-2 animate-pulse" />
+                      <audio src={item.url} controls className="w-full mt-2" />
+                    </div>
+                  )}
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider">
+                    {item.type}
+                  </span>
+                </div>
+
+                <div className="p-4 space-y-1">
+                  <h5 className="font-bold text-sm text-slate-900 truncate">{item.title}</h5>
+                  <span className="text-[11px] text-slate-400 font-tabular block">{item.createdAt}</span>
+                </div>
+              </div>
+
+              <div className="p-4 pt-0 flex items-center justify-between gap-2 border-t border-slate-100 mt-2">
                 <button
                   type="button"
-                  onClick={() => handleDeleteUpload(item.id)}
-                  className="absolute top-2 right-2 w-7 h-7 bg-red-600 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-md"
-                  title="Delete"
+                  onClick={() => handleCopyLink(item.id)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  {copiedId === item.id ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="text-emerald-700">{t.copied}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{t.copy}</span>
+                    </>
+                  )}
                 </button>
-              </div>
-              <div className="p-2.5">
-                <span className="text-[11px] font-bold text-slate-800 block truncate">{item.title}</span>
-                <span className="text-[10px] text-slate-400 capitalize">{item.type}</span>
+
+                <button
+                  type="button"
+                  onClick={() => handleDeleteMedia(item.id)}
+                  className="p-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer transition-colors"
+                  title="Delete media"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
             </div>
           ))}

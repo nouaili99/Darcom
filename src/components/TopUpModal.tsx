@@ -51,7 +51,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl overflow-hidden border border-slate-100 my-8">
         
         {/* Header */}
-        <div className="bg-[#0F172A] text-white px-6 py-5 flex items-center justify-between">
+        <div className="bg-[#0284C7] text-white px-6 py-5 flex items-center justify-between">
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
             <div className="w-10 h-10 rounded-xl overflow-hidden bg-white p-1 flex items-center justify-center">
               <img src="/assets/aistudio/1796036349463_55f65ae0.jpg" alt="DARCOM" className="w-full h-full object-contain" />

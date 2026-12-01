@@ -80,7 +80,7 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-100 my-8">
 
         {/* Header */}
-        <div className="bg-[#0F172A] text-white px-6 py-4 flex items-center justify-between">
+        <div className="bg-[#0284C7] text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
             <div className="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center">
               <Wrench className="w-5 h-5 text-white" />
