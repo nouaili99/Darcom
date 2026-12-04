@@ -586,7 +586,8 @@ export const UserGuideDrawer: React.FC<UserGuideDrawerProps> = ({
                       platformSettings?.whatsappPhone || DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
                       language === 'ar'
                         ? 'مرحباً إدارة داركم، أود التواصل معكم عبر واتساب.'
-                        : 'Bonjour DARCOM, je souhaite vous contacter sur WhatsApp.'
+                        : 'Bonjour DARCOM, je souhaite vous contacter sur WhatsApp.',
+                      language
                     )}
                     target="_blank"
                     rel="noopener noreferrer"

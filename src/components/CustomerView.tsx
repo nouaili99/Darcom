@@ -228,7 +228,8 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                 whatsappPhone,
                 language === 'ar'
                   ? 'مرحباً، أود التواصل مع إدارة داركم بخصوص استضافة أو طلب خدمة.'
-                  : 'Bonjour DARCOM, je souhaite vous contacter sur WhatsApp.'
+                  : 'Bonjour DARCOM, je souhaite vous contacter sur WhatsApp.',
+                language
               )}
               target="_blank"
               rel="noopener noreferrer"

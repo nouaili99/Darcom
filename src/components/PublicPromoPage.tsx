@@ -30,6 +30,7 @@ import {
   DEFAULT_BRAND_ICON_URL,
   DEFAULT_PLATFORM_SETTINGS,
   buildWhatsAppHref,
+  getPublicShareUrl,
 } from '../utils/platformSettings';
 
 interface PublicPromoPageProps {
@@ -202,7 +203,8 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
                     whatsappPhone,
                     language === 'ar'
                       ? 'مرحباً، شاهدت إعلان داركم وأرغب في التواصل معكم مباشرة.'
-                      : 'Bonjour DARCOM, suite à votre annonce, je souhaite vous contacter sur WhatsApp.'
+                      : 'Bonjour DARCOM, suite à votre annonce, je souhaite vous contacter sur WhatsApp.',
+                    language
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -466,10 +468,10 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
               language={language}
               shareText={
                 language === 'ar'
-                  ? `${promo.headline.ar} — ${promo.description.ar}\nللتواصل والاستفسار مباشرة عبر واتساب: ${buildWhatsAppHref(whatsappPhone)}`
-                  : `${promo.headline.fr} — ${promo.description.fr}\nContact direct WhatsApp : ${buildWhatsAppHref(whatsappPhone)}`
+                  ? `${promo.headline.ar} — ${promo.description.ar}\nللتواصل والاستفسار مباشرة عبر واتساب: ${buildWhatsAppHref(whatsappPhone, undefined, language)}`
+                  : `${promo.headline.fr} — ${promo.description.fr}\nContact direct WhatsApp : ${buildWhatsAppHref(whatsappPhone, undefined, language)}`
               }
-              shareUrl={typeof window !== 'undefined' ? `${window.location.origin}/?promo=1` : undefined}
+              shareUrl={getPublicShareUrl('/?promo=1')}
               compact
             />
           </div>
@@ -495,7 +497,8 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
                   whatsappPhone,
                   language === 'ar'
                     ? 'مرحباً، أود التواصل معكم بخصوص عرض أو خدمة على منصة داركم.'
-                    : 'Bonjour DARCOM, je souhaite vous joindre via WhatsApp.'
+                    : 'Bonjour DARCOM, je souhaite vous joindre via WhatsApp.',
+                  language
                 )}
                 target="_blank"
                 rel="noopener noreferrer"

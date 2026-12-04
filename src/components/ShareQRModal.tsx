@@ -3,8 +3,13 @@ import { Language } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { QRCodeSVG } from 'qrcode.react';
 import { SocialPublishBar } from './SocialPublishBar';
-import { X, QrCode, Copy, Share2, Download, Check, MessageCircle } from 'lucide-react';
-import { DEFAULT_PLATFORM_SETTINGS, buildWhatsAppHref } from '../utils/platformSettings';
+import { SafeImage } from './SafeImage';
+import { X, QrCode, Copy, Share2, Download, Check, MessageCircle, Image as ImageIcon } from 'lucide-react';
+import {
+  DEFAULT_PLATFORM_SETTINGS,
+  buildWhatsAppHref,
+  getPublicShareUrl,
+} from '../utils/platformSettings';
 
 interface ShareQRModalProps {
   language: Language;
@@ -19,10 +24,12 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
-  const platformUrl = window.location.href;
+  const platformUrl = getPublicShareUrl(
+    typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : ''
+  );
 
   const [copied, setCopied] = useState(false);
-  const [viewMode, setViewMode] = useState<'qr' | 'flyer'>('qr');
+  const [viewMode, setViewMode] = useState<'poster' | 'qr' | 'flyer'>('poster');
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(platformUrl);
@@ -90,10 +97,18 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({
         </div>
 
         {/* View Mode Switcher */}
-        <div className="bg-slate-50 p-3 border-b border-slate-200 flex justify-center gap-2">
+        <div className="bg-slate-50 p-3 border-b border-slate-200 flex flex-wrap justify-center gap-2">
+          <button
+            onClick={() => setViewMode('poster')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              viewMode === 'poster' ? 'bg-orange-600 text-white shadow-md' : 'bg-white text-slate-700'
+            }`}
+          >
+            {isRtl ? 'صورة الإعلان الرسمية' : 'Affiche Promo'}
+          </button>
           <button
             onClick={() => setViewMode('qr')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               viewMode === 'qr' ? 'bg-orange-600 text-white shadow-md' : 'bg-white text-slate-700'
             }`}
           >
@@ -101,7 +116,7 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({
           </button>
           <button
             onClick={() => setViewMode('flyer')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               viewMode === 'flyer' ? 'bg-orange-600 text-white shadow-md' : 'bg-white text-slate-700'
             }`}
           >
@@ -111,7 +126,22 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({
 
         <div className="p-6 space-y-6 text-center">
           
-          {viewMode === 'qr' ? (
+          {viewMode === 'poster' ? (
+            <div className="space-y-3">
+              <div className="rounded-3xl overflow-hidden border-2 border-sky-200 shadow-lg bg-sky-950">
+                <SafeImage
+                  src="/darcom-ad-poster.jpg"
+                  alt="DARCOM Official Promotional Poster"
+                  className="w-full h-auto object-cover"
+                />
+              </div>
+              <p className="text-[11px] font-bold text-slate-600 leading-relaxed">
+                {isRtl
+                  ? 'استخدم زر «نشر الإعلان بالصورة الرسمية» أو حمّل هذه الصورة وأرفقها مباشرة في فيسبوك لتجنّب ظهور صورة معاينة الرابط.'
+                  : 'Téléchargez ou publiez directement cette affiche sur Facebook pour remplacer l’aperçu par défaut.'}
+              </p>
+            </div>
+          ) : viewMode === 'qr' ? (
             <div className="space-y-4">
               <div className="bg-slate-50 p-6 rounded-3xl border border-slate-200 inline-block shadow-inner">
                 <QRCodeSVG
@@ -131,9 +161,18 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({
             </div>
           ) : (
             <div className="bg-gradient-to-br from-[#0284C7] to-[#0369A1] text-white p-6 rounded-3xl shadow-xl border border-sky-300/40 space-y-4 text-center">
-              <span className="px-3 py-1 bg-white/20 text-amber-200 text-xs font-bold rounded-full">
-                DARCOM Tunisia
-              </span>
+              <div className="flex flex-col items-center gap-2.5">
+                <div className="w-16 h-16 rounded-2xl overflow-hidden bg-white p-1 shadow-lg border-2 border-white/60">
+                  <SafeImage
+                    src="/darcom-icon-3d.jpg"
+                    alt="DARCOM"
+                    className="w-full h-full object-cover rounded-xl"
+                  />
+                </div>
+                <span className="px-3 py-1 bg-white/20 text-amber-200 text-xs font-bold rounded-full">
+                  DARCOM Tunisia
+                </span>
+              </div>
               <h4 className="font-extrabold text-xl">{language === 'ar' ? 'سوق الخدمات المنزلية والبناء' : 'Marketplace Habitat Tunisie'}</h4>
               <div className="bg-white p-4 rounded-2xl inline-block shadow-md">
                 <QRCodeSVG
@@ -145,26 +184,36 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({
                   fgColor="#0F172A"
                 />
               </div>
-              <p className="text-xs text-slate-300">{language === 'ar' ? 'امسح الرمز أو شارك المنصة مع أصدقائك وحرفي منطقتك' : 'Scannez pour accéder instantanément sur mobile'}</p>
+              <p className="text-xs text-slate-100">{language === 'ar' ? 'امسح الرمز أو شارك المنصة مع أصدقائك وحرفي منطقتك' : 'Scannez pour accéder instantanément sur mobile'}</p>
             </div>
           )}
 
           {/* Action Buttons */}
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              onClick={handleDownloadQR}
-              className="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-2 transition-all border border-slate-200"
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <a
+              href="/darcom-ad-poster.jpg"
+              download="darcom-ad-poster.jpg"
+              className="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all shadow-md"
             >
-              <Download className="w-4 h-4 text-orange-600" />
-              <span>{t.downloadQR}</span>
-            </button>
+              <Download className="w-4 h-4 flex-shrink-0" />
+              <span>{isRtl ? 'تحميل ملصق الإعلان' : 'Télécharger Affiche'}</span>
+            </a>
+
+            <a
+              href="/darcom-icon-3d.jpg"
+              download="darcom-icon-3d.jpg"
+              className="py-3 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0284C7] text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all border border-sky-200"
+            >
+              <ImageIcon className="w-4 h-4 flex-shrink-0" />
+              <span>{isRtl ? 'الأيقونة 3D' : 'Icône 3D'}</span>
+            </a>
 
             <button
-              onClick={handleNativeShare}
-              className="py-3 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-orange-600/30 transition-all"
+              onClick={viewMode === 'qr' ? handleDownloadQR : handleNativeShare}
+              className="col-span-2 sm:col-span-1 py-3 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-orange-600/30 transition-all cursor-pointer"
             >
-              <Share2 className="w-4 h-4" />
-              <span>{t.nativeShare}</span>
+              {viewMode === 'qr' ? <Download className="w-4 h-4 flex-shrink-0" /> : <Share2 className="w-4 h-4 flex-shrink-0" />}
+              <span>{viewMode === 'qr' ? t.downloadQR : t.nativeShare}</span>
             </button>
           </div>
 
@@ -177,8 +226,8 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({
               language={language}
               shareText={
                 isRtl
-                  ? `اكتشف منصة داركم DARCOM في تونس — اطلب حرفي أو مقاول موثوق للصيانة والبناء في دقائق! للتواصل المباشر عبر واتساب: ${buildWhatsAppHref(whatsappPhone)}`
-                  : `Découvrez DARCOM Tunisie — Trouvez des artisans et entrepreneurs vérifiés ! Contact WhatsApp : ${buildWhatsAppHref(whatsappPhone)}`
+                  ? `اكتشف منصة داركم DARCOM في تونس — اطلب حرفي أو مقاول موثوق للصيانة والبناء في دقائق! للتواصل المباشر عبر واتساب: ${buildWhatsAppHref(whatsappPhone, undefined, language)}`
+                  : `Découvrez DARCOM Tunisie — Trouvez des artisans et entrepreneurs vérifiés ! Contact WhatsApp : ${buildWhatsAppHref(whatsappPhone, undefined, language)}`
               }
               shareUrl={platformUrl}
               compact
@@ -190,7 +239,8 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({
               whatsappPhone,
               isRtl
                 ? 'مرحباً إدارة داركم، أود التواصل معكم مباشرة عبر واتساب.'
-                : 'Bonjour DARCOM, je souhaite vous contacter directement sur WhatsApp.'
+                : 'Bonjour DARCOM, je souhaite vous contacter directement sur WhatsApp.',
+              language
             )}
             target="_blank"
             rel="noopener noreferrer"

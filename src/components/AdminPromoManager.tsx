@@ -37,7 +37,11 @@ import {
   ExternalLink,
 } from 'lucide-react';
 
-import { DEFAULT_PLATFORM_SETTINGS, buildWhatsAppHref } from '../utils/platformSettings';
+import {
+  DEFAULT_PLATFORM_SETTINGS,
+  buildWhatsAppHref,
+  getPublicShareUrl,
+} from '../utils/platformSettings';
 
 export { loadComprehensivePromo, saveComprehensivePromo };
 
@@ -249,7 +253,7 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
   };
 
   const handleCopyShareLink = (id: string) => {
-    const shareLink = `${window.location.origin}/?promo=${id}`;
+    const shareLink = getPublicShareUrl(`/?promo=${id}`);
     try {
       navigator.clipboard.writeText(shareLink);
     } catch {
@@ -793,7 +797,7 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
                   : 'Lien direct vers la page promo publique :'}
               </span>
               <code dir="ltr" className="text-[11px] font-mono text-[#0284C7] font-bold break-all">
-                {typeof window !== 'undefined' ? `${window.location.origin}/?promo=1` : '/?promo=1'}
+                {getPublicShareUrl('/?promo=1')}
               </code>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
@@ -826,6 +830,28 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-sky-200/70">
             <a
+              href="/darcom-ad-poster.jpg"
+              download="darcom-ad-poster.jpg"
+              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>
+                {language === 'ar'
+                  ? 'تنزيل الملصق الإشهاري التحفيزي (JPG)'
+                  : 'Télécharger l’affiche promo (JPG)'}
+              </span>
+            </a>
+            <a
+              href="/darcom-icon-3d.jpg"
+              download="darcom-icon-3d.jpg"
+              className="px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>
+                {language === 'ar' ? 'تنزيل أيقونة المنصة (3D)' : 'Télécharger l’icône 3D'}
+              </span>
+            </a>
+            <a
               href={
                 promoState.mediaItems.find((m) => m.type === 'video')?.url ||
                 LOCAL_PROMO_ASSETS.video
@@ -836,17 +862,29 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
               <Download className="w-3.5 h-3.5" />
               <span>{language === 'ar' ? 'تنزيل الفيديو للنشر (MP4)' : 'Télécharger la vidéo'}</span>
             </a>
-            <a
-              href={
-                promoState.mediaItems.find((m) => m.type === 'image' || m.type === 'flyer')?.url ||
-                LOCAL_PROMO_ASSETS.hero
-              }
-              download="darcom-promo-affiche.jpg"
-              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>{language === 'ar' ? 'تنزيل الصورة الإشهارية' : 'Télécharger l’affiche'}</span>
-            </a>
+          </div>
+        </div>
+
+        {/* Official Promotional Poster Preview Card */}
+        <div className="bg-gradient-to-br from-sky-50 to-orange-50/60 border border-sky-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
+          <div className="w-28 h-28 rounded-2xl overflow-hidden border-2 border-white shadow-md flex-shrink-0 bg-sky-950">
+            <SafeImage
+              src="/darcom-ad-poster.jpg"
+              alt="DARCOM Promotional Poster"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="space-y-1.5 text-center sm:text-start">
+            <h4 className="font-extrabold text-sm text-slate-900">
+              {language === 'ar'
+                ? 'صورة الإعلان الرسمية لداركم (نصوص تحفيزية + شعارك 3D)'
+                : 'Affiche publicitaire officielle DARCOM (prête pour Facebook & Instagram)'}
+            </h4>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {language === 'ar'
+                ? 'استخدم زر «نشر الإعلان بالصورة الرسمية» أدناه لإرفاق هذه الصورة مباشرة في منشور فيسبوك، حتى لا يظهر شعار AI Studio (Cookie check) عند مشاركة الرابط وحده.'
+                : 'Utilisez « Publier avec Affiche Promo » ci-dessous pour joindre cette image directement dans votre post Facebook.'}
+            </p>
           </div>
         </div>
 
@@ -859,10 +897,10 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
           language={language}
           shareText={
             language === 'ar'
-              ? `${promoState.headline.ar} — ${promoState.description.ar}\nللتواصل والاستفسار مباشرة عبر واتساب: ${buildWhatsAppHref(whatsappPhone)}`
-              : `${promoState.headline.fr} — ${promoState.description.fr}\nContact direct WhatsApp : ${buildWhatsAppHref(whatsappPhone)}`
+              ? `${promoState.headline.ar} — ${promoState.description.ar}\nللتواصل والاستفسار مباشرة عبر واتساب: ${buildWhatsAppHref(whatsappPhone, undefined, language)}`
+              : `${promoState.headline.fr} — ${promoState.description.fr}\nContact direct WhatsApp : ${buildWhatsAppHref(whatsappPhone, undefined, language)}`
           }
-          shareUrl={typeof window !== 'undefined' ? `${window.location.origin}/?promo=1` : undefined}
+          shareUrl={getPublicShareUrl('/?promo=1')}
           compact
           onOpenQR={onOpenShareQR}
         />

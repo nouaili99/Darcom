@@ -327,7 +327,8 @@ export const CustomerPaymentModal: React.FC<CustomerPaymentModalProps> = ({
               platformSettings.whatsappPhone,
               language === 'ar'
                 ? `مرحباً إدارة داركم، بخصوص الطلب رقم ${order.id} أود إرسال وصل الدفع أو الاستفسار عبر واتساب.`
-                : `Bonjour DARCOM, concernant la commande ${order.id}, je souhaite envoyer mon reçu via WhatsApp.`
+                : `Bonjour DARCOM, concernant la commande ${order.id}, je souhaite envoyer mon reçu via WhatsApp.`,
+              language
             )}
             target="_blank"
             rel="noopener noreferrer"

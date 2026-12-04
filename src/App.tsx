@@ -686,7 +686,8 @@ export default function App() {
                   platformSettings.whatsappPhone,
                   language === 'ar'
                     ? 'مرحباً، أرغب في التواصل مع إدارة داركم عبر واتساب.'
-                    : 'Bonjour DARCOM, je souhaite vous contacter sur WhatsApp.'
+                    : 'Bonjour DARCOM, je souhaite vous contacter sur WhatsApp.',
+                  language
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -727,8 +728,8 @@ export default function App() {
               language={language}
               shareText={
                 language === 'ar'
-                  ? `اكتشف منصة داركم DARCOM لخدمات المنازل والمقاولات في تونس! للتواصل والاستضافة عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone)}`
-                  : `Découvrez DARCOM pour vos services habitat & BTP en Tunisie ! WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone)}`
+                  ? `اكتشف منصة داركم DARCOM لخدمات المنازل والمقاولات في تونس! للتواصل والاستضافة عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
+                  : `Découvrez DARCOM pour vos services habitat & BTP en Tunisie ! WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
               }
               compact
               onOpenQR={() => setIsShareQROpen(true)}

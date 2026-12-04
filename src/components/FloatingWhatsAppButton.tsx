@@ -28,7 +28,7 @@ export const FloatingWhatsAppButton: React.FC<FloatingWhatsAppButtonProps> = ({
       onMouseLeave={() => setIsHovered(false)}
     >
       <a
-        href={buildWhatsAppHref(whatsappPhone, greeting)}
+        href={buildWhatsAppHref(whatsappPhone, greeting, language)}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={isRtl ? 'تواصل مباشر عبر واتساب' : 'Contacter sur WhatsApp'}

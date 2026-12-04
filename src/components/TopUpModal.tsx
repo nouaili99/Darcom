@@ -362,7 +362,8 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
               platformSettings.whatsappPhone,
               language === 'ar'
                 ? `مرحباً إدارة داركم، أنا المهني (${provider.name}) وأود تأكيد شحن المحفظة أو الاستفسار عبر واتساب.`
-                : `Bonjour DARCOM, je suis le professionnel (${provider.name}) et souhaite confirmer une recharge.`
+                : `Bonjour DARCOM, je suis le professionnel (${provider.name}) et souhaite confirmer une recharge.`,
+              language
             )}
             target="_blank"
             rel="noopener noreferrer"

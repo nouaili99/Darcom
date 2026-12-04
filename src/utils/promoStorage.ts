@@ -23,12 +23,15 @@ const IDB_STORE = 'media_blobs';
 export const PROMO_UPDATED_EVENT = 'darcom-promo-updated';
 
 export const LOCAL_PROMO_ASSETS = {
+  adPoster: '/darcom-ad-poster.jpg',
+  adVisualBg: '/src/assets/images/darcom_ad_poster_bg_1796406120413.jpg',
   hero: '/src/assets/images/darcom_promo_hero_1796147106796.jpg',
   services: '/src/assets/images/darcom_promo_services_1796147105736.jpg',
   construction: '/src/assets/images/darcom_promo_construction_1796147106120.jpg',
   plumbing: '/src/assets/images/darcom_work_plumbing_1796147107393.jpg',
   waterproofing: '/src/assets/images/darcom_work_waterproofing_1796147108456.jpg',
   avatar: '/src/assets/images/darcom_pro_avatar_1796147107625.jpg',
+  icon3d: '/darcom-icon-3d.jpg',
   video: '/darcom-promo.mp4?v=2',
 };
 
@@ -47,6 +50,20 @@ export const DEFAULT_PROMO_STATE: ComprehensivePromoState = {
     fr: 'Bienvenue sur DARCOM Tunisie, votre plateforme complète pour l’entretien de la maison et les travaux du bâtiment. En quelques secondes, commandez un plombier, électricien, frigoriste ou entrepreneur vérifié dans votre gouvernorat avec devis transparent et garantie DARCOM. Artisans et pros profitent d’un bonus de bienvenue immédiat et de paiements sécurisés via D17 ou virement. Installez l’application DARCOM dès maintenant.',
   },
   mediaItems: [
+    {
+      id: 'm-default-ad-poster',
+      type: 'flyer',
+      url: LOCAL_PROMO_ASSETS.adPoster,
+      title: 'ملصق الإعلان التحفيزي الرسمي - داركم DARCOM',
+      createdAt: '2026-03-01',
+    },
+    {
+      id: 'm-default-icon3d',
+      type: 'image',
+      url: LOCAL_PROMO_ASSETS.icon3d,
+      title: 'أيقونة وشعار داركم الرسمي (3D) للإعلانات',
+      createdAt: '2026-03-01',
+    },
     {
       id: 'm-default-hero',
       type: 'image',
@@ -126,12 +143,18 @@ function sanitizePromoState(parsed: Partial<ComprehensivePromoState>): Comprehen
     })
     .filter((item): item is PromoMediaItem => item !== null);
 
+  const hasOfficialAdPoster = cleanedItems.some((item) => item.id === 'm-default-ad-poster');
+  const finalItems =
+    hasOfficialAdPoster || cleanedItems.length === 0
+      ? cleanedItems
+      : [DEFAULT_PROMO_STATE.mediaItems[0], ...cleanedItems];
+
   return {
     isPublished: typeof parsed.isPublished === 'boolean' ? parsed.isPublished : DEFAULT_PROMO_STATE.isPublished,
     headline: parsed.headline?.ar && parsed.headline?.fr ? parsed.headline : DEFAULT_PROMO_STATE.headline,
     description: parsed.description?.ar && parsed.description?.fr ? parsed.description : DEFAULT_PROMO_STATE.description,
     voiceScript: parsed.voiceScript?.ar && parsed.voiceScript?.fr ? parsed.voiceScript : DEFAULT_PROMO_STATE.voiceScript,
-    mediaItems: cleanedItems.length > 0 ? cleanedItems : DEFAULT_PROMO_STATE.mediaItems,
+    mediaItems: finalItems.length > 0 ? finalItems : DEFAULT_PROMO_STATE.mediaItems,
   };
 }
 

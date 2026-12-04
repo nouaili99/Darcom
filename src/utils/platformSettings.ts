@@ -83,11 +83,18 @@ export interface PlatformSettings {
   d17Number: string;
   supportPhone: string;
   whatsappPhone: string;
+  whatsappWelcomeMessage?: string;
   adminEmail: string;
   brandIconUrl?: string;
 }
 
 const SETTINGS_STORAGE_KEY = 'darcom_platform_settings_v1';
+
+export const DEFAULT_WHATSAPP_WELCOME_AR =
+  'مرحباً بكم في منصة داركم DARCOM 🏠✨ أهلاً وسهلاً بك، يسعدنا تواصلك معنا واستضافتك لخدمات المنازل والمقاولات في تونس.';
+
+export const DEFAULT_WHATSAPP_WELCOME_FR =
+  'Bonjour et bienvenue sur DARCOM Tunisie 🏠✨ Nous sommes ravis de vous accueillir et de vous accompagner pour vos travaux et services à domicile.';
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   beneficiaryName: 'DARCOM SARL (داركم)',
@@ -95,9 +102,37 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   d17Number: '+216 98 000 123',
   supportPhone: '+216 98 000 123',
   whatsappPhone: '+216 98 000 123',
+  whatsappWelcomeMessage: DEFAULT_WHATSAPP_WELCOME_AR,
   adminEmail: 'contact@darcom.tn',
   brandIconUrl: DEFAULT_BRAND_ICON_URL,
 };
+
+export const PUBLIC_SHARE_APP_URL =
+  'https://ais-pre-jubrbme5kfup2mfb7xhgly-214489662090.europe-west1.run.app';
+
+export function getPublicShareOrigin(): string {
+  if (typeof window === 'undefined') return PUBLIC_SHARE_APP_URL;
+  const origin = window.location.origin;
+  if (origin.includes('://ais-dev-')) {
+    return origin.replace('://ais-dev-', '://ais-pre-');
+  }
+  return origin;
+}
+
+export function getPublicShareUrl(pathOrQuery = ''): string {
+  const base = getPublicShareOrigin();
+  if (!pathOrQuery) return `${base}/`;
+  if (pathOrQuery.startsWith('http://') || pathOrQuery.startsWith('https://')) {
+    return pathOrQuery.includes('://ais-dev-')
+      ? pathOrQuery.replace('://ais-dev-', '://ais-pre-')
+      : pathOrQuery;
+  }
+  if (pathOrQuery.startsWith('?')) {
+    return `${base}/${pathOrQuery}`;
+  }
+  const normalized = pathOrQuery.startsWith('/') ? pathOrQuery : `/${pathOrQuery}`;
+  return `${base}${normalized}`;
+}
 
 export function normalizeWhatsAppDigits(phone: string): string {
   let digits = (phone || '').replace(/[^\d]/g, '');
@@ -110,12 +145,56 @@ export function normalizeWhatsAppDigits(phone: string): string {
   return digits || '21698000123';
 }
 
-export function buildWhatsAppHref(phone: string, prefillMessage?: string): string {
-  const digits = normalizeWhatsAppDigits(phone);
-  if (prefillMessage && prefillMessage.trim()) {
-    return `https://wa.me/${digits}?text=${encodeURIComponent(prefillMessage.trim())}`;
+export function buildDefaultWhatsAppWelcome(
+  language: 'ar' | 'fr' = 'ar',
+  customWelcome?: string
+): string {
+  const platformUrl = getPublicShareUrl();
+  const greeting =
+    customWelcome && customWelcome.trim()
+      ? customWelcome.trim()
+      : language === 'fr'
+        ? DEFAULT_WHATSAPP_WELCOME_FR
+        : DEFAULT_WHATSAPP_WELCOME_AR;
+
+  if (greeting.includes(platformUrl)) {
+    return greeting;
   }
-  return `https://wa.me/${digits}`;
+
+  return language === 'fr'
+    ? `${greeting}\n🔗 Lien de la plateforme DARCOM :\n${platformUrl}`
+    : `${greeting}\n🔗 رابط المنصة:\n${platformUrl}`;
+}
+
+export function buildWhatsAppHref(
+  phone: string,
+  prefillMessage?: string,
+  language: 'ar' | 'fr' = 'ar'
+): string {
+  const digits = normalizeWhatsAppDigits(phone);
+  const platformUrl = getPublicShareUrl();
+
+  let message: string;
+  if (prefillMessage && prefillMessage.trim()) {
+    const trimmed = prefillMessage.trim();
+    if (trimmed.includes(platformUrl)) {
+      message = trimmed;
+    } else {
+      message =
+        language === 'fr'
+          ? `${trimmed}\n🔗 Lien de la plateforme : ${platformUrl}`
+          : `${trimmed}\n🔗 رابط المنصة: ${platformUrl}`;
+    }
+  } else {
+    const savedWelcome = loadPlatformSettings().whatsappWelcomeMessage;
+    const effectiveWelcome =
+      language === 'fr' && (!savedWelcome || savedWelcome === DEFAULT_WHATSAPP_WELCOME_AR)
+        ? DEFAULT_WHATSAPP_WELCOME_FR
+        : savedWelcome;
+    message = buildDefaultWhatsAppWelcome(language, effectiveWelcome);
+  }
+
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
 let memorySettings: PlatformSettings = { ...DEFAULT_PLATFORM_SETTINGS };
@@ -133,6 +212,8 @@ export function loadPlatformSettings(): PlatformSettings {
         memorySettings = {
           ...DEFAULT_PLATFORM_SETTINGS,
           ...parsed,
+          whatsappWelcomeMessage:
+            parsed.whatsappWelcomeMessage?.trim() || DEFAULT_WHATSAPP_WELCOME_AR,
           brandIconUrl: resolvedIcon,
         };
         return memorySettings;
@@ -151,6 +232,8 @@ export function savePlatformSettings(settings: PlatformSettings): PlatformSettin
     d17Number: settings.d17Number.trim() || DEFAULT_PLATFORM_SETTINGS.d17Number,
     supportPhone: settings.supportPhone.trim() || DEFAULT_PLATFORM_SETTINGS.supportPhone,
     whatsappPhone: settings.whatsappPhone.trim() || DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
+    whatsappWelcomeMessage:
+      settings.whatsappWelcomeMessage?.trim() || DEFAULT_WHATSAPP_WELCOME_AR,
     adminEmail: settings.adminEmail.trim() || DEFAULT_PLATFORM_SETTINGS.adminEmail,
     brandIconUrl: settings.brandIconUrl?.trim() || DEFAULT_BRAND_ICON_URL,
   };
