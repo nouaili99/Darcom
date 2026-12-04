@@ -133,7 +133,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
     onAcceptOrder(lead.id, eta);
   };
 
-  const handleTopUpSubmitted = (amount: number, type: any, ref?: string) => {
+  const handleTopUpSubmitted = (amount: number, type: any, ref?: string, proofUrl?: string) => {
     setCurrentProvider(prev => ({
       ...prev,
       walletBalanceTND: prev.walletBalanceTND + amount
@@ -146,6 +146,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
       amountTND: amount,
       status: 'completed',
       referenceCode: ref,
+      proofUrl,
       createdAt: new Date().toISOString()
     };
     setTransactions(prev => [newTx, ...prev]);

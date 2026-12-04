@@ -1,3 +1,82 @@
+export interface Icon3DOption {
+  id: string;
+  number: number;
+  url: string;
+  title: { ar: string; fr: string };
+  description: { ar: string; fr: string };
+}
+
+export const DEFAULT_BRAND_ICON_URL = '/src/assets/images/darcom_icon_minimal_1796403229334.jpg';
+const LEGACY_BRAND_ICON_URL = '/assets/aistudio/1796036349463_55f65ae0.jpg';
+
+export const ICON_3D_CANDIDATES: Icon3DOption[] = [
+  {
+    id: 'medina',
+    number: 1,
+    url: '/src/assets/images/darcom_icon_medina_1796403226969.jpg',
+    title: {
+      ar: '1. الأصالة التونسية (بوابة المدينة)',
+      fr: '1. Authenticité Tunisienne (Médina 3D)',
+    },
+    description: {
+      ar: 'تصميم 3D يجمع بين القوس التونسي الأزرق السماوي وسقف برتقالي مع شعار المفتاح الذهبي.',
+      fr: 'Arche tunisienne bleu ciel et toit terracotta avec emblème clé-outil doré.',
+    },
+  },
+  {
+    id: 'glass',
+    number: 2,
+    url: '/src/assets/images/darcom_icon_glass_1796403226989.jpg',
+    title: {
+      ar: '2. الزجاج الشفاف الفاخر (Glass 3D)',
+      fr: '2. Verre Givré Premium (Glass 3D)',
+    },
+    description: {
+      ar: 'أيقونة زجاجية عصرية ثلاثية الأبعاد بقلب برتقالي متوهج وبركار هندسي ومفتاح كروم.',
+      fr: 'Maison en verre dépoli 3D sur cœur ambre lumineux et compas d’architecte.',
+    },
+  },
+  {
+    id: 'shield',
+    number: 3,
+    url: '/src/assets/images/darcom_icon_shield_1796403228426.jpg',
+    title: {
+      ar: '3. الدرع الذهبي وضمان داركم',
+      fr: '3. Bouclier Doré & Garantie Pro',
+    },
+    description: {
+      ar: 'درع ثلاثي الأبعاد بشكل منزل معدني برتقالي-ذهبي مع مفتاح صيانة كروم يرمز للأمان.',
+      fr: 'Bouclier maison doré 3D avec clé chromée symbolisant la garantie DARCOM.',
+    },
+  },
+  {
+    id: 'isometric',
+    number: 4,
+    url: '/src/assets/images/darcom_icon_isometric_1796403229221.jpg',
+    title: {
+      ar: '4. الفيلا المتوسطية المجسمة',
+      fr: '4. Villa Méditerranéenne Isométrique',
+    },
+    description: {
+      ar: 'مجسم 3D متكامل لمنزل متوسطي عصري مع شارة الجودة الحرفية الذهبية في الأعلى.',
+      fr: 'Maquette 3D de villa moderne avec écusson artisanal doré.',
+    },
+  },
+  {
+    id: 'minimal',
+    number: 5,
+    url: '/src/assets/images/darcom_icon_minimal_1796403229334.jpg',
+    title: {
+      ar: '5. الشعار العصري المنحوت (الأساسية)',
+      fr: '5. Ruban Sculpté Moderne (Principale)',
+    },
+    description: {
+      ar: 'شريط ثلاثي الأبعاد أنيق بشكل سقف منزل بلوني داركم الأزرق والبرتقالي على خلفية لؤلؤية.',
+      fr: 'Ruban 3D minimaliste bleu et orange sur socle blanc perle.',
+    },
+  },
+];
+
 export interface PlatformSettings {
   beneficiaryName: string;
   bankRIB: string;
@@ -5,6 +84,7 @@ export interface PlatformSettings {
   supportPhone: string;
   whatsappPhone: string;
   adminEmail: string;
+  brandIconUrl?: string;
 }
 
 const SETTINGS_STORAGE_KEY = 'darcom_platform_settings_v1';
@@ -13,10 +93,30 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   beneficiaryName: 'DARCOM SARL (داركم)',
   bankRIB: '14 050 0000000000123 45',
   d17Number: '+216 98 000 123',
-  supportPhone: '71 000 123',
+  supportPhone: '+216 98 000 123',
   whatsappPhone: '+216 98 000 123',
   adminEmail: 'contact@darcom.tn',
+  brandIconUrl: DEFAULT_BRAND_ICON_URL,
 };
+
+export function normalizeWhatsAppDigits(phone: string): string {
+  let digits = (phone || '').replace(/[^\d]/g, '');
+  if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+  if (digits.length === 8) {
+    digits = `216${digits}`;
+  }
+  return digits || '21698000123';
+}
+
+export function buildWhatsAppHref(phone: string, prefillMessage?: string): string {
+  const digits = normalizeWhatsAppDigits(phone);
+  if (prefillMessage && prefillMessage.trim()) {
+    return `https://wa.me/${digits}?text=${encodeURIComponent(prefillMessage.trim())}`;
+  }
+  return `https://wa.me/${digits}`;
+}
 
 let memorySettings: PlatformSettings = { ...DEFAULT_PLATFORM_SETTINGS };
 
@@ -26,9 +126,14 @@ export function loadPlatformSettings(): PlatformSettings {
       const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PlatformSettings>;
+        const resolvedIcon =
+          !parsed.brandIconUrl || parsed.brandIconUrl === LEGACY_BRAND_ICON_URL
+            ? DEFAULT_BRAND_ICON_URL
+            : parsed.brandIconUrl;
         memorySettings = {
           ...DEFAULT_PLATFORM_SETTINGS,
           ...parsed,
+          brandIconUrl: resolvedIcon,
         };
         return memorySettings;
       }
@@ -47,6 +152,7 @@ export function savePlatformSettings(settings: PlatformSettings): PlatformSettin
     supportPhone: settings.supportPhone.trim() || DEFAULT_PLATFORM_SETTINGS.supportPhone,
     whatsappPhone: settings.whatsappPhone.trim() || DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
     adminEmail: settings.adminEmail.trim() || DEFAULT_PLATFORM_SETTINGS.adminEmail,
+    brandIconUrl: settings.brandIconUrl?.trim() || DEFAULT_BRAND_ICON_URL,
   };
   memorySettings = sanitized;
   try {

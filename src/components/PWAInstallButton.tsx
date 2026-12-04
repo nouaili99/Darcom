@@ -16,11 +16,13 @@ import {
 interface PWAInstallButtonProps {
   language: Language;
   compact?: boolean;
+  brandIconUrl?: string;
 }
 
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   language,
   compact = false,
+  brandIconUrl,
 }) => {
   const isRtl = language === 'ar';
   const { isInstallable, isInstalled, isIOS, isInIframe, isInAppBrowser, install } = usePWAInstall();
@@ -93,9 +95,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             <div className="bg-gradient-to-r from-[#0284C7] to-blue-600 text-white px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <img
-                  src="/pwa-192x192.png"
+                  src={brandIconUrl || '/pwa-192x192.png'}
                   alt="DARCOM 3D"
-                  className="w-10 h-10 rounded-xl border border-white/30 shadow-md"
+                  referrerPolicy="no-referrer"
+                  className="w-10 h-10 rounded-xl border border-white/30 shadow-md object-cover bg-white"
                 />
                 <div>
                   <h3 className="font-extrabold text-base">

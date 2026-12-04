@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Language, AdminStats, ServiceOrder, TunisianGovernorate } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_ADMIN_STATS } from '../data/mockData';
-import { LayoutDashboard, TrendingUp, Users, ShieldCheck, AlertTriangle, CheckCircle2, XCircle, DollarSign, Award, Sparkles, Lock, Copy, Check, KeyRound, Eye, EyeOff, Megaphone, Send, Trash2, Building, Phone, Mail } from 'lucide-react';
+import { LayoutDashboard, TrendingUp, Users, ShieldCheck, AlertTriangle, CheckCircle2, XCircle, DollarSign, Award, Sparkles, Lock, Copy, Check, KeyRound, Eye, EyeOff, Megaphone, Send, Trash2, Building, Phone, Mail, MessageCircle } from 'lucide-react';
 import {
   normalizeAdminPassword,
   hasAdminPassword,
@@ -13,7 +13,7 @@ import {
   saveAdminRecoveryKey,
 } from '../utils/adminAuth';
 import { SocialPublishBar } from './SocialPublishBar';
-import { PlatformSettings, DEFAULT_PLATFORM_SETTINGS } from '../utils/platformSettings';
+import { PlatformSettings, DEFAULT_PLATFORM_SETTINGS, buildWhatsAppHref } from '../utils/platformSettings';
 import { AdminPromoManager } from './AdminPromoManager';
 
 interface AdminViewProps {
@@ -28,6 +28,7 @@ interface AdminViewProps {
   platformSettings?: PlatformSettings;
   onUpdatePlatformSettings?: (next: PlatformSettings) => void;
   onOpenPublicPromo?: () => void;
+  onOpenIconSelector?: () => void;
 }
 
 export const AdminView: React.FC<AdminViewProps> = ({
@@ -42,6 +43,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   platformSettings = DEFAULT_PLATFORM_SETTINGS,
   onUpdatePlatformSettings,
   onOpenPublicPromo,
+  onOpenIconSelector,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -124,10 +126,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [pinFeedback, setPinFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [newRecoveryKeyDisplay, setNewRecoveryKeyDisplay] = useState<string | null>(null);
 
+  const whatsappAdLink = buildWhatsAppHref(platformSettings.whatsappPhone);
   const [socialPostText, setSocialPostText] = useState(
     language === 'ar'
-      ? `منصة داركم DARCOM في تونس 🇹🇳 — احجز أفضل الحرفيين والمقاولين المعتمدين في السباكة، الكهرباء، التكييف، والبناء مع ضمان الجودة. وهدية ${defaultWelcomeBonus} د.ت رصيد ترحيبي لكل محترف جديد!`
-      : `DARCOM Tunisie 🇹🇳 — Réservez des artisans et entrepreneurs vérifiés (plomberie, électricité, clim, bâtiment). Bonus de bienvenue de ${defaultWelcomeBonus} TND pour chaque nouveau pro !`
+      ? `منصة داركم DARCOM في تونس 🇹🇳 — احجز أفضل الحرفيين والمقاولين المعتمدين في السباكة، الكهرباء، التكييف، والبناء مع ضمان الجودة. للتواصل المباشر عبر واتساب: ${whatsappAdLink}`
+      : `DARCOM Tunisie 🇹🇳 — Réservez des artisans et entrepreneurs vérifiés (plomberie, électricité, clim, bâtiment). Contact direct WhatsApp : ${whatsappAdLink}`
   );
   const [announcementDraft, setAnnouncementDraft] = useState(platformAnnouncement || '');
   const [publishedLogs, setPublishedLogs] = useState<Array<{ id: string; text: string; date: string }>>([]);
@@ -275,6 +278,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         language={language}
         onOpenPublicPromo={onOpenPublicPromo || (() => {})}
         onOpenShareQR={onOpenShareQR}
+        whatsappPhone={platformSettings.whatsappPhone}
       />
 
       {/* KPI Cards Grid */}
@@ -358,8 +362,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
             onClick={() =>
               setSocialPostText(
                 language === 'ar'
-                  ? 'تحتاج سباك، كهربائي، فني تكييف أو مقاول بناء في تونس؟ اطلب خدمتك في ثوانٍ عبر داركم DARCOM مع أسعار واضحة وضمان الجودة!'
-                  : 'Besoin d’un plombier, électricien, frigoriste ou maçon en Tunisie ? Commandez en quelques secondes sur DARCOM !'
+                  ? `تحتاج سباك، كهربائي، فني تكييف أو مقاول بناء في تونس؟ اطلب خدمتك أو تواصل معنا مباشرة عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone)}`
+                  : `Besoin d’un plombier, électricien, frigoriste ou maçon en Tunisie ? Contactez-nous sur WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone)}`
               )
             }
             className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-xs font-bold border border-slate-200 transition-colors cursor-pointer"
@@ -371,8 +375,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
             onClick={() =>
               setSocialPostText(
                 language === 'ar'
-                  ? `حرفي أو مقاول في تونس؟ سجّل مجاناً في داركم DARCOM واحصل فوراً على ${defaultWelcomeBonus} د.ت رصيد ترحيبي لاستقبال طلبات الزبائن في ولايتك!`
-                  : `Artisan ou entrepreneur en Tunisie ? Inscrivez-vous sur DARCOM et recevez ${defaultWelcomeBonus} TND de bonus de bienvenue !`
+                  ? `حرفي أو مقاول في تونس؟ سجّل مجاناً في داركم DARCOM واحصل فوراً على ${defaultWelcomeBonus} د.ت رصيد ترحيبي! للتواصل عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone)}`
+                  : `Artisan ou entrepreneur en Tunisie ? Inscrivez-vous sur DARCOM (${defaultWelcomeBonus} TND de bonus). WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone)}`
               )
             }
             className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold border border-slate-200 transition-colors cursor-pointer"
@@ -384,8 +388,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
             onClick={() =>
               setSocialPostText(
                 language === 'ar'
-                  ? 'عرض خاص في داركم DARCOM: زيارة معاينة هندسية وعرض سعر Devis مجاني لمشاريع البناء والترميم في كامل ولايات تونس!'
-                  : 'Offre spéciale DARCOM : visite technique et devis gratuit pour vos projets de construction et rénovation en Tunisie !'
+                  ? `عرض خاص في داركم DARCOM: زيارة معاينة هندسية وعرض سعر Devis مجاني لمشاريع البناء والترميم! للاستفسار عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone)}`
+                  : `Offre spéciale DARCOM : visite technique et devis gratuit ! Contact WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone)}`
               )
             }
             className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold border border-slate-200 transition-colors cursor-pointer"
@@ -701,9 +705,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1">
-                <Phone className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{language === 'ar' ? 'رقم الواتساب' : 'Numéro WhatsApp'}</span>
+              <label className="block text-xs font-bold text-emerald-300 mb-1.5 flex items-center gap-1">
+                <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+                <span>{language === 'ar' ? 'رقم الواتساب الأساسي (للتواصل، الإعلانات واستقبال الحرفاء)' : 'WhatsApp Principal (Contact, Pubs & Accueil)'}</span>
               </label>
               <input
                 type="text"
@@ -711,8 +715,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 required
                 value={settingsDraft.whatsappPhone}
                 onChange={(e) => setSettingsDraft(prev => ({ ...prev, whatsappPhone: e.target.value }))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border-2 border-[#25D366]/60 text-white font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#25D366]"
               />
+              <span className="text-[10px] text-emerald-300 mt-1 block truncate" dir="ltr">
+                {buildWhatsAppHref(settingsDraft.whatsappPhone)}
+              </span>
             </div>
 
             <div>
@@ -730,12 +737,22 @@ export const AdminView: React.FC<AdminViewProps> = ({
               />
             </div>
 
-            <div className="sm:col-span-2 lg:col-span-3 flex justify-end pt-1">
+            <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+              {onOpenIconSelector && (
+                <button
+                  type="button"
+                  onClick={onOpenIconSelector}
+                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer border border-white/15"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{language === 'ar' ? 'معرض وتغيير أيقونة المنصة 3D' : 'Changer l’icône 3D'}</span>
+                </button>
+              )}
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer ms-auto"
               >
-                {language === 'ar' ? 'حفظ تفاصيل الحسابات والهاتف والبريد' : 'Enregistrer les coordonnées'}
+                {language === 'ar' ? 'حفظ الواتساب وتفاصيل الحسابات' : 'Enregistrer WhatsApp & Coordonnées'}
               </button>
             </div>
           </form>

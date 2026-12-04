@@ -23,7 +23,14 @@ import {
   Maximize2,
   BookOpen,
   Download,
+  MessageCircle,
 } from 'lucide-react';
+
+import {
+  DEFAULT_BRAND_ICON_URL,
+  DEFAULT_PLATFORM_SETTINGS,
+  buildWhatsAppHref,
+} from '../utils/platformSettings';
 
 interface PublicPromoPageProps {
   language: Language;
@@ -31,6 +38,8 @@ interface PublicPromoPageProps {
   onOpenNewOrderModal?: () => void;
   onOpenProviderAuth?: () => void;
   onOpenUserGuide?: () => void;
+  brandIconUrl?: string;
+  whatsappPhone?: string;
 }
 
 export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
@@ -39,6 +48,8 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
   onOpenNewOrderModal,
   onOpenProviderAuth,
   onOpenUserGuide,
+  brandIconUrl = DEFAULT_BRAND_ICON_URL,
+  whatsappPhone = DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -107,7 +118,7 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
             <div className="w-10 h-10 rounded-xl overflow-hidden bg-white flex items-center justify-center border border-white/40 shadow-md flex-shrink-0">
               <SafeImage
-                src="/assets/aistudio/1796036349463_55f65ae0.jpg"
+                src={brandIconUrl}
                 alt="DARCOM"
                 className="w-full h-full object-cover"
               />
@@ -185,6 +196,23 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
                     </span>
                   </button>
                 )}
+
+                <a
+                  href={buildWhatsAppHref(
+                    whatsappPhone,
+                    language === 'ar'
+                      ? 'مرحباً، شاهدت إعلان داركم وأرغب في التواصل معكم مباشرة.'
+                      : 'Bonjour DARCOM, suite à votre annonce, je souhaite vous contacter sur WhatsApp.'
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-6 py-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white rounded-xl font-extrabold text-xs sm:text-sm shadow-lg flex items-center gap-2 cursor-pointer transition-all min-h-[44px]"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>
+                    {language === 'ar' ? 'تواصل مباشر عبر واتساب' : 'Contacter sur WhatsApp'}
+                  </span>
+                </a>
               </div>
             </div>
           </div>
@@ -436,7 +464,11 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
             </span>
             <SocialPublishBar
               language={language}
-              shareText={`${promo.headline[language]} — ${promo.description[language]}`}
+              shareText={
+                language === 'ar'
+                  ? `${promo.headline.ar} — ${promo.description.ar}\nللتواصل والاستفسار مباشرة عبر واتساب: ${buildWhatsAppHref(whatsappPhone)}`
+                  : `${promo.headline.fr} — ${promo.description.fr}\nContact direct WhatsApp : ${buildWhatsAppHref(whatsappPhone)}`
+              }
               shareUrl={typeof window !== 'undefined' ? `${window.location.origin}/?promo=1` : undefined}
               compact
             />
@@ -447,17 +479,31 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
             <div className="space-y-1 text-center sm:text-start">
               <h3 className="text-lg font-extrabold">
                 {language === 'ar'
-                  ? 'جاهز لبدء مشروعك أو صيانة منزلك؟'
-                  : 'Prêt à démarrer votre projet ?'}
+                  ? 'جاهز لبدء مشروعك أو التواصل معنا مباشرة؟'
+                  : 'Prêt à démarrer votre projet ou nous contacter ?'}
               </h3>
               <p className="text-xs text-orange-50">
                 {language === 'ar'
-                  ? 'انضم إلى آلاف الزبائن والحرفيين المعتمدين في تونس اليوم.'
-                  : 'Rejoignez des milliers de clients et artisans en Tunisie.'}
+                  ? 'نستقبلكم ونرافقكم خطوة بخطوة عبر الواتساب الرسمي لمنصة داركم.'
+                  : 'Assistance directe et accueil personnalisé sur notre WhatsApp officiel.'}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-3">
+              <a
+                href={buildWhatsAppHref(
+                  whatsappPhone,
+                  language === 'ar'
+                    ? 'مرحباً، أود التواصل معكم بخصوص عرض أو خدمة على منصة داركم.'
+                    : 'Bonjour DARCOM, je souhaite vous joindre via WhatsApp.'
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-6 py-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white rounded-xl text-xs font-extrabold shadow-lg flex items-center gap-2 cursor-pointer transition-all min-h-[44px]"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>{language === 'ar' ? 'راسلنا على واتساب الآن' : 'WhatsApp Direct'}</span>
+              </a>
               {onOpenUserGuide && (
                 <button
                   type="button"

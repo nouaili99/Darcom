@@ -111,6 +111,7 @@ export interface ServiceOrder {
   phoneRevealed: boolean;
   escrowPaid?: boolean;
   paymentRef?: string;
+  paymentProofUrl?: string;
   assignedProviderId?: string;
   assignedProviderName?: string;
   assignedProviderPhone?: string;

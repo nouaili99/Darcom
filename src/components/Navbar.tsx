@@ -4,6 +4,7 @@ import { translations } from '../i18n/translations';
 import { PWAInstallButton } from './PWAInstallButton';
 import { SafeImage } from './SafeImage';
 import { ShieldCheck, Globe, UserCheck, Briefcase, BookOpen, Share2, Megaphone, LogOut } from 'lucide-react';
+import { DEFAULT_BRAND_ICON_URL } from '../utils/platformSettings';
 
 export type SessionKind = 'guest' | 'customer' | 'provider' | 'admin';
 
@@ -20,6 +21,7 @@ interface NavbarProps {
   onOpenProviderAuth?: () => void;
   onOpenPublicPromo?: () => void;
   onLogout?: () => void;
+  brandIconUrl?: string;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -35,6 +37,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenProviderAuth,
   onOpenPublicPromo,
   onLogout,
+  brandIconUrl = DEFAULT_BRAND_ICON_URL,
 }) => {
   const t = translations[language];
 
@@ -56,7 +59,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl overflow-hidden bg-white shadow-md flex items-center justify-center border border-white/40 flex-shrink-0">
               <SafeImage
-                src="/assets/aistudio/1796036349463_55f65ae0.jpg"
+                src={brandIconUrl}
                 alt="DARCOM"
                 className="w-full h-full object-cover"
               />
@@ -148,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Right Actions */}
           <div className="flex items-center space-x-2 sm:space-x-2.5 rtl:space-x-reverse flex-shrink-0">
             <div className="hidden md:flex">
-              <PWAInstallButton language={language} />
+              <PWAInstallButton language={language} brandIconUrl={brandIconUrl} />
             </div>
 
             <button
@@ -191,7 +194,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Mobile Navigation Bar (PWAInstallButton first, strict role-isolated actions) */}
         <div className="flex md:hidden items-center justify-start gap-1.5 py-2 border-t border-sky-300/30 overflow-x-auto scrollbar-none">
-          <PWAInstallButton language={language} compact />
+          <PWAInstallButton language={language} compact brandIconUrl={brandIconUrl} />
 
           {sessionKind === 'guest' && onOpenCustomerAuth && (
             <button

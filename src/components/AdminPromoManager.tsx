@@ -37,6 +37,8 @@ import {
   ExternalLink,
 } from 'lucide-react';
 
+import { DEFAULT_PLATFORM_SETTINGS, buildWhatsAppHref } from '../utils/platformSettings';
+
 export { loadComprehensivePromo, saveComprehensivePromo };
 
 interface AdminPromoManagerProps {
@@ -44,6 +46,7 @@ interface AdminPromoManagerProps {
   onOpenPublicPromo: () => void;
   onPublishStatusChange?: (isPublished: boolean) => void;
   onOpenShareQR?: () => void;
+  whatsappPhone?: string;
 }
 
 export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
@@ -51,6 +54,7 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
   onOpenPublicPromo,
   onPublishStatusChange,
   onOpenShareQR,
+  whatsappPhone = DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -853,7 +857,11 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
         </span>
         <SocialPublishBar
           language={language}
-          shareText={`${promoState.headline[language]} — ${promoState.description[language]}`}
+          shareText={
+            language === 'ar'
+              ? `${promoState.headline.ar} — ${promoState.description.ar}\nللتواصل والاستفسار مباشرة عبر واتساب: ${buildWhatsAppHref(whatsappPhone)}`
+              : `${promoState.headline.fr} — ${promoState.description.fr}\nContact direct WhatsApp : ${buildWhatsAppHref(whatsappPhone)}`
+          }
           shareUrl={typeof window !== 'undefined' ? `${window.location.origin}/?promo=1` : undefined}
           compact
           onOpenQR={onOpenShareQR}

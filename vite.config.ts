@@ -13,7 +13,7 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         useCredentials: true,
-        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
+        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'darcom-icon-3d.jpg'],
         manifest: {
           id: '/',
           name: 'DARCOM | داركم - خدمات المنازل والبناء',

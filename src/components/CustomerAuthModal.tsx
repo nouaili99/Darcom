@@ -22,11 +22,14 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 
+import { DEFAULT_BRAND_ICON_URL } from '../utils/platformSettings';
+
 interface CustomerAuthModalProps {
   language: Language;
   onClose: () => void;
   onLoginSuccess: (customer: CustomerProfile) => void;
   initialMode?: 'login' | 'signup';
+  brandIconUrl?: string;
 }
 
 export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
@@ -34,6 +37,7 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
   onClose,
   onLoginSuccess,
   initialMode = 'login',
+  brandIconUrl = DEFAULT_BRAND_ICON_URL,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -144,7 +148,7 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
           <div className="relative z-10 flex items-center justify-between mb-4">
             <div className="inline-flex items-center gap-2.5 bg-white/15 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-white/25">
               <SafeImage
-                src="/assets/aistudio/1796036349463_55f65ae0.jpg"
+                src={brandIconUrl}
                 alt="DARCOM"
                 className="w-7 h-7 rounded-lg object-cover bg-white"
               />

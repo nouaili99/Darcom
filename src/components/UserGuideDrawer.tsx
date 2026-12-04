@@ -22,8 +22,10 @@ import {
   Wallet,
   Clock,
   Lock,
-  Search
+  Search,
+  MessageCircle
 } from 'lucide-react';
+import { DEFAULT_PLATFORM_SETTINGS, buildWhatsAppHref } from '../utils/platformSettings';
 
 interface UserGuideDrawerProps {
   language: Language;
@@ -568,30 +570,34 @@ export const UserGuideDrawer: React.FC<UserGuideDrawerProps> = ({
                 })}
               </div>
 
-              {/* Direct Official Support Card */}
+              {/* Direct Official Support Card (WhatsApp Primary) */}
               <div className="bg-gradient-to-r from-[#0284C7] to-[#0369A1] text-white rounded-2xl p-4 sm:p-5 space-y-3">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-300" />
                   <h5 className="font-bold text-sm">
-                    {language === 'ar' ? 'تواصل مباشر مع إدارة ودعم داركم' : 'Support officiel DARCOM'}
+                    {language === 'ar'
+                      ? 'تواصل واستضافة مباشرة مع إدارة داركم عبر واتساب'
+                      : 'Support officiel & accueil direct DARCOM sur WhatsApp'}
                   </h5>
                 </div>
-                <div className="flex flex-wrap items-center gap-4 text-xs">
+                <div className="flex flex-wrap items-center gap-3 text-xs">
                   <a
-                    href={`tel:${(platformSettings?.supportPhone || '+216 71 000 123').replace(/\s+/g, '')}`}
-                    className="flex items-center gap-1.5 text-orange-400 font-bold font-tabular hover:underline"
-                    dir="ltr"
+                    href={buildWhatsAppHref(
+                      platformSettings?.whatsappPhone || DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
+                      language === 'ar'
+                        ? 'مرحباً إدارة داركم، أود التواصل معكم عبر واتساب.'
+                        : 'Bonjour DARCOM, je souhaite vous contacter sur WhatsApp.'
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold shadow-md transition-colors"
                   >
-                    <PhoneCall className="w-4 h-4" />
-                    <span>{platformSettings?.supportPhone || '+216 71 000 123'}</span>
-                  </a>
-                  <a
-                    href={`mailto:${platformSettings?.adminEmail || 'contact@darcom.tn'}`}
-                    className="flex items-center gap-1.5 text-slate-300 font-bold hover:text-white"
-                    dir="ltr"
-                  >
-                    <Mail className="w-4 h-4 text-orange-400" />
-                    <span>{platformSettings?.adminEmail || 'contact@darcom.tn'}</span>
+                    <MessageCircle className="w-4 h-4" />
+                    <span>
+                      {language === 'ar'
+                        ? `راسلنا على واتساب (${platformSettings?.whatsappPhone || DEFAULT_PLATFORM_SETTINGS.whatsappPhone})`
+                        : `WhatsApp Direct (${platformSettings?.whatsappPhone || DEFAULT_PLATFORM_SETTINGS.whatsappPhone})`}
+                    </span>
                   </a>
                 </div>
               </div>

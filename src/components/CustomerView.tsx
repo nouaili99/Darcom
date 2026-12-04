@@ -23,7 +23,14 @@ import {
   Users,
   RotateCcw,
   PlayCircle,
+  MessageCircle,
 } from 'lucide-react';
+
+import {
+  DEFAULT_BRAND_ICON_URL,
+  DEFAULT_PLATFORM_SETTINGS,
+  buildWhatsAppHref,
+} from '../utils/platformSettings';
 
 interface CustomerViewProps {
   language: Language;
@@ -35,6 +42,8 @@ interface CustomerViewProps {
   activeOrders: ServiceOrder[];
   onOpenUserGuide: () => void;
   onOpenPublicPromo?: () => void;
+  brandIconUrl?: string;
+  whatsappPhone?: string;
 }
 
 export const CustomerView: React.FC<CustomerViewProps> = ({
@@ -47,6 +56,8 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   activeOrders,
   onOpenUserGuide,
   onOpenPublicPromo,
+  brandIconUrl = DEFAULT_BRAND_ICON_URL,
+  whatsappPhone = DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -127,9 +138,9 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           
           {/* Logo Badge */}
           <div className="flex items-center justify-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white shadow-xl border border-orange-500/30">
-              <SafeImage src="/assets/aistudio/1796036349463_55f65ae0.jpg" alt="DARCOM" className="h-10 w-auto object-contain rounded-lg" />
-              <div className="text-right rtl:text-right text-slate-900 border-r rtl:border-r-0 rtl:border-l border-slate-200 pr-2 rtl:pr-0 rtl:pl-2">
+            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-white shadow-xl border border-orange-500/30">
+              <SafeImage src={brandIconUrl} alt="DARCOM" className="h-11 w-11 object-cover rounded-xl" />
+              <div className="text-right rtl:text-right text-slate-900 border-r rtl:border-r-0 rtl:border-l border-slate-200 pr-2.5 rtl:pr-0 rtl:pl-2.5">
                 <span className="font-extrabold text-sm block">داركم | DARCOM</span>
                 <span className="text-[10px] text-orange-600 block">خدمات وحلول بناء في تونس</span>
               </div>
@@ -212,6 +223,24 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                 </span>
               </button>
             )}
+            <a
+              href={buildWhatsAppHref(
+                whatsappPhone,
+                language === 'ar'
+                  ? 'مرحباً، أود التواصل مع إدارة داركم بخصوص استضافة أو طلب خدمة.'
+                  : 'Bonjour DARCOM, je souhaite vous contacter sur WhatsApp.'
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold shadow-md transition-colors cursor-pointer"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>
+                {language === 'ar'
+                  ? 'تواصل واستضافة عبر واتساب'
+                  : 'Contact & Accueil WhatsApp'}
+              </span>
+            </a>
           </div>
 
         </div>
@@ -579,14 +608,14 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         )}
       </section>
 
-      {/* Scroll Back to Top Floating Button (opposite side of AI button) */}
+      {/* Scroll Back to Top Floating Button (stacked cleanly above FloatingWhatsAppButton) */}
       {showScrollTop && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label={language === 'ar' ? 'العودة إلى الأعلى' : 'Haut de page'}
           title={language === 'ar' ? 'العودة إلى الأعلى' : 'Haut de page'}
-          className={`fixed z-30 bottom-5 sm:bottom-6 ${
+          className={`fixed z-30 bottom-20 sm:bottom-24 ${
             isRtl ? 'right-5 sm:right-6' : 'left-5 sm:left-6'
           } w-11 h-11 rounded-full bg-[#0284C7] hover:bg-orange-600 text-white shadow-xl border border-sky-400/30 flex items-center justify-center transition-colors cursor-pointer`}
         >

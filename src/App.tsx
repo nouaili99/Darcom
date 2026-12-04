@@ -16,15 +16,23 @@ import { CustomerPaymentModal } from './components/CustomerPaymentModal';
 import { SecretAdminPINModal } from './components/SecretAdminPINModal';
 import { ProviderAuthModal } from './components/ProviderAuthModal';
 import { CustomerAuthModal } from './components/CustomerAuthModal';
+import { Icon3DSelectorModal } from './components/Icon3DSelectorModal';
 import { SocialPublishBar } from './components/SocialPublishBar';
 import { AdminSlideUnlock } from './components/AdminSlideUnlock';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { FloatingWhatsAppButton } from './components/FloatingWhatsAppButton';
 import { isAdminSessionUnlocked, setAdminSessionUnlocked } from './utils/adminAuth';
 import { CustomerProfile } from './utils/customerAuth';
-import { PlatformSettings, loadPlatformSettings, savePlatformSettings } from './utils/platformSettings';
+import {
+  DEFAULT_BRAND_ICON_URL,
+  PlatformSettings,
+  buildWhatsAppHref,
+  loadPlatformSettings,
+  savePlatformSettings,
+} from './utils/platformSettings';
 import { LOCAL_PROMO_ASSETS, PROMO_UPDATED_EVENT, loadComprehensivePromo } from './utils/promoStorage';
 import { SafeImage } from './components/SafeImage';
-import { ShieldCheck, PhoneCall, QrCode, Lock, Megaphone, Mail, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, QrCode, Lock, Megaphone, CheckCircle2, MessageCircle } from 'lucide-react';
 
 const ACTIVE_SESSION_STORAGE_KEY = 'darcom_active_session_v1';
 
@@ -114,6 +122,10 @@ export default function App() {
   const [isShareQROpen, setIsShareQROpen] = useState(false);
   const [isProviderAuthOpen, setIsProviderAuthOpen] = useState(false);
   const [isCustomerAuthOpen, setIsCustomerAuthOpen] = useState(false);
+  const [isIconSelectorOpen, setIsIconSelectorOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).has('icons');
+  });
   const [isPromoPublished, setIsPromoPublished] = useState<boolean>(() => loadComprehensivePromo().isPublished);
   const [isPublicPromoOpen, setIsPublicPromoOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -190,6 +202,19 @@ export default function App() {
     window.addEventListener(PROMO_UPDATED_EVENT, syncPublished);
     return () => window.removeEventListener(PROMO_UPDATED_EVENT, syncPublished);
   }, []);
+
+  const activeBrandIconUrl = platformSettings.brandIconUrl || DEFAULT_BRAND_ICON_URL;
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const iconSelectors = ['link[rel="icon"]', 'link[rel="apple-touch-icon"]'];
+    iconSelectors.forEach((selector) => {
+      const el = document.querySelector(selector) as HTMLLinkElement | null;
+      if (el) {
+        el.href = activeBrandIconUrl;
+      }
+    });
+  }, [activeBrandIconUrl]);
 
   const openPublicPromo = () => {
     setIsPublicPromoOpen(true);
@@ -316,12 +341,12 @@ export default function App() {
     showAppToast(language === 'ar' ? 'تم تأكيد الاتفاق واستمرار العمل تحت حماية ضمان داركم.' : 'Accord confirmé, chantier en cours sous garantie DARCOM.');
   };
 
-  const handlePaymentSubmitted = (orderId: string, ref: string, _method: string) => {
+  const handlePaymentSubmitted = (orderId: string, ref: string, _method: string, proofImageUrl?: string) => {
     setOrders(prev => prev.map(o => (
-      o.id === orderId ? { ...o, escrowPaid: true, paymentRef: ref } : o
+      o.id === orderId ? { ...o, escrowPaid: true, paymentRef: ref, paymentProofUrl: proofImageUrl } : o
     )));
     if (selectedOrderForTracker && selectedOrderForTracker.id === orderId) {
-      setSelectedOrderForTracker(prev => prev ? { ...prev, escrowPaid: true, paymentRef: ref } : null);
+      setSelectedOrderForTracker(prev => prev ? { ...prev, escrowPaid: true, paymentRef: ref, paymentProofUrl: proofImageUrl } : null);
     }
     showAppToast(language === 'ar' ? `تم تسجيل دفعتك بنجاح بالمرجع ${ref} وكشف رقم المهني تحت حماية ضمان داركم!` : `Paiement enregistré (réf ${ref}) — numéro débloqué sous garantie DARCOM !`);
   };
@@ -364,6 +389,7 @@ export default function App() {
         onLogout={
           sessionKind === 'customer' || sessionKind === 'provider' ? handleLogout : undefined
         }
+        brandIconUrl={activeBrandIconUrl}
       />
 
       {/* Main Container */}
@@ -412,6 +438,8 @@ export default function App() {
             activeOrders={orders.filter(o => o.status !== 'completed')}
             onOpenUserGuide={() => setIsUserGuideOpen(true)}
             onOpenPublicPromo={isPromoPublished ? openPublicPromo : undefined}
+            brandIconUrl={activeBrandIconUrl}
+            whatsappPhone={platformSettings.whatsappPhone}
           />
         )}
 
@@ -451,6 +479,7 @@ export default function App() {
             platformSettings={platformSettings}
             onUpdatePlatformSettings={handleUpdatePlatformSettings}
             onOpenPublicPromo={openPublicPromo}
+            onOpenIconSelector={() => setIsIconSelectorOpen(true)}
           />
         )}
       </main>
@@ -515,6 +544,7 @@ export default function App() {
         <ShareQRModal
           language={language}
           onClose={() => setIsShareQROpen(false)}
+          whatsappPhone={platformSettings.whatsappPhone}
         />
       )}
 
@@ -530,6 +560,8 @@ export default function App() {
               : () => setIsProviderAuthOpen(true)
           }
           onOpenUserGuide={() => setIsUserGuideOpen(true)}
+          brandIconUrl={activeBrandIconUrl}
+          whatsappPhone={platformSettings.whatsappPhone}
         />
       )}
 
@@ -547,6 +579,7 @@ export default function App() {
         <CustomerAuthModal
           language={language}
           initialMode="login"
+          brandIconUrl={activeBrandIconUrl}
           onClose={() => setIsCustomerAuthOpen(false)}
           onLoginSuccess={(customer) => {
             setCustomerSession(customer);
@@ -569,6 +602,7 @@ export default function App() {
         <ProviderAuthModal
           language={language}
           initialMode="signup"
+          brandIconUrl={activeBrandIconUrl}
           onClose={() => setIsProviderAuthOpen(false)}
           onLoginSuccess={(provider) => {
             setCustomerSession(null);
@@ -587,6 +621,32 @@ export default function App() {
           defaultWelcomeBonus={defaultWelcomeBonus}
         />
       )}
+
+      {/* 3D Brand Icon Gallery & Selector */}
+      {isIconSelectorOpen && (
+        <Icon3DSelectorModal
+          language={language}
+          currentIconUrl={activeBrandIconUrl}
+          onSelectIcon={(url, label) => {
+            handleUpdatePlatformSettings({
+              ...platformSettings,
+              brandIconUrl: url,
+            });
+            showAppToast(
+              language === 'ar'
+                ? `تم تطبيق الأيقونة (${label}) على المنصة بنجاح!`
+                : `Icône appliquée : ${label}`
+            );
+          }}
+          onClose={() => setIsIconSelectorOpen(false)}
+        />
+      )}
+
+      {/* Floating Direct WhatsApp Contact & Client Hosting Button */}
+      <FloatingWhatsAppButton
+        language={language}
+        whatsappPhone={platformSettings.whatsappPhone}
+      />
 
       {/* Floating User Guide Button (fixed bottom-5, RTL left-5 / LTR right-5) */}
       <FloatingUserGuideButton
@@ -612,7 +672,7 @@ export default function App() {
               }}
             >
               <div className="w-10 h-10 rounded-xl overflow-hidden bg-white flex items-center justify-center border border-white/30 shadow-md">
-                <SafeImage src="/assets/aistudio/1796036349463_55f65ae0.jpg" alt="DARCOM" className="w-full h-full object-cover" />
+                <SafeImage src={activeBrandIconUrl} alt="DARCOM" className="w-full h-full object-cover" />
               </div>
               <div>
                 <span className="font-bold text-white text-sm block">{t.appTitle}</span>
@@ -620,7 +680,25 @@ export default function App() {
               </div>
             </div>
             
-            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-sky-50">
+            <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5 text-sky-50">
+              <a
+                href={buildWhatsAppHref(
+                  platformSettings.whatsappPhone,
+                  language === 'ar'
+                    ? 'مرحباً، أرغب في التواصل مع إدارة داركم عبر واتساب.'
+                    : 'Bonjour DARCOM, je souhaite vous contacter sur WhatsApp.'
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white rounded-xl font-extrabold shadow-md transition-colors"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>
+                  {language === 'ar'
+                    ? `واتساب الإدارة (${platformSettings.whatsappPhone})`
+                    : `WhatsApp (${platformSettings.whatsappPhone})`}
+                </span>
+              </a>
               <button
                 onClick={() => setIsShareQROpen(true)}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-500 text-white border border-orange-400/40 rounded-xl hover:bg-orange-600 transition-all font-bold cursor-pointer"
@@ -632,22 +710,6 @@ export default function App() {
                 <ShieldCheck className="w-4 h-4 text-emerald-300" />
                 <span>{t.tunisianQuality}</span>
               </span>
-              <a
-                href={`tel:${platformSettings.supportPhone.replace(/\s+/g, '')}`}
-                className="flex items-center gap-1.5 text-amber-200 hover:text-white font-tabular font-bold"
-                dir="ltr"
-              >
-                <PhoneCall className="w-4 h-4" />
-                <span>{platformSettings.supportPhone}</span>
-              </a>
-              <a
-                href={`mailto:${platformSettings.adminEmail}`}
-                className="flex items-center gap-1.5 text-sky-100 hover:text-white transition-colors"
-                dir="ltr"
-              >
-                <Mail className="w-4 h-4 text-amber-200" />
-                <span>{platformSettings.adminEmail}</span>
-              </a>
             </div>
           </div>
 
@@ -655,7 +717,7 @@ export default function App() {
           <div className="pt-5 border-t border-sky-400/30 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
             <div>
               <span className="text-xs font-bold text-white block">
-                {language === 'ar' ? 'انشر منصة داركم على أدوات التواصل الاجتماعي:' : 'Partagez DARCOM sur vos réseaux sociaux :'}
+                {language === 'ar' ? 'انشر منصة داركم وتواصل معنا على واتساب:' : 'Partagez DARCOM & contactez-nous sur WhatsApp :'}
               </span>
               <span className="text-[11px] text-sky-100">
                 {language === 'ar' ? 'واتساب • فيسبوك • تيليغرام • X • لينكدإن • إنستغرام وتيك توك' : 'WhatsApp • Facebook • Telegram • X • LinkedIn • IG & TikTok'}
@@ -665,8 +727,8 @@ export default function App() {
               language={language}
               shareText={
                 language === 'ar'
-                  ? 'اكتشف منصة داركم DARCOM لخدمات المنازل والمقاولات في تونس!'
-                  : 'Découvrez DARCOM pour tous vos services habitat & BTP en Tunisie !'
+                  ? `اكتشف منصة داركم DARCOM لخدمات المنازل والمقاولات في تونس! للتواصل والاستضافة عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone)}`
+                  : `Découvrez DARCOM pour vos services habitat & BTP en Tunisie ! WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone)}`
               }
               compact
               onOpenQR={() => setIsShareQROpen(true)}

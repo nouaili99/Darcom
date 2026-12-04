@@ -3,14 +3,20 @@ import { Language } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { QRCodeSVG } from 'qrcode.react';
 import { SocialPublishBar } from './SocialPublishBar';
-import { X, QrCode, Copy, Share2, Download, Check } from 'lucide-react';
+import { X, QrCode, Copy, Share2, Download, Check, MessageCircle } from 'lucide-react';
+import { DEFAULT_PLATFORM_SETTINGS, buildWhatsAppHref } from '../utils/platformSettings';
 
 interface ShareQRModalProps {
   language: Language;
   onClose: () => void;
+  whatsappPhone?: string;
 }
 
-export const ShareQRModal: React.FC<ShareQRModalProps> = ({ language, onClose }) => {
+export const ShareQRModal: React.FC<ShareQRModalProps> = ({
+  language,
+  onClose,
+  whatsappPhone = DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
+}) => {
   const t = translations[language];
   const isRtl = language === 'ar';
   const platformUrl = window.location.href;
@@ -171,13 +177,32 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({ language, onClose })
               language={language}
               shareText={
                 isRtl
-                  ? 'اكتشف منصة داركم DARCOM في تونس — اطلب حرفي أو مقاول موثوق للصيانة والبناء في دقائق!'
-                  : 'Découvrez DARCOM Tunisie — Trouvez des artisans et entrepreneurs vérifiés pour tous vos travaux !'
+                  ? `اكتشف منصة داركم DARCOM في تونس — اطلب حرفي أو مقاول موثوق للصيانة والبناء في دقائق! للتواصل المباشر عبر واتساب: ${buildWhatsAppHref(whatsappPhone)}`
+                  : `Découvrez DARCOM Tunisie — Trouvez des artisans et entrepreneurs vérifiés ! Contact WhatsApp : ${buildWhatsAppHref(whatsappPhone)}`
               }
               shareUrl={platformUrl}
               compact
             />
           </div>
+
+          <a
+            href={buildWhatsAppHref(
+              whatsappPhone,
+              isRtl
+                ? 'مرحباً إدارة داركم، أود التواصل معكم مباشرة عبر واتساب.'
+                : 'Bonjour DARCOM, je souhaite vous contacter directement sur WhatsApp.'
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full py-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-all shadow-md"
+          >
+            <MessageCircle className="w-4 h-4" />
+            <span>
+              {isRtl
+                ? `التواصل واستضافة الحرفاء عبر واتساب (${whatsappPhone})`
+                : `Contact direct WhatsApp (${whatsappPhone})`}
+            </span>
+          </a>
 
           <button
             onClick={handleCopyLink}
