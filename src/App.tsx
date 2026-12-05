@@ -28,6 +28,7 @@ import {
   PlatformSettings,
   buildWhatsAppHref,
   loadPlatformSettings,
+  replaceLegacyPlatformUrls,
   savePlatformSettings,
 } from './utils/platformSettings';
 import { LOCAL_PROMO_ASSETS, PROMO_UPDATED_EVENT, loadComprehensivePromo } from './utils/promoStorage';
@@ -474,7 +475,9 @@ export default function App() {
             setDefaultWelcomeBonus={setDefaultWelcomeBonus}
             onLockAdmin={handleLockAdmin}
             platformAnnouncement={platformAnnouncement}
-            onPublishAnnouncement={setPlatformAnnouncement}
+            onPublishAnnouncement={(msg) =>
+              setPlatformAnnouncement(msg ? replaceLegacyPlatformUrls(msg) : null)
+            }
             onOpenShareQR={() => setIsShareQROpen(true)}
             platformSettings={platformSettings}
             onUpdatePlatformSettings={handleUpdatePlatformSettings}

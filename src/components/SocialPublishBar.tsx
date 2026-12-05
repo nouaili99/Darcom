@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Language } from '../types/marketplace';
 import { Copy, Check, Share2, MessageCircle, Send, Globe, Image as ImageIcon, Download } from 'lucide-react';
-import { getPublicShareUrl } from '../utils/platformSettings';
+import { getPublicShareUrl, replaceLegacyPlatformUrls } from '../utils/platformSettings';
 
 interface SocialPublishBarProps {
   language: Language;
@@ -23,12 +23,13 @@ export const SocialPublishBar: React.FC<SocialPublishBarProps> = ({
   const [posterSharedNotice, setPosterSharedNotice] = useState<string | null>(null);
   const [isSharingPoster, setIsSharingPoster] = useState(false);
 
-  const targetUrl = getPublicShareUrl(
-    shareUrl || (typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '')
-  );
+  const targetUrl = getPublicShareUrl(shareUrl || '');
+  const cleanShareText = replaceLegacyPlatformUrls(shareText);
 
-  const fullMessage = `${shareText}\n${targetUrl}`;
-  const encodedText = encodeURIComponent(shareText);
+  const fullMessage = cleanShareText.includes(targetUrl)
+    ? cleanShareText
+    : `${cleanShareText}\n${targetUrl}`;
+  const encodedText = encodeURIComponent(cleanShareText);
   const encodedFull = encodeURIComponent(fullMessage);
   const encodedUrl = encodeURIComponent(targetUrl);
 

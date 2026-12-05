@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Language, AdminStats, ServiceOrder, TunisianGovernorate } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_ADMIN_STATS } from '../data/mockData';
-import { LayoutDashboard, TrendingUp, Users, ShieldCheck, AlertTriangle, CheckCircle2, XCircle, DollarSign, Award, Sparkles, Lock, Copy, Check, KeyRound, Eye, EyeOff, Megaphone, Send, Trash2, Building, Phone, Mail, MessageCircle } from 'lucide-react';
+import { LayoutDashboard, TrendingUp, Users, ShieldCheck, AlertTriangle, CheckCircle2, XCircle, DollarSign, Award, Sparkles, Lock, Copy, Check, KeyRound, Eye, EyeOff, Megaphone, Send, Trash2, Building, Phone, Mail, MessageCircle, Globe } from 'lucide-react';
 import {
   normalizeAdminPassword,
   hasAdminPassword,
@@ -17,8 +17,11 @@ import {
   PlatformSettings,
   DEFAULT_PLATFORM_SETTINGS,
   DEFAULT_WHATSAPP_WELCOME_AR,
+  OFFICIAL_PROMO_SHARE_URL,
   buildWhatsAppHref,
   buildDefaultWhatsAppWelcome,
+  getPublicShareUrl,
+  replaceLegacyPlatformUrls,
 } from '../utils/platformSettings';
 import { AdminPromoManager } from './AdminPromoManager';
 
@@ -132,13 +135,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [pinFeedback, setPinFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [newRecoveryKeyDisplay, setNewRecoveryKeyDisplay] = useState<string | null>(null);
 
+  const officialShareLink = getPublicShareUrl();
   const whatsappAdLink = buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language);
   const [socialPostText, setSocialPostText] = useState(
     language === 'ar'
-      ? `منصة داركم DARCOM في تونس 🇹🇳 — احجز أفضل الحرفيين والمقاولين المعتمدين في السباكة، الكهرباء، التكييف، والبناء مع ضمان الجودة. للتواصل المباشر عبر واتساب: ${whatsappAdLink}`
-      : `DARCOM Tunisie 🇹🇳 — Réservez des artisans et entrepreneurs vérifiés (plomberie, électricité, clim, bâtiment). Contact direct WhatsApp : ${whatsappAdLink}`
+      ? `منصة داركم DARCOM في تونس 🇹🇳 — احجز أفضل الحرفيين والمقاولين المعتمدين في السباكة، الكهرباء، التكييف، والبناء مع ضمان الجودة.\n🔗 رابط المنصة المباشر: ${officialShareLink}\n💬 للتواصل المباشر عبر واتساب: ${whatsappAdLink}`
+      : `DARCOM Tunisie 🇹🇳 — Réservez des artisans et entrepreneurs vérifiés (plomberie, électricité, clim, bâtiment).\n🔗 Lien direct : ${officialShareLink}\n💬 Contact direct WhatsApp : ${whatsappAdLink}`
   );
-  const [announcementDraft, setAnnouncementDraft] = useState(platformAnnouncement || '');
+  const [announcementDraft, setAnnouncementDraft] = useState(
+    replaceLegacyPlatformUrls(platformAnnouncement || '')
+  );
   const [publishedLogs, setPublishedLogs] = useState<Array<{ id: string; text: string; date: string }>>([]);
   const [settingsDraft, setSettingsDraft] = useState<PlatformSettings>(platformSettings);
   const [settingsSavedMsg, setSettingsSavedMsg] = useState<string | null>(null);
@@ -368,8 +374,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
             onClick={() =>
               setSocialPostText(
                 language === 'ar'
-                  ? `تحتاج سباك، كهربائي، فني تكييف أو مقاول بناء في تونس؟ اطلب خدمتك أو تواصل معنا مباشرة عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
-                  : `Besoin d’un plombier, électricien, frigoriste ou maçon en Tunisie ? Contactez-nous sur WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
+                  ? `تحتاج سباك، كهربائي، فني تكييف أو مقاول بناء في تونس؟ اطلب خدمتك أو تواصل معنا مباشرة عبر الرابط: ${getPublicShareUrl()}\n💬 واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
+                  : `Besoin d’un plombier, électricien, frigoriste ou maçon en Tunisie ? Accédez à DARCOM : ${getPublicShareUrl()}\n💬 WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
               )
             }
             className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-xs font-bold border border-slate-200 transition-colors cursor-pointer"
@@ -381,8 +387,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
             onClick={() =>
               setSocialPostText(
                 language === 'ar'
-                  ? `حرفي أو مقاول في تونس؟ سجّل مجاناً في داركم DARCOM واحصل فوراً على ${defaultWelcomeBonus} د.ت رصيد ترحيبي! للتواصل عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
-                  : `Artisan ou entrepreneur en Tunisie ? Inscrivez-vous sur DARCOM (${defaultWelcomeBonus} TND de bonus). WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
+                  ? `حرفي أو مقاول في تونس؟ سجّل مجاناً في داركم DARCOM واحصل فوراً على ${defaultWelcomeBonus} د.ت رصيد ترحيبي! الرابط المباشر: ${getPublicShareUrl()}\n💬 للتواصل عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
+                  : `Artisan ou entrepreneur en Tunisie ? Inscrivez-vous sur DARCOM (${defaultWelcomeBonus} TND de bonus) : ${getPublicShareUrl()}\n💬 WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
               )
             }
             className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold border border-slate-200 transition-colors cursor-pointer"
@@ -394,8 +400,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
             onClick={() =>
               setSocialPostText(
                 language === 'ar'
-                  ? `عرض خاص في داركم DARCOM: زيارة معاينة هندسية وعرض سعر Devis مجاني لمشاريع البناء والترميم! للاستفسار عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
-                  : `Offre spéciale DARCOM : visite technique et devis gratuit ! Contact WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
+                  ? `عرض خاص في داركم DARCOM: زيارة معاينة هندسية وعرض سعر Devis مجاني لمشاريع البناء والترميم! 🔗 ${getPublicShareUrl()}\n💬 للاستفسار عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
+                  : `Offre spéciale DARCOM : visite technique et devis gratuit ! 🔗 ${getPublicShareUrl()}\n💬 Contact WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
               )
             }
             className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold border border-slate-200 transition-colors cursor-pointer"
@@ -740,6 +746,53 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 value={settingsDraft.adminEmail}
                 onChange={(e) => setSettingsDraft(prev => ({ ...prev, adminEmail: e.target.value }))}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-3 bg-sky-950/60 border border-sky-400/40 rounded-2xl p-4 space-y-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label className="text-xs font-extrabold text-sky-300 flex items-center gap-1.5">
+                  <Globe className="w-4 h-4 text-sky-400" />
+                  <span>
+                    {language === 'ar'
+                      ? 'الرابط المباشر المعتمد للمنصة (يُستخدم في جميع الإعلانات وأزرار المشاركة وQR)'
+                      : 'Lien direct officiel (utilisé dans toutes les pubs, partages & QR)'}
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleCopyText(
+                      'official-promo-url',
+                      settingsDraft.promoShareUrl?.trim() || OFFICIAL_PROMO_SHARE_URL
+                    )
+                  }
+                  className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shadow-sm"
+                >
+                  {copiedKey === 'official-promo-url' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>
+                    {copiedKey === 'official-promo-url'
+                      ? language === 'ar'
+                        ? 'تم نسخ الرابط!'
+                        : 'Copié !'
+                      : language === 'ar'
+                        ? 'نسخ الرابط المعتمد'
+                        : 'Copier le lien'}
+                  </span>
+                </button>
+              </div>
+              <input
+                type="url"
+                dir="ltr"
+                required
+                value={settingsDraft.promoShareUrl ?? OFFICIAL_PROMO_SHARE_URL}
+                onChange={(e) =>
+                  setSettingsDraft((prev) => ({
+                    ...prev,
+                    promoShareUrl: e.target.value,
+                  }))
+                }
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-sky-500/40 text-sky-200 font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-400"
               />
             </div>
 

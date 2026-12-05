@@ -1,3 +1,5 @@
+import { replaceLegacyPlatformUrls } from './platformSettings';
+
 export interface PromoMediaItem {
   id: string;
   type: 'image' | 'video' | 'audio' | 'flyer';
@@ -139,7 +141,11 @@ function sanitizePromoState(parsed: Partial<ComprehensivePromoState>): Comprehen
         }
         return { ...item, url: getFallbackAssetForType(item.type) };
       }
-      return item;
+      return {
+        ...item,
+        title: replaceLegacyPlatformUrls(item.title),
+        url: replaceLegacyPlatformUrls(item.url),
+      };
     })
     .filter((item): item is PromoMediaItem => item !== null);
 
@@ -151,9 +157,27 @@ function sanitizePromoState(parsed: Partial<ComprehensivePromoState>): Comprehen
 
   return {
     isPublished: typeof parsed.isPublished === 'boolean' ? parsed.isPublished : DEFAULT_PROMO_STATE.isPublished,
-    headline: parsed.headline?.ar && parsed.headline?.fr ? parsed.headline : DEFAULT_PROMO_STATE.headline,
-    description: parsed.description?.ar && parsed.description?.fr ? parsed.description : DEFAULT_PROMO_STATE.description,
-    voiceScript: parsed.voiceScript?.ar && parsed.voiceScript?.fr ? parsed.voiceScript : DEFAULT_PROMO_STATE.voiceScript,
+    headline:
+      parsed.headline?.ar && parsed.headline?.fr
+        ? {
+            ar: replaceLegacyPlatformUrls(parsed.headline.ar),
+            fr: replaceLegacyPlatformUrls(parsed.headline.fr),
+          }
+        : DEFAULT_PROMO_STATE.headline,
+    description:
+      parsed.description?.ar && parsed.description?.fr
+        ? {
+            ar: replaceLegacyPlatformUrls(parsed.description.ar),
+            fr: replaceLegacyPlatformUrls(parsed.description.fr),
+          }
+        : DEFAULT_PROMO_STATE.description,
+    voiceScript:
+      parsed.voiceScript?.ar && parsed.voiceScript?.fr
+        ? {
+            ar: replaceLegacyPlatformUrls(parsed.voiceScript.ar),
+            fr: replaceLegacyPlatformUrls(parsed.voiceScript.fr),
+          }
+        : DEFAULT_PROMO_STATE.voiceScript,
     mediaItems: finalItems.length > 0 ? finalItems : DEFAULT_PROMO_STATE.mediaItems,
   };
 }
@@ -240,7 +264,11 @@ export function loadComprehensivePromo(): ComprehensivePromoState {
   try {
     const rawV3 = localStorage.getItem(STORAGE_KEY_V3);
     if (rawV3) {
-      return sanitizePromoState(JSON.parse(rawV3));
+      const migrated = sanitizePromoState(JSON.parse(rawV3));
+      if (rawV3.includes('ais-dev-') || rawV3.includes('ais-pre-')) {
+        saveComprehensivePromo(migrated);
+      }
+      return migrated;
     }
     for (const legacyKey of LEGACY_KEYS) {
       const rawLegacy = localStorage.getItem(legacyKey);

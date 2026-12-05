@@ -5,7 +5,7 @@ import { MOCK_PROVIDERS, MOCK_TRANSACTIONS } from '../data/mockData';
 import { TopUpModal } from './TopUpModal';
 import { ProviderAuthModal } from './ProviderAuthModal';
 import { SocialPublishBar } from './SocialPublishBar';
-import { PlatformSettings } from '../utils/platformSettings';
+import { PlatformSettings, getPublicShareUrl, replaceLegacyPlatformUrls } from '../utils/platformSettings';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
 import { maskPhoneNumber } from '../utils/providerAuth';
 import { SafeImage } from './SafeImage';
@@ -63,8 +63,8 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
 
   const defaultPromoText =
     language === 'ar'
-      ? `أنا ${currentProvider.name} — محترف معتمد في ${t.categories[currentProvider.categories[0]]} بولاية ${t.governorates[currentProvider.governorate]} ⭐ (${currentProvider.kpis.rating}/5). احجز خدمتك بأمان مع ضمان داركم عبر منصة DARCOM.`
-      : `Je suis ${currentProvider.name} — Pro vérifié en ${t.categories[currentProvider.categories[0]]} à ${t.governorates[currentProvider.governorate]} ⭐ (${currentProvider.kpis.rating}/5). Réservez vos services en toute sécurité sur DARCOM.`;
+      ? `أنا ${currentProvider.name} — محترف معتمد في ${t.categories[currentProvider.categories[0]]} بولاية ${t.governorates[currentProvider.governorate]} ⭐ (${currentProvider.kpis.rating}/5). احجز خدمتك بأمان مع ضمان داركم عبر الرابط المباشر: ${getPublicShareUrl()}`
+      : `Je suis ${currentProvider.name} — Pro vérifié en ${t.categories[currentProvider.categories[0]]} à ${t.governorates[currentProvider.governorate]} ⭐ (${currentProvider.kpis.rating}/5). Réservez sur DARCOM : ${getPublicShareUrl()}`;
   const [customPromoText, setCustomPromoText] = useState('');
   const [isUploadFormOpen, setIsUploadFormOpen] = useState(false);
   const [newWorkTitle, setNewWorkTitle] = useState('');
@@ -725,7 +725,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
           </div>
           <SocialPublishBar
             language={language}
-            shareText={customPromoText || defaultPromoText}
+            shareText={replaceLegacyPlatformUrls(customPromoText || defaultPromoText)}
             onOpenQR={onOpenShareQR}
           />
         </div>

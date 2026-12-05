@@ -84,11 +84,34 @@ export interface PlatformSettings {
   supportPhone: string;
   whatsappPhone: string;
   whatsappWelcomeMessage?: string;
+  promoShareUrl?: string;
   adminEmail: string;
   brandIconUrl?: string;
 }
 
 const SETTINGS_STORAGE_KEY = 'darcom_platform_settings_v1';
+
+export const OFFICIAL_PROMO_SHARE_URL = 'https://bit.ly/4A5TX0O';
+export const PUBLIC_SHARE_APP_URL = OFFICIAL_PROMO_SHARE_URL;
+
+const LEGACY_APP_LINK_REGEX =
+  /https?:\/\/(?:ais-dev|ais-pre)-[a-z0-9-]+\.[a-z0-9.-]+(?:\/(?:\?[^\s]*)?)?/gi;
+
+export function replaceLegacyPlatformUrls(text: string): string {
+  if (!text) return text;
+  return text.replace(LEGACY_APP_LINK_REGEX, OFFICIAL_PROMO_SHARE_URL);
+}
+
+function isLegacyPlatformOrigin(url?: string): boolean {
+  if (!url || !url.trim()) return true;
+  const normalized = url.trim().toLowerCase();
+  return (
+    normalized.includes('ais-dev-') ||
+    normalized.includes('ais-pre-') ||
+    normalized === 'https://darcom.tn' ||
+    normalized === 'https://darcom.tn/'
+  );
+}
 
 export const DEFAULT_WHATSAPP_WELCOME_AR =
   'مرحباً بكم في منصة داركم DARCOM 🏠✨ أهلاً وسهلاً بك، يسعدنا تواصلك معنا واستضافتك لخدمات المنازل والمقاولات في تونس.';
@@ -103,34 +126,39 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   supportPhone: '+216 98 000 123',
   whatsappPhone: '+216 98 000 123',
   whatsappWelcomeMessage: DEFAULT_WHATSAPP_WELCOME_AR,
+  promoShareUrl: OFFICIAL_PROMO_SHARE_URL,
   adminEmail: 'contact@darcom.tn',
   brandIconUrl: DEFAULT_BRAND_ICON_URL,
 };
 
-export const PUBLIC_SHARE_APP_URL =
-  'https://ais-pre-jubrbme5kfup2mfb7xhgly-214489662090.europe-west1.run.app';
+let memorySettings: PlatformSettings = { ...DEFAULT_PLATFORM_SETTINGS };
 
 export function getPublicShareOrigin(): string {
-  if (typeof window === 'undefined') return PUBLIC_SHARE_APP_URL;
-  const origin = window.location.origin;
-  if (origin.includes('://ais-dev-')) {
-    return origin.replace('://ais-dev-', '://ais-pre-');
+  const configured = memorySettings.promoShareUrl;
+  if (configured && configured.trim() && !isLegacyPlatformOrigin(configured)) {
+    return configured.trim().replace(/\/+$/, '');
   }
-  return origin;
+  return OFFICIAL_PROMO_SHARE_URL;
 }
 
 export function getPublicShareUrl(pathOrQuery = ''): string {
   const base = getPublicShareOrigin();
-  if (!pathOrQuery) return `${base}/`;
-  if (pathOrQuery.startsWith('http://') || pathOrQuery.startsWith('https://')) {
-    return pathOrQuery.includes('://ais-dev-')
-      ? pathOrQuery.replace('://ais-dev-', '://ais-pre-')
-      : pathOrQuery;
+  if (!pathOrQuery) return base;
+
+  const trimmed = pathOrQuery.trim();
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return isLegacyPlatformOrigin(trimmed) ? base : trimmed;
   }
-  if (pathOrQuery.startsWith('?')) {
-    return `${base}/${pathOrQuery}`;
+
+  // Keep short links (like bit.ly/4A5TX0O) clean without appending subpaths or query strings
+  if (base.includes('bit.ly/') || base === OFFICIAL_PROMO_SHARE_URL) {
+    return base;
   }
-  const normalized = pathOrQuery.startsWith('/') ? pathOrQuery : `/${pathOrQuery}`;
+
+  if (trimmed === '/' || trimmed.startsWith('/?') || trimmed.startsWith('?')) {
+    return trimmed === '/' ? base : `${base}${trimmed.startsWith('?') ? `/${trimmed}` : trimmed}`;
+  }
+  const normalized = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   return `${base}${normalized}`;
 }
 
@@ -150,20 +178,20 @@ export function buildDefaultWhatsAppWelcome(
   customWelcome?: string
 ): string {
   const platformUrl = getPublicShareUrl();
-  const greeting =
+  const rawGreeting =
     customWelcome && customWelcome.trim()
-      ? customWelcome.trim()
+      ? replaceLegacyPlatformUrls(customWelcome.trim())
       : language === 'fr'
         ? DEFAULT_WHATSAPP_WELCOME_FR
         : DEFAULT_WHATSAPP_WELCOME_AR;
 
-  if (greeting.includes(platformUrl)) {
-    return greeting;
+  if (rawGreeting.includes(platformUrl)) {
+    return rawGreeting;
   }
 
   return language === 'fr'
-    ? `${greeting}\n🔗 Lien de la plateforme DARCOM :\n${platformUrl}`
-    : `${greeting}\n🔗 رابط المنصة:\n${platformUrl}`;
+    ? `${rawGreeting}\n🔗 Lien de la plateforme DARCOM :\n${platformUrl}`
+    : `${rawGreeting}\n🔗 رابط المنصة:\n${platformUrl}`;
 }
 
 export function buildWhatsAppHref(
@@ -176,7 +204,7 @@ export function buildWhatsAppHref(
 
   let message: string;
   if (prefillMessage && prefillMessage.trim()) {
-    const trimmed = prefillMessage.trim();
+    const trimmed = replaceLegacyPlatformUrls(prefillMessage.trim());
     if (trimmed.includes(platformUrl)) {
       message = trimmed;
     } else {
@@ -197,8 +225,6 @@ export function buildWhatsAppHref(
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
-let memorySettings: PlatformSettings = { ...DEFAULT_PLATFORM_SETTINGS };
-
 export function loadPlatformSettings(): PlatformSettings {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
@@ -209,13 +235,27 @@ export function loadPlatformSettings(): PlatformSettings {
           !parsed.brandIconUrl || parsed.brandIconUrl === LEGACY_BRAND_ICON_URL
             ? DEFAULT_BRAND_ICON_URL
             : parsed.brandIconUrl;
-        memorySettings = {
+        const resolvedShareUrl = isLegacyPlatformOrigin(parsed.promoShareUrl)
+          ? OFFICIAL_PROMO_SHARE_URL
+          : parsed.promoShareUrl!.trim();
+        const resolvedWelcome = replaceLegacyPlatformUrls(
+          parsed.whatsappWelcomeMessage?.trim() || DEFAULT_WHATSAPP_WELCOME_AR
+        );
+        const migrated: PlatformSettings = {
           ...DEFAULT_PLATFORM_SETTINGS,
           ...parsed,
-          whatsappWelcomeMessage:
-            parsed.whatsappWelcomeMessage?.trim() || DEFAULT_WHATSAPP_WELCOME_AR,
+          whatsappWelcomeMessage: resolvedWelcome,
+          promoShareUrl: resolvedShareUrl,
           brandIconUrl: resolvedIcon,
         };
+        memorySettings = migrated;
+        if (
+          parsed.promoShareUrl !== resolvedShareUrl ||
+          parsed.whatsappWelcomeMessage !== resolvedWelcome ||
+          parsed.brandIconUrl !== resolvedIcon
+        ) {
+          window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(migrated));
+        }
         return memorySettings;
       }
     }
@@ -226,14 +266,19 @@ export function loadPlatformSettings(): PlatformSettings {
 }
 
 export function savePlatformSettings(settings: PlatformSettings): PlatformSettings {
+  const resolvedShareUrl = isLegacyPlatformOrigin(settings.promoShareUrl)
+    ? OFFICIAL_PROMO_SHARE_URL
+    : settings.promoShareUrl!.trim();
   const sanitized: PlatformSettings = {
     beneficiaryName: settings.beneficiaryName.trim() || DEFAULT_PLATFORM_SETTINGS.beneficiaryName,
     bankRIB: settings.bankRIB.trim() || DEFAULT_PLATFORM_SETTINGS.bankRIB,
     d17Number: settings.d17Number.trim() || DEFAULT_PLATFORM_SETTINGS.d17Number,
     supportPhone: settings.supportPhone.trim() || DEFAULT_PLATFORM_SETTINGS.supportPhone,
     whatsappPhone: settings.whatsappPhone.trim() || DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
-    whatsappWelcomeMessage:
-      settings.whatsappWelcomeMessage?.trim() || DEFAULT_WHATSAPP_WELCOME_AR,
+    whatsappWelcomeMessage: replaceLegacyPlatformUrls(
+      settings.whatsappWelcomeMessage?.trim() || DEFAULT_WHATSAPP_WELCOME_AR
+    ),
+    promoShareUrl: resolvedShareUrl,
     adminEmail: settings.adminEmail.trim() || DEFAULT_PLATFORM_SETTINGS.adminEmail,
     brandIconUrl: settings.brandIconUrl?.trim() || DEFAULT_BRAND_ICON_URL,
   };
