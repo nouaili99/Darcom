@@ -33,15 +33,9 @@ import {
   Square,
   FileImage,
   Download,
-  ExternalLink,
 } from 'lucide-react';
 
-import {
-  DEFAULT_PLATFORM_SETTINGS,
-  getActiveAdImageUrl,
-  getPublicShareUrl,
-} from '../utils/platformSettings';
-import { SocialPublishBar } from './SocialPublishBar';
+import { getPublicShareUrl } from '../utils/platformSettings';
 
 export { loadComprehensivePromo, saveComprehensivePromo };
 
@@ -49,19 +43,14 @@ interface AdminPromoManagerProps {
   language: Language;
   onOpenPublicPromo: () => void;
   onPublishStatusChange?: (isPublished: boolean) => void;
-  onOpenShareQR?: () => void;
-  whatsappPhone?: string;
-  customAdImageUrl?: string;
-  customShareUrl?: string;
+  embedded?: boolean;
 }
 
 export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
   language,
   onOpenPublicPromo,
   onPublishStatusChange,
-  onOpenShareQR,
-  customAdImageUrl,
-  customShareUrl,
+  embedded = false,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -297,7 +286,13 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
   const audioCount = promoState.mediaItems.filter((m) => m.type === 'audio').length;
 
   return (
-    <div className="bg-white rounded-3xl p-5 sm:p-8 border border-sky-200 shadow-sm space-y-6">
+    <div
+      className={
+        embedded
+          ? 'space-y-6'
+          : 'bg-white rounded-3xl p-5 sm:p-8 border border-sky-200 shadow-sm space-y-6'
+      }
+    >
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
         <div className="flex items-center space-x-3 rtl:space-x-reverse">
@@ -786,106 +781,6 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
               </div>
             );
           })}
-        </div>
-      </div>
-
-      {/* Direct Social Publish Strip + Direct Link & Media Downloads */}
-      <div className="pt-5 border-t border-slate-100 space-y-4">
-        <div className="bg-sky-50 border border-sky-200 rounded-2xl p-4 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <span className="block text-xs font-extrabold text-slate-900">
-                {language === 'ar'
-                  ? 'الرابط المباشر لصفحة الإشهار العمومية (يفتح صفحة الفيديو والصور فوراً):'
-                  : 'Lien direct vers la page promo publique :'}
-              </span>
-              <code dir="ltr" className="text-[11px] font-mono text-[#0284C7] font-bold break-all">
-                {getPublicShareUrl(customShareUrl || '')}
-              </code>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <button
-                type="button"
-                onClick={() => handleCopyShareLink('1')}
-                className="px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm"
-              >
-                {copiedId === '1' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>
-                  {copiedId === '1'
-                    ? language === 'ar'
-                      ? 'تم نسخ الرابط!'
-                      : 'Lien copié !'
-                    : language === 'ar'
-                      ? 'نسخ رابط الإشهار'
-                      : 'Copier le lien'}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={onOpenPublicPromo}
-                className="px-3.5 py-2 rounded-xl bg-white hover:bg-sky-100 text-[#0284C7] border border-sky-300 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>{language === 'ar' ? 'فتح' : 'Ouvrir'}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-sky-200/70 space-y-2">
-            <span className="block text-xs font-extrabold text-slate-900">
-              {language === 'ar'
-                ? 'نشر الإعلان الترويجي مباشرة على وسائل التواصل الاجتماعي (للإدارة فقط):'
-                : 'Publier directement sur les réseaux sociaux (Admin uniquement) :'}
-            </span>
-            <SocialPublishBar
-              language={language}
-              shareText={
-                language === 'ar'
-                  ? `${headlineAr}\n${descAr}\n🔗 ${getPublicShareUrl(customShareUrl || '')}`
-                  : `${headlineFr}\n${descFr}\n🔗 ${getPublicShareUrl(customShareUrl || '')}`
-              }
-              shareUrl={customShareUrl}
-              customImageUrl={customAdImageUrl}
-              onOpenQR={onOpenShareQR}
-              compact
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-sky-200/70">
-            <a
-              href={customAdImageUrl?.trim() || getActiveAdImageUrl()}
-              download="darcom-ad-poster.jpg"
-              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>
-                {language === 'ar'
-                  ? 'تنزيل صورة الإعلان الحالية (JPG)'
-                  : 'Télécharger l’image promo (JPG)'}
-              </span>
-            </a>
-            <a
-              href="/darcom-icon-3d.jpg"
-              download="darcom-icon-3d.jpg"
-              className="px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>
-                {language === 'ar' ? 'تنزيل أيقونة المنصة (3D)' : 'Télécharger l’icône 3D'}
-              </span>
-            </a>
-            <a
-              href={
-                promoState.mediaItems.find((m) => m.type === 'video')?.url ||
-                LOCAL_PROMO_ASSETS.video
-              }
-              download="darcom-promo-video.mp4"
-              className="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>{language === 'ar' ? 'تنزيل الفيديو (MP4)' : 'Télécharger la vidéo'}</span>
-            </a>
-          </div>
         </div>
       </div>
     </div>

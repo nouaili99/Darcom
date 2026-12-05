@@ -84,6 +84,7 @@ export interface PlatformSettings {
   d17Number: string;
   supportPhone: string;
   whatsappPhone: string;
+  whatsappShortUrl?: string;
   whatsappWelcomeMessage?: string;
   promoShareUrl?: string;
   customAdImageUrl?: string;
@@ -129,6 +130,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   d17Number: '+216 98 000 123',
   supportPhone: '+216 98 000 123',
   whatsappPhone: '+216 98 000 123',
+  whatsappShortUrl: '',
   whatsappWelcomeMessage: DEFAULT_WHATSAPP_WELCOME_AR,
   promoShareUrl: OFFICIAL_PROMO_SHARE_URL,
   customAdImageUrl: DEFAULT_AD_POSTER_URL,
@@ -181,6 +183,23 @@ export function normalizeWhatsAppDigits(phone: string): string {
     digits = `216${digits}`;
   }
   return digits || '21698000123';
+}
+
+export function buildShortWhatsAppHref(phone: string): string {
+  return `https://wa.me/${normalizeWhatsAppDigits(phone)}`;
+}
+
+export function getAdDisplayWhatsAppUrl(settings?: Partial<PlatformSettings>): string {
+  const customShort = settings?.whatsappShortUrl?.trim();
+  if (customShort) {
+    return /^https?:\/\//i.test(customShort) ? customShort : `https://${customShort}`;
+  }
+  return buildShortWhatsAppHref(settings?.whatsappPhone || memorySettings.whatsappPhone);
+}
+
+export function replaceLongWhatsAppUrls(text: string, shortUrl: string): string {
+  if (!text) return text;
+  return text.replace(/https?:\/\/(?:wa\.me|api\.whatsapp\.com\/send)\S+/gi, shortUrl);
 }
 
 export function buildDefaultWhatsAppWelcome(
@@ -295,6 +314,7 @@ export function savePlatformSettings(settings: PlatformSettings): PlatformSettin
     d17Number: settings.d17Number.trim() || DEFAULT_PLATFORM_SETTINGS.d17Number,
     supportPhone: settings.supportPhone.trim() || DEFAULT_PLATFORM_SETTINGS.supportPhone,
     whatsappPhone: settings.whatsappPhone.trim() || DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
+    whatsappShortUrl: settings.whatsappShortUrl?.trim() || '',
     whatsappWelcomeMessage: replaceLegacyPlatformUrls(
       settings.whatsappWelcomeMessage?.trim() || DEFAULT_WHATSAPP_WELCOME_AR,
       resolvedShareUrl

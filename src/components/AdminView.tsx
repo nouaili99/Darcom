@@ -36,6 +36,7 @@ import {
   Save,
   Eraser,
   PlusCircle,
+  BookOpen,
 } from 'lucide-react';
 import {
   normalizeAdminPassword,
@@ -53,16 +54,20 @@ import {
   DEFAULT_WHATSAPP_WELCOME_AR,
   OFFICIAL_PROMO_SHARE_URL,
   buildWhatsAppHref,
+  buildShortWhatsAppHref,
   buildDefaultWhatsAppWelcome,
   compressAdImageToDataUrl,
   getActiveAdImageUrl,
+  getAdDisplayWhatsAppUrl,
   getPublicShareUrl,
   replaceLegacyPlatformUrls,
+  replaceLongWhatsAppUrls,
 } from '../utils/platformSettings';
 import { AdminPromoManager } from './AdminPromoManager';
 import { SafeImage } from './SafeImage';
 import { SocialPublishBar } from './SocialPublishBar';
 import { AdminVisitorStatsSection } from './AdminVisitorStatsSection';
+import { AdminAdGuideModal } from './AdminAdGuideModal';
 
 interface AdminViewProps {
   language: Language;
@@ -176,22 +181,26 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   const initialShareLink = platformSettings.promoShareUrl?.trim() || getPublicShareUrl();
   const buildDefaultAdText = (linkUrl: string) => {
-    const waLink = buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language);
+    const waShortLink = getAdDisplayWhatsAppUrl(platformSettings);
     return language === 'ar'
-      ? `منصة داركم DARCOM في تونس 🇹🇳 — احجز أفضل الحرفيين والمقاولين المعتمدين في السباكة، الكهرباء، التكييف، والبناء مع ضمان الجودة.\n🔗 رابط المنصة المباشر: ${linkUrl}\n💬 للتواصل المباشر عبر واتساب: ${waLink}`
-      : `DARCOM Tunisie 🇹🇳 — Réservez des artisans et entrepreneurs vérifiés (plomberie, électricité, clim, bâtiment).\n🔗 Lien direct : ${linkUrl}\n💬 Contact direct WhatsApp : ${waLink}`;
+      ? `منصة داركم DARCOM في تونس 🇹🇳 — احجز أفضل الحرفيين والمقاولين المعتمدين في السباكة، الكهرباء، التكييف، والبناء مع ضمان الجودة.\n🔗 رابط المنصة المباشر: ${linkUrl}\n💬 للتواصل المباشر عبر واتساب: ${waShortLink}`
+      : `DARCOM Tunisie 🇹🇳 — Réservez des artisans et entrepreneurs vérifiés (plomberie, électricité, clim, bâtiment).\n🔗 Lien direct : ${linkUrl}\n💬 Contact direct WhatsApp : ${waShortLink}`;
   };
 
   const [adImageDraft, setAdImageDraft] = useState<string>(
     platformSettings.customAdImageUrl?.trim() || getActiveAdImageUrl()
   );
   const [adUrlDraft, setAdUrlDraft] = useState<string>(initialShareLink);
-  const [adTextDraft, setAdTextDraft] = useState<string>(
-    platformSettings.customAdText && platformSettings.customAdText.trim() !== ''
-      ? replaceLegacyPlatformUrls(platformSettings.customAdText, initialShareLink)
-      : buildDefaultAdText(initialShareLink)
-  );
+  const [adTextDraft, setAdTextDraft] = useState<string>(() => {
+    if (platformSettings.customAdText && platformSettings.customAdText.trim() !== '') {
+      const cleaned = replaceLegacyPlatformUrls(platformSettings.customAdText, initialShareLink);
+      return replaceLongWhatsAppUrls(cleaned, getAdDisplayWhatsAppUrl(platformSettings));
+    }
+    return buildDefaultAdText(initialShareLink);
+  });
   const [isCompressingAdImage, setIsCompressingAdImage] = useState(false);
+  const [activeAdTab, setActiveAdTab] = useState<'studio' | 'promoPage' | 'banner'>('studio');
+  const [isAdGuideOpen, setIsAdGuideOpen] = useState(false);
 
   const [announcementDraft, setAnnouncementDraft] = useState(
     replaceLegacyPlatformUrls(platformAnnouncement || '')
@@ -432,16 +441,6 @@ export const AdminView: React.FC<AdminViewProps> = ({
         )}
       </div>
 
-      {/* Admin Promotional Media & Public Page Manager */}
-      <AdminPromoManager
-        language={language}
-        onOpenPublicPromo={onOpenPublicPromo || (() => {})}
-        onOpenShareQR={onOpenShareQR}
-        whatsappPhone={platformSettings.whatsappPhone}
-        customAdImageUrl={platformSettings.customAdImageUrl}
-        customShareUrl={platformSettings.promoShareUrl}
-      />
-
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-center justify-between">
@@ -496,8 +495,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {/* Real Platform Visitor Statistics Space (Admin Only) */}
       <AdminVisitorStatsSection language={language} />
 
-      {/* Exclusive Admin Private Ad, Image & Link Studio */}
-      <section className="bg-white rounded-3xl p-6 sm:p-8 border border-sky-200 shadow-sm space-y-6">
+      {/* Unified & Easy Admin Advertising Hub */}
+      <section className="bg-white rounded-3xl p-5 sm:p-8 border border-sky-200 shadow-sm space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
             <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#0284C7] to-orange-500 text-white flex items-center justify-center shadow-md shadow-sky-600/20 flex-shrink-0">
@@ -506,30 +505,87 @@ export const AdminView: React.FC<AdminViewProps> = ({
             <div>
               <h3 className="font-extrabold text-lg text-slate-900">
                 {language === 'ar'
-                  ? 'مساحة الإدارة الخاصة للإعلان والنشر عبر وسائل التواصل الاجتماعي'
-                  : 'Espace Privé Admin : Publicité & Réseaux Sociaux'}
+                  ? 'مركز الإشهارات والنشر الموحّد (مساحة سهلة للإدارة)'
+                  : 'Espace Publicité & Publication Simplifié'}
               </h3>
               <p className="text-xs text-slate-600">
                 {language === 'ar'
-                  ? 'مساحة حصرية للإدارة فقط: غيّر صورة الإعلان أو عنوان الرابط واكتب النص الذي تريده، ثم انشر مباشرة عبر أزرار التواصل الاجتماعي والإعلان أدناه أو انسخه للنشر اليدوي.'
-                  : 'Réservé à l’admin : modifiez l’image, le lien et le texte librement, puis publiez directement via les boutons sociaux ci-dessous.'}
+                  ? 'كل أدوات الإعلان في مكان واحد مرتّب: اختر التبويب المناسب لما تريد القيام به الآن.'
+                  : 'Tous vos outils publicitaires réunis dans un seul espace organisé.'}
               </p>
             </div>
           </div>
 
-          {onOpenShareQR && (
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             <button
               type="button"
-              onClick={onOpenShareQR}
-              className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shadow-sm"
+              onClick={() => setIsAdGuideOpen(true)}
+              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-md"
             >
-              <QrCode className="w-4 h-4 text-amber-400" />
-              <span>{language === 'ar' ? 'معاينة رمز QR للرابط' : 'Aperçu QR du lien'}</span>
+              <BookOpen className="w-4 h-4" />
+              <span>
+                {language === 'ar' ? 'وثيقة دليل الإشهار الناجح' : 'Guide Publicitaire Efficace'}
+              </span>
             </button>
-          )}
+            {onOpenShareQR && (
+              <button
+                type="button"
+                onClick={onOpenShareQR}
+                className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm"
+              >
+                <QrCode className="w-4 h-4 text-amber-400" />
+                <span>{language === 'ar' ? 'رمز QR للرابط' : 'Code QR du lien'}</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Clean 3-Tab Switcher */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-100 p-2 rounded-2xl border border-slate-200">
+          <button
+            type="button"
+            onClick={() => setActiveAdTab('studio')}
+            className={`px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer text-center ${
+              activeAdTab === 'studio'
+                ? 'bg-[#0284C7] text-white shadow-md'
+                : 'bg-white text-slate-700 hover:bg-sky-50'
+            }`}
+          >
+            {language === 'ar'
+              ? '1. إعلان سريع ونشر على الشبكات'
+              : '1. Annonce rapide & Réseaux'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveAdTab('promoPage')}
+            className={`px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer text-center ${
+              activeAdTab === 'promoPage'
+                ? 'bg-[#0284C7] text-white shadow-md'
+                : 'bg-white text-slate-700 hover:bg-sky-50'
+            }`}
+          >
+            {language === 'ar'
+              ? '2. صفحة العروض (صور، فيديو، صوت)'
+              : '2. Page Promo (Images, Vidéo, Audio)'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveAdTab('banner')}
+            className={`px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer text-center ${
+              activeAdTab === 'banner'
+                ? 'bg-[#0284C7] text-white shadow-md'
+                : 'bg-white text-slate-700 hover:bg-sky-50'
+            }`}
+          >
+            {language === 'ar'
+              ? '3. شريط التنبيه داخل المنصة'
+              : '3. Bandeau d’annonce sur le site'}
+          </button>
+        </div>
+
+        {activeAdTab === 'studio' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Column 1: Ad Image Switcher & Uploader */}
           <div className="lg:col-span-5 bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
             <div className="flex items-center justify-between gap-2">
@@ -719,7 +775,24 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <PlusCircle className="w-3.5 h-3.5" />
-                    <span>{language === 'ar' ? 'إدراج الرابط الحالي في النص' : 'Insérer le lien'}</span>
+                    <span>{language === 'ar' ? 'إدراج الرابط الحالي' : 'Insérer le lien'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const shortWa = getAdDisplayWhatsAppUrl(settingsDraft);
+                      setAdTextDraft((prev) => {
+                        const shortened = replaceLongWhatsAppUrls(prev, shortWa);
+                        if (shortened.includes(shortWa)) return shortened;
+                        return shortened.trim()
+                          ? `${shortened.trim()}\n💬 ${shortWa}`
+                          : shortWa;
+                      });
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+                    <span>{language === 'ar' ? 'إدراج/تقصير رابط واتساب' : 'Lien WhatsApp court'}</span>
                   </button>
                   <button
                     type="button"
@@ -805,23 +878,43 @@ export const AdminView: React.FC<AdminViewProps> = ({
               </p>
             </div>
           </div>
-          <SocialPublishBar
-            language={language}
-            shareText={adTextDraft}
-            shareUrl={adUrlDraft}
-            customImageUrl={adImageDraft}
-            onOpenQR={onOpenShareQR}
-          />
-        </div>
+              <SocialPublishBar
+                language={language}
+                shareText={adTextDraft}
+                shareUrl={adUrlDraft}
+                customImageUrl={adImageDraft}
+                onOpenQR={onOpenShareQR}
+              />
+            </div>
+          </div>
+        )}
 
-        {/* Publish Official Announcement Banner on Platform */}
-        {onPublishAnnouncement && (
-          <div className="bg-gradient-to-r from-[#0369A1] to-[#0284C7] rounded-2xl p-5 text-white space-y-3 border border-sky-300/40">
+        {activeAdTab === 'promoPage' && (
+          <AdminPromoManager
+            language={language}
+            onOpenPublicPromo={onOpenPublicPromo || (() => {})}
+            embedded
+          />
+        )}
+
+        {activeAdTab === 'banner' && onPublishAnnouncement && (
+          <div className="bg-gradient-to-r from-[#0369A1] to-[#0284C7] rounded-2xl p-5 sm:p-6 text-white space-y-4 border border-sky-300/40">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h4 className="text-sm font-bold flex items-center gap-2">
-                <Send className="w-4 h-4 text-amber-400" />
-                <span>{language === 'ar' ? 'نشر إعلان أو شريط تنبيه رسمي داخل المنصة' : 'Publier une annonce officielle sur la plateforme'}</span>
-              </h4>
+              <div>
+                <h4 className="text-sm sm:text-base font-extrabold flex items-center gap-2">
+                  <Send className="w-4 h-4 text-amber-400" />
+                  <span>
+                    {language === 'ar'
+                      ? 'شريط الإعلان أو التنبيه الرسمي أعلى المنصة'
+                      : 'Bandeau d’annonce officielle en haut du site'}
+                  </span>
+                </h4>
+                <p className="text-xs text-sky-100 mt-0.5">
+                  {language === 'ar'
+                    ? 'يظهر هذا النص كشريط تنبيه واضح أعلى الصفحة الرئيسية لجميع زوار المنصة.'
+                    : 'Ce message s’affiche tout en haut de la plateforme pour tous les visiteurs.'}
+                </p>
+              </div>
               {platformAnnouncement && (
                 <button
                   type="button"
@@ -830,7 +923,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     setAnnouncementDraft('');
                     showToast('warning', language === 'ar' ? 'تم إيقاف الإعلان المنشور.' : 'Annonce retirée.');
                   }}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-red-300 hover:text-red-200 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-red-200 hover:text-white cursor-pointer self-start sm:self-auto"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{language === 'ar' ? 'إزالة الإعلان الحالي' : 'Supprimer l’annonce'}</span>
@@ -847,7 +940,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     ? 'اكتب إعلاناً ليظهر أعلى المنصة (مثال: تخفيض 20% على صيانة المكيفات هذا الأسبوع!)...'
                     : 'Saisissez une annonce visible en haut du site...'
                 }
-                className="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="flex-1 px-4 py-3 rounded-xl bg-slate-900/70 border border-sky-300/40 text-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
               />
               <button
                 type="button"
@@ -862,18 +955,18 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   ]);
                   showToast('success', language === 'ar' ? 'تم نشر الإعلان على واجهة المنصة بنجاح!' : 'Annonce publiée avec succès !');
                 }}
-                className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs whitespace-nowrap shadow-md disabled:opacity-50 cursor-pointer"
+                className="px-5 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-extrabold text-xs whitespace-nowrap shadow-md disabled:opacity-50 cursor-pointer"
               >
                 {language === 'ar' ? 'نشر على المنصة الآن' : 'Publier maintenant'}
               </button>
             </div>
             {publishedLogs.length > 0 && (
-              <div className="pt-2 border-t border-white/10 space-y-1">
-                <span className="text-[11px] text-slate-300 font-semibold block">
+              <div className="pt-2 border-t border-white/15 space-y-1">
+                <span className="text-[11px] text-sky-100 font-semibold block">
                   {language === 'ar' ? 'آخر الإعلانات المنشورة:' : 'Dernières publications :'}
                 </span>
                 {publishedLogs.slice(0, 3).map(log => (
-                  <div key={log.id} className="text-xs text-slate-200 flex items-center justify-between gap-2 bg-white/5 px-3 py-1.5 rounded-lg">
+                  <div key={log.id} className="text-xs text-white flex items-center justify-between gap-2 bg-white/10 px-3 py-1.5 rounded-lg">
                     <span className="truncate">{log.text}</span>
                     <span className="text-[10px] text-amber-300 font-tabular flex-shrink-0">{log.date}</span>
                   </div>
@@ -1114,7 +1207,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border-2 border-[#25D366]/60 text-white font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#25D366]"
               />
               <span className="text-[10px] text-emerald-300 mt-1 block truncate" dir="ltr">
-                {buildWhatsAppHref(settingsDraft.whatsappPhone, undefined, language)}
+                {buildShortWhatsAppHref(settingsDraft.whatsappPhone)}
               </span>
             </div>
 
@@ -1133,64 +1226,38 @@ export const AdminView: React.FC<AdminViewProps> = ({
               />
             </div>
 
-            <div className="sm:col-span-2 lg:col-span-3 bg-sky-950/60 border border-sky-400/40 rounded-2xl p-4 space-y-2.5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <label className="text-xs font-extrabold text-sky-300 flex items-center gap-1.5">
-                  <Globe className="w-4 h-4 text-sky-400" />
-                  <span>
-                    {language === 'ar'
-                      ? 'الرابط المباشر المعتمد للمنصة (يُستخدم في جميع الإعلانات وأزرار المشاركة وQR)'
-                      : 'Lien direct officiel (utilisé dans toutes les pubs, partages & QR)'}
-                  </span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleCopyText(
-                      'official-promo-url',
-                      settingsDraft.promoShareUrl?.trim() || OFFICIAL_PROMO_SHARE_URL
-                    )
-                  }
-                  className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shadow-sm"
-                >
-                  {copiedKey === 'official-promo-url' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>
-                    {copiedKey === 'official-promo-url'
-                      ? language === 'ar'
-                        ? 'تم نسخ الرابط!'
-                        : 'Copié !'
-                      : language === 'ar'
-                        ? 'نسخ الرابط المعتمد'
-                        : 'Copier le lien'}
-                  </span>
-                </button>
-              </div>
-              <input
-                type="url"
-                dir="ltr"
-                required
-                value={settingsDraft.promoShareUrl ?? OFFICIAL_PROMO_SHARE_URL}
-                onChange={(e) =>
-                  setSettingsDraft((prev) => ({
-                    ...prev,
-                    promoShareUrl: e.target.value,
-                  }))
-                }
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-sky-500/40 text-sky-200 font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-400"
-              />
-            </div>
-
             <div className="sm:col-span-2 lg:col-span-3 bg-emerald-950/50 border border-[#25D366]/40 rounded-2xl p-4 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <label className="text-xs font-extrabold text-emerald-300 flex items-center gap-1.5">
                   <MessageCircle className="w-4 h-4 text-[#25D366]" />
                   <span>
                     {language === 'ar'
-                      ? 'رسالة الترحيب التلقائية عند دخول أي شخص لرابط الواتساب (يُرفق معها رابط المنصة تلقائياً)'
-                      : 'Message d’accueil automatique du lien WhatsApp (lien plateforme inclus)'}
+                      ? 'رابط واتساب القصير ورسالة الترحيب التلقائية'
+                      : 'Lien WhatsApp court & message d’accueil'}
                   </span>
                 </label>
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopyText(
+                        'wa-short-link',
+                        getAdDisplayWhatsAppUrl(settingsDraft)
+                      )
+                    }
+                    className="px-3 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  >
+                    {copiedKey === 'wa-short-link' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>
+                      {copiedKey === 'wa-short-link'
+                        ? language === 'ar'
+                          ? 'تم نسخ الرابط القصير!'
+                          : 'Lien court copié !'
+                        : language === 'ar'
+                          ? 'نسخ رابط واتساب القصير'
+                          : 'Copier lien court'}
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -1206,61 +1273,66 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         )
                       )
                     }
-                    className="px-3 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm"
+                    className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-200 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     {copiedKey === 'wa-welcome-link' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>
                       {copiedKey === 'wa-welcome-link'
                         ? language === 'ar'
-                          ? 'تم نسخ رابط الواتساب!'
+                          ? 'تم نسخ رابط الترحيب!'
                           : 'Lien copié !'
                         : language === 'ar'
-                          ? 'نسخ رابط الواتساب الترحيبي'
-                          : 'Copier lien WhatsApp'}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleCopyText(
-                        'wa-welcome-text',
-                        buildDefaultWhatsAppWelcome(
-                          language,
-                          settingsDraft.whatsappWelcomeMessage || DEFAULT_WHATSAPP_WELCOME_AR
-                        )
-                      )
-                    }
-                    className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-200 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {copiedKey === 'wa-welcome-text' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>
-                      {copiedKey === 'wa-welcome-text'
-                        ? language === 'ar'
-                          ? 'تم نسخ النص!'
-                          : 'Copié !'
-                        : language === 'ar'
-                          ? 'نسخ نص الترحيب + الرابط'
-                          : 'Copier texte d’accueil'}
+                          ? 'نسخ رابط الترحيب (لتقصيره في Bitly)'
+                          : 'Copier lien complet (pour Bitly)'}
                     </span>
                   </button>
                 </div>
               </div>
 
-              <textarea
-                rows={2}
-                value={settingsDraft.whatsappWelcomeMessage ?? DEFAULT_WHATSAPP_WELCOME_AR}
-                onChange={(e) =>
-                  setSettingsDraft((prev) => ({
-                    ...prev,
-                    whatsappWelcomeMessage: e.target.value,
-                  }))
-                }
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-emerald-500/40 text-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#25D366]"
-              />
-              <p className="text-[11px] text-emerald-200/80">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-emerald-200 mb-1">
+                    {language === 'ar'
+                      ? 'رابط واتساب المختصر المخصص (اختياري — مثلاً bit.ly)'
+                      : 'Lien court WhatsApp personnalisé (optionnel, ex: bit.ly)'}
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={settingsDraft.whatsappShortUrl ?? ''}
+                    onChange={(e) =>
+                      setSettingsDraft((prev) => ({
+                        ...prev,
+                        whatsappShortUrl: e.target.value,
+                      }))
+                    }
+                    placeholder={buildShortWhatsAppHref(settingsDraft.whatsappPhone)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-emerald-500/40 text-emerald-200 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#25D366]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-emerald-200 mb-1">
+                    {language === 'ar'
+                      ? 'رسالة الترحيب التلقائية داخل الأزرار'
+                      : 'Message d’accueil automatique des boutons'}
+                  </label>
+                  <input
+                    type="text"
+                    value={settingsDraft.whatsappWelcomeMessage ?? DEFAULT_WHATSAPP_WELCOME_AR}
+                    onChange={(e) =>
+                      setSettingsDraft((prev) => ({
+                        ...prev,
+                        whatsappWelcomeMessage: e.target.value,
+                      }))
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-emerald-500/40 text-white text-xs focus:outline-none focus:ring-2 focus:ring-[#25D366]"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-emerald-200/85">
                 {language === 'ar'
-                  ? 'كل من يضغط رابط الواتساب الخاص بك سيجد هذه الرسالة الترحيبية مرفقة مباشرة برابط المنصة العمومي جاهزة للإرسال.'
-                  : 'Toute personne ouvrant votre lien WhatsApp verra ce message d’accueil accompagné du lien de la plateforme.'}
+                  ? `الرابط القصير الافتراضي في النصوص هو (${buildShortWhatsAppHref(settingsDraft.whatsappPhone)}). وإذا أردت تضمين رسالة الترحيب داخل رابط قصير، انسخ رابط الترحيب الكامل واختصره في Bitly ثم ألصقه في الخانة أعلاه.`
+                  : `Le lien court par défaut est (${buildShortWhatsAppHref(settingsDraft.whatsappPhone)}). Pour inclure le message d'accueil dans un lien court, raccourcissez le lien complet sur Bitly et collez-le ci-dessus.`}
               </p>
             </div>
 
@@ -1526,6 +1598,24 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </div>
         )}
       </section>
+
+      {isAdGuideOpen && (
+        <AdminAdGuideModal
+          language={language}
+          platformUrl={normalizeAdUrl(adUrlDraft)}
+          onClose={() => setIsAdGuideOpen(false)}
+          onUseTemplate={(tplText) => {
+            setActiveAdTab('studio');
+            applyStudioChanges({
+              adText: tplText,
+              toastText:
+                language === 'ar'
+                  ? 'تم إدراج نموذج الإعلان في الاستوديو وجاهز للنشر!'
+                  : 'Modèle appliqué dans le studio !',
+            });
+          }}
+        />
+      )}
 
     </div>
   );
