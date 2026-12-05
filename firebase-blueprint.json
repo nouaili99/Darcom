@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "PlatformVisit": {
+      "title": "PlatformVisit",
+      "description": "Anonymized visitor session telemetry for DARCOM platform analytics (no PII stored).",
+      "type": "object",
+      "properties": {
+        "visitorId": {
+          "type": "string",
+          "description": "Anonymous browser identifier generated locally for unique visitor counting.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "source": {
+          "type": "string",
+          "description": "Normalized traffic source inferred from referrer or query parameters.",
+          "enum": [
+            "facebook",
+            "whatsapp",
+            "telegram",
+            "instagram",
+            "tiktok",
+            "x",
+            "google",
+            "bitly",
+            "direct",
+            "other"
+          ],
+          "maxLength": 32
+        },
+        "page": {
+          "type": "string",
+          "description": "Landing section visited by the user.",
+          "enum": ["home", "promo", "customer", "provider"],
+          "maxLength": 32
+        },
+        "deviceType": {
+          "type": "string",
+          "description": "Device form factor category.",
+          "enum": ["mobile", "tablet", "desktop"],
+          "maxLength": 16
+        },
+        "language": {
+          "type": "string",
+          "description": "UI language at time of visit.",
+          "enum": ["ar", "fr"],
+          "maxLength": 4
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "UTC/Local YYYY-MM-DD day bucket.",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned visit timestamp."
+        }
+      },
+      "required": [
+        "visitorId",
+        "source",
+        "page",
+        "deviceType",
+        "language",
+        "dateKey",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator RBAC marker document.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/platform_visits/{visitId}": {
+      "schema": {
+        "$ref": "#/entities/PlatformVisit"
+      },
+      "description": "Append-only anonymized visit records created by guests and read exclusively by verified admins."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Admin RBAC roster documents."
+    }
+  }
+}

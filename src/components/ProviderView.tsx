@@ -4,12 +4,11 @@ import { translations } from '../i18n/translations';
 import { MOCK_PROVIDERS, MOCK_TRANSACTIONS } from '../data/mockData';
 import { TopUpModal } from './TopUpModal';
 import { ProviderAuthModal } from './ProviderAuthModal';
-import { SocialPublishBar } from './SocialPublishBar';
-import { PlatformSettings, getPublicShareUrl, replaceLegacyPlatformUrls } from '../utils/platformSettings';
+import { PlatformSettings } from '../utils/platformSettings';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
 import { maskPhoneNumber } from '../utils/providerAuth';
 import { SafeImage } from './SafeImage';
-import { Briefcase, CheckCircle2, Clock, MapPin, Phone, FileText, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Megaphone, Share2, Plus, X, Edit3, Copy, Lock, Eye, EyeOff } from 'lucide-react';
+import { Briefcase, CheckCircle2, Clock, MapPin, Phone, FileText, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Plus, X, Edit3, Copy, Lock, Eye, EyeOff } from 'lucide-react';
 
 interface ProviderViewProps {
   language: Language;
@@ -60,12 +59,6 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [warningMsg, setWarningMsg] = useState<string | null>(null);
   const [transactions, setTransactions] = useState<WalletTransaction[]>(MOCK_TRANSACTIONS);
-
-  const defaultPromoText =
-    language === 'ar'
-      ? `أنا ${currentProvider.name} — محترف معتمد في ${t.categories[currentProvider.categories[0]]} بولاية ${t.governorates[currentProvider.governorate]} ⭐ (${currentProvider.kpis.rating}/5). احجز خدمتك بأمان مع ضمان داركم عبر الرابط المباشر: ${getPublicShareUrl()}`
-      : `Je suis ${currentProvider.name} — Pro vérifié en ${t.categories[currentProvider.categories[0]]} à ${t.governorates[currentProvider.governorate]} ⭐ (${currentProvider.kpis.rating}/5). Réservez sur DARCOM : ${getPublicShareUrl()}`;
-  const [customPromoText, setCustomPromoText] = useState('');
   const [isUploadFormOpen, setIsUploadFormOpen] = useState(false);
   const [newWorkTitle, setNewWorkTitle] = useState('');
   const [newWorkImage, setNewWorkImage] = useState('');
@@ -372,14 +365,6 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
         >
           <FileText className="w-3.5 h-3.5 text-orange-600" />
           <span>{language === 'ar' ? 'قالب عرض السعر Devis' : 'Modèle Devis Pro'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => document.getElementById('provider-publish-section')?.scrollIntoView({ behavior: 'smooth' })}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold whitespace-nowrap cursor-pointer"
-        >
-          <Share2 className="w-3.5 h-3.5 text-emerald-600" />
-          <span>{language === 'ar' ? 'نشر وترويج حسابي' : 'Publier mon profil'}</span>
         </button>
       </nav>
 
@@ -688,46 +673,6 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
               </button>
             )}
           </div>
-        </div>
-      </section>
-
-      {/* Provider Social Media Publish & Promotion Section */}
-      <section id="provider-publish-section" className="scroll-mt-24 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center space-x-3 rtl:space-x-reverse">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-md shadow-emerald-600/20">
-              <Megaphone className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-bold text-lg text-slate-900">
-                {language === 'ar' ? 'نشر حسابك وخدماتك على وسائل التواصل الاجتماعي' : 'Publier vos services sur les réseaux sociaux'}
-              </h3>
-              <p className="text-xs text-slate-500">
-                {language === 'ar'
-                  ? 'شارك بطاقتك المهنية مع زبائنك في فيسبوك، واتساب، إنستغرام وتيك توك لجلب طلبات مباشرة.'
-                  : 'Partagez votre profil vérifié sur WhatsApp, Facebook, Instagram et TikTok pour attirer plus de clients.'}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              {language === 'ar' ? 'رسالة التعريف والترويج الخاصة بك:' : 'Votre message promotionnel :'}
-            </label>
-            <textarea
-              rows={2}
-              value={customPromoText || defaultPromoText}
-              onChange={(e) => setCustomPromoText(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
-          <SocialPublishBar
-            language={language}
-            shareText={replaceLegacyPlatformUrls(customPromoText || defaultPromoText)}
-            onOpenQR={onOpenShareQR}
-          />
         </div>
       </section>
 

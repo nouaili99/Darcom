@@ -17,7 +17,6 @@ import { SecretAdminPINModal } from './components/SecretAdminPINModal';
 import { ProviderAuthModal } from './components/ProviderAuthModal';
 import { CustomerAuthModal } from './components/CustomerAuthModal';
 import { Icon3DSelectorModal } from './components/Icon3DSelectorModal';
-import { SocialPublishBar } from './components/SocialPublishBar';
 import { AdminSlideUnlock } from './components/AdminSlideUnlock';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { FloatingWhatsAppButton } from './components/FloatingWhatsAppButton';
@@ -32,6 +31,7 @@ import {
   savePlatformSettings,
 } from './utils/platformSettings';
 import { LOCAL_PROMO_ASSETS, PROMO_UPDATED_EVENT, loadComprehensivePromo } from './utils/promoStorage';
+import { recordPlatformVisit } from './utils/visitorAnalytics';
 import { SafeImage } from './components/SafeImage';
 import { ShieldCheck, QrCode, Lock, Megaphone, CheckCircle2, MessageCircle } from 'lucide-react';
 
@@ -195,6 +195,20 @@ export default function App() {
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = language;
   }, [language]);
+
+  useEffect(() => {
+    if (isPublicPromoOpen) {
+      void recordPlatformVisit('promo', language);
+      return;
+    }
+    if (currentRole === 'provider') {
+      void recordPlatformVisit('provider', language);
+      return;
+    }
+    if (currentRole === 'customer') {
+      void recordPlatformVisit('home', language);
+    }
+  }, [isPublicPromoOpen, currentRole, language]);
 
   useEffect(() => {
     const syncPublished = () => {
@@ -548,6 +562,8 @@ export default function App() {
           language={language}
           onClose={() => setIsShareQROpen(false)}
           whatsappPhone={platformSettings.whatsappPhone}
+          customAdImageUrl={platformSettings.customAdImageUrl}
+          customShareUrl={platformSettings.promoShareUrl}
         />
       )}
 
@@ -715,28 +731,6 @@ export default function App() {
                 <span>{t.tunisianQuality}</span>
               </span>
             </div>
-          </div>
-
-          {/* Social Media Quick Publish Strip in Footer */}
-          <div className="pt-5 border-t border-sky-400/30 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-            <div>
-              <span className="text-xs font-bold text-white block">
-                {language === 'ar' ? 'انشر منصة داركم وتواصل معنا على واتساب:' : 'Partagez DARCOM & contactez-nous sur WhatsApp :'}
-              </span>
-              <span className="text-[11px] text-sky-100">
-                {language === 'ar' ? 'واتساب • فيسبوك • تيليغرام • X • لينكدإن • إنستغرام وتيك توك' : 'WhatsApp • Facebook • Telegram • X • LinkedIn • IG & TikTok'}
-              </span>
-            </div>
-            <SocialPublishBar
-              language={language}
-              shareText={
-                language === 'ar'
-                  ? `اكتشف منصة داركم DARCOM لخدمات المنازل والمقاولات في تونس! للتواصل والاستضافة عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
-                  : `Découvrez DARCOM pour vos services habitat & BTP en Tunisie ! WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
-              }
-              compact
-              onOpenQR={() => setIsShareQROpen(true)}
-            />
           </div>
 
           {/* Bottom Bar with 5-Click Secret Trigger on Copyright */}

@@ -7,6 +7,7 @@ export interface Icon3DOption {
 }
 
 export const DEFAULT_BRAND_ICON_URL = '/src/assets/images/darcom_icon_minimal_1796403229334.jpg';
+export const DEFAULT_AD_POSTER_URL = '/darcom-ad-poster.jpg';
 const LEGACY_BRAND_ICON_URL = '/assets/aistudio/1796036349463_55f65ae0.jpg';
 
 export const ICON_3D_CANDIDATES: Icon3DOption[] = [
@@ -85,6 +86,8 @@ export interface PlatformSettings {
   whatsappPhone: string;
   whatsappWelcomeMessage?: string;
   promoShareUrl?: string;
+  customAdImageUrl?: string;
+  customAdText?: string;
   adminEmail: string;
   brandIconUrl?: string;
 }
@@ -97,9 +100,10 @@ export const PUBLIC_SHARE_APP_URL = OFFICIAL_PROMO_SHARE_URL;
 const LEGACY_APP_LINK_REGEX =
   /https?:\/\/(?:ais-dev|ais-pre)-[a-z0-9-]+\.[a-z0-9.-]+(?:\/(?:\?[^\s]*)?)?/gi;
 
-export function replaceLegacyPlatformUrls(text: string): string {
+export function replaceLegacyPlatformUrls(text: string, targetUrl?: string): string {
   if (!text) return text;
-  return text.replace(LEGACY_APP_LINK_REGEX, OFFICIAL_PROMO_SHARE_URL);
+  const replacement = targetUrl?.trim() || getPublicShareOrigin();
+  return text.replace(LEGACY_APP_LINK_REGEX, replacement);
 }
 
 function isLegacyPlatformOrigin(url?: string): boolean {
@@ -127,11 +131,17 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   whatsappPhone: '+216 98 000 123',
   whatsappWelcomeMessage: DEFAULT_WHATSAPP_WELCOME_AR,
   promoShareUrl: OFFICIAL_PROMO_SHARE_URL,
+  customAdImageUrl: DEFAULT_AD_POSTER_URL,
+  customAdText: '',
   adminEmail: 'contact@darcom.tn',
   brandIconUrl: DEFAULT_BRAND_ICON_URL,
 };
 
 let memorySettings: PlatformSettings = { ...DEFAULT_PLATFORM_SETTINGS };
+
+export function getActiveAdImageUrl(): string {
+  return memorySettings.customAdImageUrl?.trim() || DEFAULT_AD_POSTER_URL;
+}
 
 export function getPublicShareOrigin(): string {
   const configured = memorySettings.promoShareUrl;
@@ -241,18 +251,25 @@ export function loadPlatformSettings(): PlatformSettings {
         const resolvedWelcome = replaceLegacyPlatformUrls(
           parsed.whatsappWelcomeMessage?.trim() || DEFAULT_WHATSAPP_WELCOME_AR
         );
+        const resolvedAdImage = parsed.customAdImageUrl?.trim() || DEFAULT_AD_POSTER_URL;
+        const resolvedAdText = parsed.customAdText
+          ? replaceLegacyPlatformUrls(parsed.customAdText, resolvedShareUrl)
+          : '';
         const migrated: PlatformSettings = {
           ...DEFAULT_PLATFORM_SETTINGS,
           ...parsed,
           whatsappWelcomeMessage: resolvedWelcome,
           promoShareUrl: resolvedShareUrl,
+          customAdImageUrl: resolvedAdImage,
+          customAdText: resolvedAdText,
           brandIconUrl: resolvedIcon,
         };
         memorySettings = migrated;
         if (
           parsed.promoShareUrl !== resolvedShareUrl ||
           parsed.whatsappWelcomeMessage !== resolvedWelcome ||
-          parsed.brandIconUrl !== resolvedIcon
+          parsed.brandIconUrl !== resolvedIcon ||
+          parsed.customAdText !== resolvedAdText
         ) {
           window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(migrated));
         }
@@ -266,9 +283,12 @@ export function loadPlatformSettings(): PlatformSettings {
 }
 
 export function savePlatformSettings(settings: PlatformSettings): PlatformSettings {
-  const resolvedShareUrl = isLegacyPlatformOrigin(settings.promoShareUrl)
+  const rawShareUrl = settings.promoShareUrl?.trim();
+  const normalizedShareUrl =
+    rawShareUrl && !/^https?:\/\//i.test(rawShareUrl) ? `https://${rawShareUrl}` : rawShareUrl;
+  const resolvedShareUrl = isLegacyPlatformOrigin(normalizedShareUrl)
     ? OFFICIAL_PROMO_SHARE_URL
-    : settings.promoShareUrl!.trim();
+    : normalizedShareUrl!;
   const sanitized: PlatformSettings = {
     beneficiaryName: settings.beneficiaryName.trim() || DEFAULT_PLATFORM_SETTINGS.beneficiaryName,
     bankRIB: settings.bankRIB.trim() || DEFAULT_PLATFORM_SETTINGS.bankRIB,
@@ -276,9 +296,12 @@ export function savePlatformSettings(settings: PlatformSettings): PlatformSettin
     supportPhone: settings.supportPhone.trim() || DEFAULT_PLATFORM_SETTINGS.supportPhone,
     whatsappPhone: settings.whatsappPhone.trim() || DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
     whatsappWelcomeMessage: replaceLegacyPlatformUrls(
-      settings.whatsappWelcomeMessage?.trim() || DEFAULT_WHATSAPP_WELCOME_AR
+      settings.whatsappWelcomeMessage?.trim() || DEFAULT_WHATSAPP_WELCOME_AR,
+      resolvedShareUrl
     ),
     promoShareUrl: resolvedShareUrl,
+    customAdImageUrl: settings.customAdImageUrl?.trim() || DEFAULT_AD_POSTER_URL,
+    customAdText: settings.customAdText !== undefined ? settings.customAdText : memorySettings.customAdText || '',
     adminEmail: settings.adminEmail.trim() || DEFAULT_PLATFORM_SETTINGS.adminEmail,
     brandIconUrl: settings.brandIconUrl?.trim() || DEFAULT_BRAND_ICON_URL,
   };
@@ -291,4 +314,49 @@ export function savePlatformSettings(settings: PlatformSettings): PlatformSettin
     // Keep memory fallback
   }
   return sanitized;
+}
+
+export function compressAdImageToDataUrl(file: File, maxDimension = 1280): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read image file'));
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (!result) {
+        reject(new Error('Empty image result'));
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => resolve(result);
+      img.onload = () => {
+        try {
+          let { width, height } = img;
+          if (width > maxDimension || height > maxDimension) {
+            if (width >= height) {
+              height = Math.round((height * maxDimension) / width);
+              width = maxDimension;
+            } else {
+              width = Math.round((width * maxDimension) / height);
+              height = maxDimension;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(result);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.88);
+          resolve(compressed || result);
+        } catch {
+          resolve(result);
+        }
+      };
+      img.src = result;
+    };
+    reader.readAsDataURL(file);
+  });
 }

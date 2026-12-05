@@ -10,7 +10,6 @@ import {
   loadComprehensivePromo,
 } from '../utils/promoStorage';
 import { SafeImage } from './SafeImage';
-import { SocialPublishBar } from './SocialPublishBar';
 import {
   X,
   Megaphone,
@@ -30,7 +29,6 @@ import {
   DEFAULT_BRAND_ICON_URL,
   DEFAULT_PLATFORM_SETTINGS,
   buildWhatsAppHref,
-  getPublicShareUrl,
 } from '../utils/platformSettings';
 
 interface PublicPromoPageProps {
@@ -455,25 +453,6 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
                 </div>
               ))}
             </div>
-          </div>
-
-          {/* Share Promo Section */}
-          <div className="bg-white rounded-2xl p-5 border border-sky-200 space-y-3">
-            <span className="block text-xs font-extrabold text-slate-800">
-              {language === 'ar'
-                ? 'شارك العرض التفاعلي لداركم مع أصدقائك:'
-                : 'Partagez cette page promotionnelle :'}
-            </span>
-            <SocialPublishBar
-              language={language}
-              shareText={
-                language === 'ar'
-                  ? `${promo.headline.ar} — ${promo.description.ar}\nللتواصل والاستفسار مباشرة عبر واتساب: ${buildWhatsAppHref(whatsappPhone, undefined, language)}`
-                  : `${promo.headline.fr} — ${promo.description.fr}\nContact direct WhatsApp : ${buildWhatsAppHref(whatsappPhone, undefined, language)}`
-              }
-              shareUrl={getPublicShareUrl('/?promo=1')}
-              compact
-            />
           </div>
 
           {/* Quick Footer Action */}

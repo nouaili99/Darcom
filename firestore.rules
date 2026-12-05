@@ -1,0 +1,88 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 4 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Strict Single-Owner Admin Gate (only verified nouailikamel99@gmail.com)
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'nouailikamel99@gmail.com';
+    }
+
+    function isValidPlatformVisit(data) {
+      return data.keys().hasAll(['visitorId', 'source', 'page', 'deviceType', 'language', 'dateKey', 'createdAt']) &&
+        data.keys().hasOnly(['visitorId', 'source', 'page', 'deviceType', 'language', 'dateKey', 'createdAt']) &&
+        data.visitorId is string &&
+        data.visitorId.size() >= 4 &&
+        data.visitorId.size() <= 64 &&
+        data.visitorId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.source is string &&
+        data.source.size() <= 32 &&
+        data.source in ['facebook', 'whatsapp', 'telegram', 'instagram', 'tiktok', 'x', 'google', 'bitly', 'direct', 'other'] &&
+        data.page is string &&
+        data.page.size() <= 32 &&
+        data.page in ['home', 'promo', 'customer', 'provider'] &&
+        data.deviceType is string &&
+        data.deviceType.size() <= 16 &&
+        data.deviceType in ['mobile', 'tablet', 'desktop'] &&
+        data.language is string &&
+        data.language.size() <= 4 &&
+        data.language in ['ar', 'fr'] &&
+        data.dateKey is string &&
+        data.dateKey.size() == 10 &&
+        data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        data.email is string &&
+        data.email == 'nouailikamel99@gmail.com' &&
+        data.role is string &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    // Anonymized Platform Visits Collection (Append-only by guests, read/delete strictly by sole Admin)
+    match /platform_visits/{visitId} {
+      allow get: if isAdmin() && isValidId(visitId);
+      allow list: if isAdmin();
+      allow create: if isValidId(visitId) &&
+        isValidPlatformVisit(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(visitId);
+    }
+
+    // Sole-Owner Admin RBAC Collection
+    match /admins/{userId} {
+      allow get: if isAdmin() && request.auth.uid == userId && isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        isValidAdminUser(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+  }
+}

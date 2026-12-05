@@ -1,8 +1,42 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Language, AdminStats, ServiceOrder, TunisianGovernorate } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_ADMIN_STATS } from '../data/mockData';
-import { LayoutDashboard, TrendingUp, Users, ShieldCheck, AlertTriangle, CheckCircle2, XCircle, DollarSign, Award, Sparkles, Lock, Copy, Check, KeyRound, Eye, EyeOff, Megaphone, Send, Trash2, Building, Phone, Mail, MessageCircle, Globe } from 'lucide-react';
+import {
+  LayoutDashboard,
+  TrendingUp,
+  Users,
+  ShieldCheck,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  DollarSign,
+  Award,
+  Sparkles,
+  Lock,
+  Copy,
+  Check,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Megaphone,
+  Send,
+  Trash2,
+  Building,
+  Phone,
+  Mail,
+  MessageCircle,
+  Globe,
+  Image as ImageIcon,
+  Upload,
+  Download,
+  RotateCcw,
+  Link2,
+  QrCode,
+  Save,
+  Eraser,
+  PlusCircle,
+} from 'lucide-react';
 import {
   normalizeAdminPassword,
   hasAdminPassword,
@@ -12,18 +46,23 @@ import {
   saveAdminPassword,
   saveAdminRecoveryKey,
 } from '../utils/adminAuth';
-import { SocialPublishBar } from './SocialPublishBar';
 import {
   PlatformSettings,
   DEFAULT_PLATFORM_SETTINGS,
+  DEFAULT_AD_POSTER_URL,
   DEFAULT_WHATSAPP_WELCOME_AR,
   OFFICIAL_PROMO_SHARE_URL,
   buildWhatsAppHref,
   buildDefaultWhatsAppWelcome,
+  compressAdImageToDataUrl,
+  getActiveAdImageUrl,
   getPublicShareUrl,
   replaceLegacyPlatformUrls,
 } from '../utils/platformSettings';
 import { AdminPromoManager } from './AdminPromoManager';
+import { SafeImage } from './SafeImage';
+import { SocialPublishBar } from './SocialPublishBar';
+import { AdminVisitorStatsSection } from './AdminVisitorStatsSection';
 
 interface AdminViewProps {
   language: Language;
@@ -135,19 +174,127 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [pinFeedback, setPinFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [newRecoveryKeyDisplay, setNewRecoveryKeyDisplay] = useState<string | null>(null);
 
-  const officialShareLink = getPublicShareUrl();
-  const whatsappAdLink = buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language);
-  const [socialPostText, setSocialPostText] = useState(
-    language === 'ar'
-      ? `منصة داركم DARCOM في تونس 🇹🇳 — احجز أفضل الحرفيين والمقاولين المعتمدين في السباكة، الكهرباء، التكييف، والبناء مع ضمان الجودة.\n🔗 رابط المنصة المباشر: ${officialShareLink}\n💬 للتواصل المباشر عبر واتساب: ${whatsappAdLink}`
-      : `DARCOM Tunisie 🇹🇳 — Réservez des artisans et entrepreneurs vérifiés (plomberie, électricité, clim, bâtiment).\n🔗 Lien direct : ${officialShareLink}\n💬 Contact direct WhatsApp : ${whatsappAdLink}`
+  const initialShareLink = platformSettings.promoShareUrl?.trim() || getPublicShareUrl();
+  const buildDefaultAdText = (linkUrl: string) => {
+    const waLink = buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language);
+    return language === 'ar'
+      ? `منصة داركم DARCOM في تونس 🇹🇳 — احجز أفضل الحرفيين والمقاولين المعتمدين في السباكة، الكهرباء، التكييف، والبناء مع ضمان الجودة.\n🔗 رابط المنصة المباشر: ${linkUrl}\n💬 للتواصل المباشر عبر واتساب: ${waLink}`
+      : `DARCOM Tunisie 🇹🇳 — Réservez des artisans et entrepreneurs vérifiés (plomberie, électricité, clim, bâtiment).\n🔗 Lien direct : ${linkUrl}\n💬 Contact direct WhatsApp : ${waLink}`;
+  };
+
+  const [adImageDraft, setAdImageDraft] = useState<string>(
+    platformSettings.customAdImageUrl?.trim() || getActiveAdImageUrl()
   );
+  const [adUrlDraft, setAdUrlDraft] = useState<string>(initialShareLink);
+  const [adTextDraft, setAdTextDraft] = useState<string>(
+    platformSettings.customAdText && platformSettings.customAdText.trim() !== ''
+      ? replaceLegacyPlatformUrls(platformSettings.customAdText, initialShareLink)
+      : buildDefaultAdText(initialShareLink)
+  );
+  const [isCompressingAdImage, setIsCompressingAdImage] = useState(false);
+
   const [announcementDraft, setAnnouncementDraft] = useState(
     replaceLegacyPlatformUrls(platformAnnouncement || '')
   );
   const [publishedLogs, setPublishedLogs] = useState<Array<{ id: string; text: string; date: string }>>([]);
   const [settingsDraft, setSettingsDraft] = useState<PlatformSettings>(platformSettings);
   const [settingsSavedMsg, setSettingsSavedMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSettingsDraft(platformSettings);
+    setAdImageDraft(platformSettings.customAdImageUrl?.trim() || DEFAULT_AD_POSTER_URL);
+    setAdUrlDraft(platformSettings.promoShareUrl?.trim() || OFFICIAL_PROMO_SHARE_URL);
+  }, [platformSettings]);
+
+  const AD_IMAGE_PRESETS: Array<{ url: string; labelAr: string; labelFr: string }> = [
+    { url: '/darcom-ad-poster.jpg', labelAr: 'البوستر الدعائي الرسمي', labelFr: 'Affiche Promo' },
+    { url: '/darcom-icon-3d.jpg', labelAr: 'أيقونة داركم 3D', labelFr: 'Icône 3D' },
+    { url: '/src/assets/images/darcom_ad_poster_bg_1796406120413.jpg', labelAr: 'الخلفية المعمارية', labelFr: 'Fond Architectural' },
+    { url: '/src/assets/images/darcom_promo_hero_1796147106796.jpg', labelAr: 'صورة عرض المنصة', labelFr: 'Visuel Plateforme' },
+  ];
+
+  const normalizeAdUrl = (raw: string): string => {
+    const trimmed = raw.trim();
+    if (!trimmed) return OFFICIAL_PROMO_SHARE_URL;
+    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  };
+
+  const applyStudioChanges = (overrides?: {
+    imageUrl?: string;
+    shareUrl?: string;
+    adText?: string;
+    toastText?: string;
+  }) => {
+    const nextImage = overrides?.imageUrl ?? (adImageDraft.trim() || DEFAULT_AD_POSTER_URL);
+    const nextUrl = normalizeAdUrl(overrides?.shareUrl ?? adUrlDraft);
+    const nextText = overrides?.adText !== undefined ? overrides.adText : adTextDraft;
+
+    setAdImageDraft(nextImage);
+    setAdUrlDraft(nextUrl);
+    if (overrides?.adText !== undefined) {
+      setAdTextDraft(overrides.adText);
+    }
+
+    const updatedSettings: PlatformSettings = {
+      ...settingsDraft,
+      customAdImageUrl: nextImage,
+      promoShareUrl: nextUrl,
+      customAdText: nextText,
+    };
+    setSettingsDraft(updatedSettings);
+    if (onUpdatePlatformSettings) {
+      onUpdatePlatformSettings(updatedSettings);
+    }
+
+    if (overrides?.toastText) {
+      showToast('success', overrides.toastText);
+    }
+  };
+
+  const handleUploadCustomAdImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsCompressingAdImage(true);
+    try {
+      const dataUrl = await compressAdImageToDataUrl(file, 1280);
+      applyStudioChanges({
+        imageUrl: dataUrl,
+        toastText:
+          language === 'ar'
+            ? 'تم تغيير وحفظ صورة الإعلان الخاصة بك بنجاح!'
+            : 'Image publicitaire mise à jour et enregistrée !',
+      });
+    } catch {
+      showToast(
+        'warning',
+        language === 'ar'
+          ? 'تعذر قراءة الصورة المختارة، يرجى اختيار ملف صورة صالح.'
+          : 'Impossible de charger cette image.'
+      );
+    } finally {
+      setIsCompressingAdImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleApplyNewAdUrl = () => {
+    const prevUrl = (platformSettings.promoShareUrl || OFFICIAL_PROMO_SHARE_URL).trim();
+    const nextUrl = normalizeAdUrl(adUrlDraft);
+    let updatedText = replaceLegacyPlatformUrls(adTextDraft, nextUrl);
+    if (prevUrl && prevUrl !== nextUrl && updatedText.includes(prevUrl)) {
+      updatedText = updatedText.split(prevUrl).join(nextUrl);
+    } else if (updatedText.trim() && !updatedText.includes(nextUrl)) {
+      updatedText = `${updatedText.trim()}\n🔗 ${nextUrl}`;
+    }
+    applyStudioChanges({
+      shareUrl: nextUrl,
+      adText: updatedText,
+      toastText:
+        language === 'ar'
+          ? 'تم حفظ وتطبيق عنوان الرابط الجديد في المنصة والإعلان!'
+          : 'Nouveau lien enregistré et appliqué partout !',
+    });
+  };
 
   const handleSavePlatformSettingsForm = (e: React.FormEvent) => {
     e.preventDefault();
@@ -291,6 +438,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
         onOpenPublicPromo={onOpenPublicPromo || (() => {})}
         onOpenShareQR={onOpenShareQR}
         whatsappPhone={platformSettings.whatsappPhone}
+        customAdImageUrl={platformSettings.customAdImageUrl}
+        customShareUrl={platformSettings.promoShareUrl}
       />
 
       {/* KPI Cards Grid */}
@@ -344,88 +493,323 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
       </div>
 
-      {/* Admin Social Media & Platform Publishing Center */}
-      <section className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Real Platform Visitor Statistics Space (Admin Only) */}
+      <AdminVisitorStatsSection language={language} />
+
+      {/* Exclusive Admin Private Ad, Image & Link Studio */}
+      <section className="bg-white rounded-3xl p-6 sm:p-8 border border-sky-200 shadow-sm space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 text-white flex items-center justify-center shadow-md shadow-orange-600/20">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#0284C7] to-orange-500 text-white flex items-center justify-center shadow-md shadow-sky-600/20 flex-shrink-0">
               <Megaphone className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-lg text-slate-900">
-                {language === 'ar' ? 'مركز النشر والترويج عبر أدوات التواصل الاجتماعي' : 'Centre de Publication & Réseaux Sociaux'}
-              </h3>
-              <p className="text-xs text-slate-500">
+              <h3 className="font-extrabold text-lg text-slate-900">
                 {language === 'ar'
-                  ? 'انشر حملات المنصة مباشرة على واتساب وفيسبوك وتيليغرام وإنستغرام، أو انشر إعلاناً رسمياً يظهر لجميع الزوار.'
-                  : 'Publiez vos campagnes sur WhatsApp, Facebook, Telegram, Instagram ou publiez une annonce officielle sur la plateforme.'}
+                  ? 'مساحة الإدارة الخاصة للإعلان والنشر عبر وسائل التواصل الاجتماعي'
+                  : 'Espace Privé Admin : Publicité & Réseaux Sociaux'}
+              </h3>
+              <p className="text-xs text-slate-600">
+                {language === 'ar'
+                  ? 'مساحة حصرية للإدارة فقط: غيّر صورة الإعلان أو عنوان الرابط واكتب النص الذي تريده، ثم انشر مباشرة عبر أزرار التواصل الاجتماعي والإعلان أدناه أو انسخه للنشر اليدوي.'
+                  : 'Réservé à l’admin : modifiez l’image, le lien et le texte librement, puis publiez directement via les boutons sociaux ci-dessous.'}
               </p>
+            </div>
+          </div>
+
+          {onOpenShareQR && (
+            <button
+              type="button"
+              onClick={onOpenShareQR}
+              className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shadow-sm"
+            >
+              <QrCode className="w-4 h-4 text-amber-400" />
+              <span>{language === 'ar' ? 'معاينة رمز QR للرابط' : 'Aperçu QR du lien'}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Column 1: Ad Image Switcher & Uploader */}
+          <div className="lg:col-span-5 bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <ImageIcon className="w-4 h-4 text-[#0284C7]" />
+                <span>{language === 'ar' ? '1. صورة الإعلان الحالية' : '1. Image de l’annonce'}</span>
+              </h4>
+              <button
+                type="button"
+                onClick={() =>
+                  applyStudioChanges({
+                    imageUrl: DEFAULT_AD_POSTER_URL,
+                    toastText:
+                      language === 'ar'
+                        ? 'تمت استعادة صورة الإعلان الافتراضية.'
+                        : 'Image par défaut restaurée.',
+                  })
+                }
+                className="text-xs font-bold text-[#0284C7] hover:text-[#0369A1] flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{language === 'ar' ? 'استعادة الافتراضي' : 'Par défaut'}</span>
+              </button>
+            </div>
+
+            <div className="rounded-2xl overflow-hidden border border-slate-200 bg-white aspect-square max-h-64 w-full flex items-center justify-center shadow-inner">
+              <SafeImage
+                src={adImageDraft}
+                alt={language === 'ar' ? 'صورة إعلان داركم' : 'Visuel annonce DARCOM'}
+                fallbackLabel="DARCOM"
+                className="w-full h-full object-contain bg-slate-100"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold cursor-pointer shadow-sm transition-colors text-center">
+                <Upload className="w-4 h-4 flex-shrink-0" />
+                <span>
+                  {isCompressingAdImage
+                    ? language === 'ar'
+                      ? 'جاري التحميل...'
+                      : 'Chargement...'
+                    : language === 'ar'
+                      ? 'رفع صورة من جهازي'
+                      : 'Importer image'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleUploadCustomAdImage}
+                  className="hidden"
+                />
+              </label>
+
+              <a
+                href={adImageDraft}
+                download="darcom-ad-image.jpg"
+                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition-colors text-center"
+              >
+                <Download className="w-4 h-4 flex-shrink-0" />
+                <span>{language === 'ar' ? 'تنزيل الصورة على جهازي' : 'Télécharger image'}</span>
+              </a>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <span className="block text-[11px] font-bold text-slate-600">
+                {language === 'ar' ? 'أو اختر صورة جاهزة من مكتبة داركم:' : 'Ou choisir un visuel prêt :'}
+              </span>
+              <div className="grid grid-cols-4 gap-2">
+                {AD_IMAGE_PRESETS.map((preset) => {
+                  const isActive = adImageDraft === preset.url;
+                  return (
+                    <button
+                      key={preset.url}
+                      type="button"
+                      onClick={() =>
+                        applyStudioChanges({
+                          imageUrl: preset.url,
+                          toastText:
+                            language === 'ar'
+                              ? `تم اختيار "${preset.labelAr}" وحفظها كصورة الإعلان.`
+                              : `Visuel "${preset.labelFr}" sélectionné.`,
+                        })
+                      }
+                      title={language === 'ar' ? preset.labelAr : preset.labelFr}
+                      className={`rounded-xl overflow-hidden border-2 aspect-square transition-all cursor-pointer bg-white ${
+                        isActive
+                          ? 'border-orange-500 ring-2 ring-orange-400/50 scale-[1.03]'
+                          : 'border-slate-200 hover:border-sky-400'
+                      }`}
+                    >
+                      <SafeImage
+                        src={preset.url}
+                        alt={language === 'ar' ? preset.labelAr : preset.labelFr}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Column 2: Custom URL + Free-form Ad Text Studio */}
+          <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+            {/* Step 2: Editable Redirect / Platform URL */}
+            <div className="bg-sky-50/70 rounded-2xl p-4 sm:p-5 border border-sky-200 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                  <Link2 className="w-4 h-4 text-[#0284C7]" />
+                  <span>
+                    {language === 'ar'
+                      ? '2. عنوان الرابط المباشر للإعلان والمنصة'
+                      : '2. Lien URL direct de l’annonce et plateforme'}
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => handleCopyText('studio-url-only', normalizeAdUrl(adUrlDraft))}
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-100 text-[#0284C7] border border-sky-300 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                >
+                  {copiedKey === 'studio-url-only' ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {copiedKey === 'studio-url-only'
+                      ? language === 'ar'
+                        ? 'تم نسخ الرابط!'
+                        : 'Lien copié !'
+                      : language === 'ar'
+                        ? 'نسخ الرابط فقط'
+                        : 'Copier le lien seul'}
+                  </span>
+                </button>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  type="url"
+                  dir="ltr"
+                  value={adUrlDraft}
+                  onChange={(e) => setAdUrlDraft(e.target.value)}
+                  placeholder={OFFICIAL_PROMO_SHARE_URL}
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-white border border-sky-300 text-slate-900 font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                />
+                <button
+                  type="button"
+                  onClick={handleApplyNewAdUrl}
+                  className="px-4 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm whitespace-nowrap"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>
+                    {language === 'ar' ? 'حفظ وتطبيق الرابط الجديد' : 'Enregistrer & appliquer'}
+                  </span>
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-600">
+                {language === 'ar'
+                  ? 'عند الضغط على "حفظ وتطبيق"، يتحدّث الرابط تلقائياً داخل نص الإعلان أدناه، رمز QR، وجميع روابط المنصة.'
+                  : 'En enregistrant, le nouveau lien est appliqué dans votre texte, le QR code et les paramètres.'}
+              </p>
+            </div>
+
+            {/* Step 3: Free-form Manual Ad Text */}
+            <div className="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-3 flex-1 flex flex-col">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-sm font-extrabold text-slate-900">
+                  {language === 'ar'
+                    ? '3. نص الإعلان الحر (اكتب ما تريد وانشره وحدك)'
+                    : '3. Texte libre de l’annonce (à publier vous-même)'}
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cleanUrl = normalizeAdUrl(adUrlDraft);
+                      setAdTextDraft((prev) =>
+                        prev.includes(cleanUrl)
+                          ? prev
+                          : prev.trim()
+                            ? `${prev.trim()}\n🔗 ${cleanUrl}`
+                            : cleanUrl
+                      );
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <PlusCircle className="w-3.5 h-3.5" />
+                    <span>{language === 'ar' ? 'إدراج الرابط الحالي في النص' : 'Insérer le lien'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdTextDraft('')}
+                    className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-red-50 text-slate-600 hover:text-red-700 border border-slate-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Eraser className="w-3.5 h-3.5" />
+                    <span>{language === 'ar' ? 'تفريغ النص لأكتب من الصفر' : 'Effacer pour rédiger'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <textarea
+                rows={5}
+                value={adTextDraft}
+                onChange={(e) => setAdTextDraft(e.target.value)}
+                placeholder={
+                  language === 'ar'
+                    ? 'اكتب هنا نص إعلانك بالطريقة التي تريدها...'
+                    : 'Écrivez votre annonce librement ici...'
+                }
+                className="w-full flex-1 px-4 py-3 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    applyStudioChanges({
+                      toastText:
+                        language === 'ar'
+                          ? 'تم حفظ الصورة والرابط والنص بنجاح!'
+                          : 'Image, lien et texte enregistrés !',
+                    })
+                  }
+                  className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  <Save className="w-4 h-4 text-amber-400" />
+                  <span>{language === 'ar' ? 'حفظ الصورة والرابط والنص' : 'Enregistrer tout'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleCopyText('studio-full-ad', adTextDraft)}
+                  className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-md"
+                >
+                  {copiedKey === 'studio-full-ad' ? (
+                    <Check className="w-4 h-4" />
+                  ) : (
+                    <Copy className="w-4 h-4" />
+                  )}
+                  <span>
+                    {copiedKey === 'studio-full-ad'
+                      ? language === 'ar'
+                        ? 'تم نسخ النص والرابط!'
+                        : 'Texte & lien copiés !'
+                      : language === 'ar'
+                        ? 'نسخ النص والرابط للنشر اليدوي'
+                        : 'Copier texte & lien (manuel)'}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Quick Campaign Templates */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-slate-500">
-            {language === 'ar' ? 'قوالب جاهزة:' : 'Modèles rapides :'}
-          </span>
-          <button
-            type="button"
-            onClick={() =>
-              setSocialPostText(
-                language === 'ar'
-                  ? `تحتاج سباك، كهربائي، فني تكييف أو مقاول بناء في تونس؟ اطلب خدمتك أو تواصل معنا مباشرة عبر الرابط: ${getPublicShareUrl()}\n💬 واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
-                  : `Besoin d’un plombier, électricien, frigoriste ou maçon en Tunisie ? Accédez à DARCOM : ${getPublicShareUrl()}\n💬 WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
-              )
-            }
-            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-xs font-bold border border-slate-200 transition-colors cursor-pointer"
-          >
-            {language === 'ar' ? 'حملة للزبائن' : 'Campagne Clients'}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              setSocialPostText(
-                language === 'ar'
-                  ? `حرفي أو مقاول في تونس؟ سجّل مجاناً في داركم DARCOM واحصل فوراً على ${defaultWelcomeBonus} د.ت رصيد ترحيبي! الرابط المباشر: ${getPublicShareUrl()}\n💬 للتواصل عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
-                  : `Artisan ou entrepreneur en Tunisie ? Inscrivez-vous sur DARCOM (${defaultWelcomeBonus} TND de bonus) : ${getPublicShareUrl()}\n💬 WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
-              )
-            }
-            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold border border-slate-200 transition-colors cursor-pointer"
-          >
-            {language === 'ar' ? 'دعوة المحترفين والحرفيين' : 'Recrutement Pros'}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              setSocialPostText(
-                language === 'ar'
-                  ? `عرض خاص في داركم DARCOM: زيارة معاينة هندسية وعرض سعر Devis مجاني لمشاريع البناء والترميم! 🔗 ${getPublicShareUrl()}\n💬 للاستفسار عبر واتساب: ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
-                  : `Offre spéciale DARCOM : visite technique et devis gratuit ! 🔗 ${getPublicShareUrl()}\n💬 Contact WhatsApp : ${buildWhatsAppHref(platformSettings.whatsappPhone, undefined, language)}`
-              )
-            }
-            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold border border-slate-200 transition-colors cursor-pointer"
-          >
-            {language === 'ar' ? 'حملة المقاولات والبناء' : 'Campagne BTP & Devis'}
-          </button>
-        </div>
-
-        {/* Social Post Composer & Share Buttons */}
-        <div className="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              {language === 'ar' ? 'نص المنشور الترويجي للنشر على الشبكات الاجتماعية:' : 'Texte de publication pour les réseaux sociaux :'}
-            </label>
-            <textarea
-              rows={3}
-              value={socialPostText}
-              onChange={(e) => setSocialPostText(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500"
-            />
+        {/* Step 4: Admin-Only Social Media & Advertising Buttons */}
+        <div className="bg-gradient-to-br from-slate-50 to-sky-50/70 rounded-2xl p-4 sm:p-5 border border-sky-200 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-orange-600" />
+                <span>
+                  {language === 'ar'
+                    ? '4. أزرار النشر على وسائل التواصل الاجتماعي والإعلان (حصرية للإدارة)'
+                    : '4. Boutons Réseaux Sociaux & Publicité (Admin uniquement)'}
+                </span>
+              </h4>
+              <p className="text-[11px] text-slate-600 mt-0.5">
+                {language === 'ar'
+                  ? 'تستخدم هذه الأزرار الصورة المختارة وعنوان الرابط والنص أعلاه مباشرة، وهي مخفية عن باقي المستخدمين.'
+                  : 'Ces boutons utilisent l’image, le lien et le texte configurés ci-dessus (masqués pour les utilisateurs).'}
+              </p>
+            </div>
           </div>
           <SocialPublishBar
             language={language}
-            shareText={socialPostText}
+            shareText={adTextDraft}
+            shareUrl={adUrlDraft}
+            customImageUrl={adImageDraft}
             onOpenQR={onOpenShareQR}
           />
         </div>
