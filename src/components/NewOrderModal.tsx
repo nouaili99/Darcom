@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Language, CategoryId, TunisianGovernorate, ServiceTrack, UrgencyLevel, ServiceOrder } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES } from '../data/mockData';
+import { BackButton } from './BackButton';
 import { X, BookOpen, MapPin, Wrench, Calendar, Clock, CheckCircle2, ArrowRight, ArrowLeft, ShieldCheck } from 'lucide-react';
 
 interface NewOrderModalProps {
@@ -98,13 +99,27 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <BackButton
+              language={language}
+              variant="glass"
+              compact
+              onClick={() => {
+                if (step > 1) {
+                  setStep((step - 1) as 1 | 2);
+                } else {
+                  onClose();
+                }
+              }}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Wizard Steps Bar */}

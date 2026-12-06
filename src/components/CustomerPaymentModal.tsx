@@ -19,6 +19,7 @@ import {
   buildWhatsAppHref,
 } from '../utils/platformSettings';
 import { SafeImage } from './SafeImage';
+import { BackButton } from './BackButton';
 
 interface CustomerPaymentModalProps {
   language: Language;
@@ -126,13 +127,21 @@ export const CustomerPaymentModal: React.FC<CustomerPaymentModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <BackButton
+              language={language}
+              variant="glass"
+              compact
+              onClick={onClose}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Payment Method Switcher */}

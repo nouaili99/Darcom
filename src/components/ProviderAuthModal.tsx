@@ -6,6 +6,7 @@ import { supabase } from '../services/supabaseClient';
 import { authenticateLocalProvider, registerLocalProvider } from '../utils/providerAuth';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
 import { SafeImage } from './SafeImage';
+import { BackButton } from './BackButton';
 import {
   X,
   Phone,
@@ -239,14 +240,22 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
               </span>
             </div>
 
-            <button
-              onClick={onClose}
-              type="button"
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 hover:text-white transition-colors cursor-pointer"
-              aria-label={t.close}
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              <BackButton
+                language={language}
+                variant="glass"
+                compact
+                onClick={onClose}
+              />
+              <button
+                onClick={onClose}
+                type="button"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 hover:text-white transition-colors cursor-pointer"
+                aria-label={t.close}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           {/* Stacked Top Editorial Title & Description */}

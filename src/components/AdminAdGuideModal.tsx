@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Language } from '../types/marketplace';
+import { BackButton } from './BackButton';
 import {
   X,
   BookOpen,
@@ -227,6 +228,12 @@ export const AdminAdGuideModal: React.FC<AdminAdGuideModalProps> = ({
                     : 'Copier le guide'}
               </span>
             </button>
+            <BackButton
+              language={language}
+              variant="glass"
+              compact
+              onClick={onClose}
+            />
             <button
               type="button"
               onClick={onClose}

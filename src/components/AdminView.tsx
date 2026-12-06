@@ -37,16 +37,19 @@ import {
   Eraser,
   PlusCircle,
   BookOpen,
+  Calendar,
+  RefreshCw,
+  Share2,
+  ExternalLink,
 } from 'lucide-react';
 import {
   normalizeAdminPassword,
   hasAdminPassword,
-  hasAdminRecoveryKey,
-  generateRecoveryKey,
   verifyAdminPassword,
   saveAdminPassword,
-  saveAdminRecoveryKey,
+  clearAdminPassword,
 } from '../utils/adminAuth';
+import { AUTHORIZED_ADMIN_EMAIL } from '../utils/visitorAnalytics';
 import {
   PlatformSettings,
   DEFAULT_PLATFORM_SETTINGS,
@@ -68,6 +71,8 @@ import { SafeImage } from './SafeImage';
 import { SocialPublishBar } from './SocialPublishBar';
 import { AdminVisitorStatsSection } from './AdminVisitorStatsSection';
 import { AdminAdGuideModal } from './AdminAdGuideModal';
+import { BackButton } from './BackButton';
+import { getDailyAdForToday } from '../utils/dailyAdEngine';
 
 interface AdminViewProps {
   language: Language;
@@ -75,6 +80,7 @@ interface AdminViewProps {
   defaultWelcomeBonus: number;
   setDefaultWelcomeBonus: (val: number) => void;
   onLockAdmin?: () => void;
+  onGoBack?: () => void;
   platformAnnouncement?: string | null;
   onPublishAnnouncement?: (msg: string | null) => void;
   onOpenShareQR?: () => void;
@@ -90,6 +96,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   defaultWelcomeBonus,
   setDefaultWelcomeBonus,
   onLockAdmin,
+  onGoBack,
   platformAnnouncement,
   onPublishAnnouncement,
   onOpenShareQR,
@@ -172,31 +179,37 @@ export const AdminView: React.FC<AdminViewProps> = ({
   };
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [hasLocalPin, setHasLocalPin] = useState<boolean>(() => hasAdminPassword());
   const [currentPinInput, setCurrentPinInput] = useState('');
   const [newPinInput, setNewPinInput] = useState('');
   const [confirmNewPinInput, setConfirmNewPinInput] = useState('');
   const [showPins, setShowPins] = useState(false);
   const [pinFeedback, setPinFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [newRecoveryKeyDisplay, setNewRecoveryKeyDisplay] = useState<string | null>(null);
 
   const initialShareLink = platformSettings.promoShareUrl?.trim() || getPublicShareUrl();
-  const buildDefaultAdText = (linkUrl: string) => {
-    const waShortLink = getAdDisplayWhatsAppUrl(platformSettings);
-    return language === 'ar'
-      ? `منصة داركم DARCOM في تونس 🇹🇳 — احجز أفضل الحرفيين والمقاولين المعتمدين في السباكة، الكهرباء، التكييف، والبناء مع ضمان الجودة.\n🔗 رابط المنصة المباشر: ${linkUrl}\n💬 للتواصل المباشر عبر واتساب: ${waShortLink}`
-      : `DARCOM Tunisie 🇹🇳 — Réservez des artisans et entrepreneurs vérifiés (plomberie, électricité, clim, bâtiment).\n🔗 Lien direct : ${linkUrl}\n💬 Contact direct WhatsApp : ${waShortLink}`;
-  };
+  const [autoDailyEnabled, setAutoDailyEnabled] = useState<boolean>(
+    () => platformSettings.autoDailyAdEnabled ?? true
+  );
+  const [dailyPreviewOffset, setDailyPreviewOffset] = useState<number>(0);
+  const [isPublishingDaily, setIsPublishingDaily] = useState<boolean>(false);
+
+  const initialDailyAd = getDailyAdForToday(language, platformSettings, 0);
 
   const [adImageDraft, setAdImageDraft] = useState<string>(
-    platformSettings.customAdImageUrl?.trim() || getActiveAdImageUrl()
+    (platformSettings.autoDailyAdEnabled ?? true)
+      ? initialDailyAd.imageUrl
+      : platformSettings.customAdImageUrl?.trim() || getActiveAdImageUrl()
   );
   const [adUrlDraft, setAdUrlDraft] = useState<string>(initialShareLink);
   const [adTextDraft, setAdTextDraft] = useState<string>(() => {
+    if (platformSettings.autoDailyAdEnabled ?? true) {
+      return initialDailyAd.adText;
+    }
     if (platformSettings.customAdText && platformSettings.customAdText.trim() !== '') {
       const cleaned = replaceLegacyPlatformUrls(platformSettings.customAdText, initialShareLink);
       return replaceLongWhatsAppUrls(cleaned, getAdDisplayWhatsAppUrl(platformSettings));
     }
-    return buildDefaultAdText(initialShareLink);
+    return initialDailyAd.adText;
   });
   const [isCompressingAdImage, setIsCompressingAdImage] = useState(false);
   const [activeAdTab, setActiveAdTab] = useState<'studio' | 'promoPage' | 'banner'>('studio');
@@ -209,11 +222,38 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [settingsDraft, setSettingsDraft] = useState<PlatformSettings>(platformSettings);
   const [settingsSavedMsg, setSettingsSavedMsg] = useState<string | null>(null);
 
+  const currentDailyAd = getDailyAdForToday(language, settingsDraft, dailyPreviewOffset);
+
   useEffect(() => {
     setSettingsDraft(platformSettings);
-    setAdImageDraft(platformSettings.customAdImageUrl?.trim() || DEFAULT_AD_POSTER_URL);
+    const nextAuto = platformSettings.autoDailyAdEnabled ?? true;
+    setAutoDailyEnabled(nextAuto);
     setAdUrlDraft(platformSettings.promoShareUrl?.trim() || OFFICIAL_PROMO_SHARE_URL);
+    if (!nextAuto) {
+      setAdImageDraft(platformSettings.customAdImageUrl?.trim() || DEFAULT_AD_POSTER_URL);
+    }
   }, [platformSettings]);
+
+  // Automatically sync today's image & ad copy whenever Auto-Daily is enabled, day changes, or language switches
+  useEffect(() => {
+    if (!autoDailyEnabled && dailyPreviewOffset === 0) return;
+    const generated = getDailyAdForToday(language, settingsDraft, dailyPreviewOffset);
+    setAdImageDraft(generated.imageUrl);
+    setAdTextDraft(generated.adText);
+    if (
+      dailyPreviewOffset === 0 &&
+      onUpdatePlatformSettings &&
+      platformSettings.lastAutoDailyAdDate !== generated.dateKey
+    ) {
+      onUpdatePlatformSettings({
+        ...settingsDraft,
+        autoDailyAdEnabled: true,
+        lastAutoDailyAdDate: generated.dateKey,
+        customAdImageUrl: generated.imageUrl,
+        customAdText: generated.adText,
+      });
+    }
+  }, [autoDailyEnabled, dailyPreviewOffset, language, settingsDraft.promoShareUrl, settingsDraft.whatsappPhone, settingsDraft.whatsappShortUrl]);
 
   const AD_IMAGE_PRESETS: Array<{ url: string; labelAr: string; labelFr: string }> = [
     { url: '/darcom-ad-poster.jpg', labelAr: 'البوستر الدعائي الرسمي', labelFr: 'Affiche Promo' },
@@ -232,16 +272,21 @@ export const AdminView: React.FC<AdminViewProps> = ({
     imageUrl?: string;
     shareUrl?: string;
     adText?: string;
+    autoDaily?: boolean;
     toastText?: string;
   }) => {
     const nextImage = overrides?.imageUrl ?? (adImageDraft.trim() || DEFAULT_AD_POSTER_URL);
     const nextUrl = normalizeAdUrl(overrides?.shareUrl ?? adUrlDraft);
     const nextText = overrides?.adText !== undefined ? overrides.adText : adTextDraft;
+    const nextAuto = overrides?.autoDaily !== undefined ? overrides.autoDaily : autoDailyEnabled;
 
     setAdImageDraft(nextImage);
     setAdUrlDraft(nextUrl);
     if (overrides?.adText !== undefined) {
       setAdTextDraft(overrides.adText);
+    }
+    if (overrides?.autoDaily !== undefined) {
+      setAutoDailyEnabled(overrides.autoDaily);
     }
 
     const updatedSettings: PlatformSettings = {
@@ -249,6 +294,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       customAdImageUrl: nextImage,
       promoShareUrl: nextUrl,
       customAdText: nextText,
+      autoDailyAdEnabled: nextAuto,
     };
     setSettingsDraft(updatedSettings);
     if (onUpdatePlatformSettings) {
@@ -257,6 +303,106 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
     if (overrides?.toastText) {
       showToast('success', overrides.toastText);
+    }
+  };
+
+  const handleToggleAutoDaily = () => {
+    const nextVal = !autoDailyEnabled;
+    if (nextVal) {
+      setDailyPreviewOffset(0);
+      const fresh = getDailyAdForToday(language, settingsDraft, 0);
+      applyStudioChanges({
+        imageUrl: fresh.imageUrl,
+        adText: fresh.adText,
+        autoDaily: true,
+        toastText:
+          language === 'ar'
+            ? 'تم تفعيل التجديد التلقائي اليومي للنص والصورة!'
+            : 'Renouvellement automatique quotidien activé !',
+      });
+    } else {
+      applyStudioChanges({
+        autoDaily: false,
+        toastText:
+          language === 'ar'
+            ? 'تم التحويل إلى الوضع اليدوي لتعديل النص والصورة كما تشاء.'
+            : 'Mode manuel activé pour personnaliser votre annonce.',
+      });
+    }
+  };
+
+  const handleOneClickPublishDailyAd = async () => {
+    setIsPublishingDaily(true);
+    try {
+      const targetText = adTextDraft.trim() || currentDailyAd.adText;
+      const targetUrl = normalizeAdUrl(adUrlDraft || currentDailyAd.interactiveUrl);
+      const targetImage = adImageDraft || currentDailyAd.imageUrl;
+
+      // Save latest active ad & update top banner announcement optionally
+      applyStudioChanges({
+        imageUrl: targetImage,
+        shareUrl: targetUrl,
+        adText: targetText,
+      });
+
+      // Copy ready-to-paste ad + interactive link immediately
+      handleCopyText('daily-oneclick', targetText);
+
+      // Attempt 1-click Web Share with image file when supported by browser/device
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          let sharedWithFile = false;
+          if (targetImage && typeof navigator.canShare === 'function') {
+            const resp = await fetch(targetImage);
+            const blob = await resp.blob();
+            const mime = blob.type || 'image/jpeg';
+            const ext = mime.includes('png') ? 'png' : 'jpg';
+            const imageFile = new File([blob], `darcom-daily-${currentDailyAd.dateKey}.${ext}`, {
+              type: mime,
+            });
+            const sharePayload: ShareData = {
+              title: currentDailyAd.template.headline[language],
+              text: targetText,
+              url: targetUrl,
+              files: [imageFile],
+            };
+            if (navigator.canShare(sharePayload)) {
+              await navigator.share(sharePayload);
+              sharedWithFile = true;
+            }
+          }
+          if (!sharedWithFile) {
+            await navigator.share({
+              title: currentDailyAd.template.headline[language],
+              text: targetText,
+              url: targetUrl,
+            });
+          }
+          showToast(
+            'success',
+            language === 'ar'
+              ? 'تم إرسال إعلان اليوم مع الصورة والرابط التفاعلي للنشر بنجاح!'
+              : 'Annonce du jour partagée avec image et lien interactif !'
+          );
+          return;
+        } catch {
+          // User closed share sheet or desktop fallback
+        }
+      }
+
+      // Publish live announcement headline on platform banner as instant internal boost too
+      if (onPublishAnnouncement) {
+        onPublishAnnouncement(`${currentDailyAd.template.headline[language]} — ${targetUrl}`);
+      }
+
+      showToast(
+        'success',
+        language === 'ar'
+          ? 'تم نسخ نص إعلان اليوم مع الرابط التفاعلي وتحديث شريط المنصة! اختر شبكتك بالأسفل للنشر فوراً.'
+          : 'Texte & lien interactif copiés et bandeau mis à jour ! Cliquez sur le réseau souhaité.'
+      );
+    } finally {
+      setIsPublishingDaily(false);
     }
   };
 
@@ -366,25 +512,28 @@ export const AdminView: React.FC<AdminViewProps> = ({
     }
 
     await saveAdminPassword(newPinNormalized);
+    setHasLocalPin(true);
     setCurrentPinInput('');
     setNewPinInput('');
     setConfirmNewPinInput('');
     setPinFeedback({
       type: 'success',
-      text: language === 'ar' ? 'تم تشفير وتحديث كلمة سر الإدارة بنجاح! سيتم اعتمادها عند الدخول القادم.' : 'Mot de passe administrateur chiffré et mis à jour avec succès !',
+      text: language === 'ar' ? 'تم تشفير وحفظ كلمة السر السريعة لهذا المتصفح بنجاح.' : 'Mot de passe local enregistré et chiffré avec succès !',
     });
   };
 
-  const handleGenerateNewRecoveryKey = async () => {
-    const freshKey = generateRecoveryKey();
-    await saveAdminRecoveryKey(freshKey);
-    setNewRecoveryKeyDisplay(freshKey);
+  const handleClearLocalAdminPin = () => {
+    clearAdminPassword();
+    setHasLocalPin(false);
+    setCurrentPinInput('');
+    setNewPinInput('');
+    setConfirmNewPinInput('');
     setPinFeedback({
       type: 'success',
       text:
         language === 'ar'
-          ? 'تم توليد مفتاح استرداد سري جديد! احفظه الآن في مكان آمن ولن يظهر بعد إغلاق الجلسة.'
-          : 'Nouvelle clé de récupération générée ! Sauvegardez-la en lieu sûr.',
+          ? 'تم مسح كلمة السر المحلية بنجاح — سيعتمد الدخول على حساب Google المعتمد فقط.'
+          : 'Mot de passe local supprimé : connexion uniquement via Google Admin.',
     });
   };
 
@@ -430,15 +579,23 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </p>
         </div>
 
-        {onLockAdmin && (
-          <button
-            onClick={onLockAdmin}
-            className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md shadow-red-600/20 transition-all self-start sm:self-auto cursor-pointer"
-          >
-            <Lock className="w-4 h-4" />
-            <span>{t.adminLockBtn}</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          {onGoBack && (
+            <BackButton
+              language={language}
+              onClick={onGoBack}
+            />
+          )}
+          {onLockAdmin && (
+            <button
+              onClick={onLockAdmin}
+              className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md shadow-red-600/20 transition-all cursor-pointer"
+            >
+              <Lock className="w-4 h-4" />
+              <span>{t.adminLockBtn}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* KPI Cards Grid */}
@@ -585,6 +742,162 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
         {activeAdTab === 'studio' && (
           <div className="space-y-6">
+            {/* Auto-Rotating Daily Ad Campaign Card + 1-Click Publish */}
+            <div className="bg-gradient-to-br from-[#0369A1] via-[#0284C7] to-[#0EA5E9] rounded-3xl p-5 sm:p-6 text-white shadow-xl border border-sky-300/40 space-y-5">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 border border-white/30 text-amber-200 text-xs font-extrabold">
+                      <Calendar className="w-3.5 h-3.5 text-amber-300" />
+                      <span>
+                        {language === 'ar'
+                          ? `حملة اليوم التلقائية (${currentDailyAd.dateLabel})`
+                          : `Campagne Auto du Jour (${currentDailyAd.dateLabel})`}
+                      </span>
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-emerald-100 text-[11px] font-extrabold">
+                      {language === 'ar'
+                        ? `التصميم ${currentDailyAd.daySlotNumber} / ${currentDailyAd.totalSlots} — يتغيّر كل يوم`
+                        : `Thème ${currentDailyAd.daySlotNumber}/${currentDailyAd.totalSlots} — Rotation 24h`}
+                    </span>
+                  </div>
+                  <h4 className="text-lg sm:text-xl font-extrabold text-white">
+                    {currentDailyAd.template.headline[language]}
+                  </h4>
+                  <p className="text-xs text-sky-50 leading-relaxed">
+                    {language === 'ar'
+                      ? `الموضوع اليومي: ${currentDailyAd.template.theme.ar} — يحتوي تلقائياً على صورة اليوم، النص الإشهاري، والرابط التفاعلي للمنصة (${currentDailyAd.interactiveUrl}).`
+                      : `Thème du jour : ${currentDailyAd.template.theme.fr} — inclut l’image, le texte et votre lien interactif (${currentDailyAd.interactiveUrl}).`}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleToggleAutoDaily}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
+                      autoDailyEnabled
+                        ? 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-300/40 shadow-sm'
+                        : 'bg-white/15 hover:bg-white/25 text-white border-white/30'
+                    }`}
+                  >
+                    {autoDailyEnabled
+                      ? language === 'ar'
+                        ? '✓ التغيير اليومي التلقائي مفعّل'
+                        : '✓ Rotation auto active'
+                      : language === 'ar'
+                        ? 'تفعيل التغيير اليومي التلقائي'
+                        : 'Activer rotation auto'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDailyPreviewOffset((prev) => (prev + 1) % 7)}
+                    className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>
+                      {language === 'ar' ? 'معاينة حملة يوم آخر' : 'Tester un autre jour'}
+                    </span>
+                  </button>
+
+                  {dailyPreviewOffset !== 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setDailyPreviewOffset(0)}
+                      className="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer transition-colors"
+                    >
+                      {language === 'ar' ? 'العودة لإعلان اليوم' : 'Revenir à aujourd’hui'}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Preview Strip: Today's Auto Image + Interactive Link + 1-Click Publish Buttons */}
+              <div className="bg-slate-950/35 border border-white/20 rounded-2xl p-4 flex flex-col md:flex-row items-center gap-4">
+                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border-2 border-amber-300/80 bg-white flex-shrink-0 shadow-lg">
+                  <SafeImage
+                    src={adImageDraft}
+                    alt={currentDailyAd.template.imageLabel[language]}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+
+                <div className="flex-1 w-full space-y-3 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="px-2.5 py-1 rounded-lg bg-white/15 text-amber-200 font-bold">
+                      {currentDailyAd.template.badge[language]}
+                    </span>
+                    <a
+                      href={normalizeAdUrl(adUrlDraft)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      dir="ltr"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-900/75 hover:bg-slate-900 text-sky-200 hover:text-white font-mono text-xs font-bold border border-sky-300/30 transition-colors"
+                    >
+                      <Link2 className="w-3.5 h-3.5 text-amber-300" />
+                      <span>{normalizeAdUrl(adUrlDraft)}</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+
+                  <p className="text-xs text-sky-50 line-clamp-3 whitespace-pre-line leading-relaxed bg-white/10 rounded-xl p-3 border border-white/15">
+                    {adTextDraft}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isPublishingDaily}
+                      onClick={() => void handleOneClickPublishDailyAd()}
+                      className="px-5 py-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-orange-600/30 flex items-center gap-2 cursor-pointer transition-all disabled:opacity-60"
+                    >
+                      <Share2 className="w-4 h-4" />
+                      <span>
+                        {isPublishingDaily
+                          ? language === 'ar'
+                            ? 'جاري تجهيز النشر...'
+                            : 'Préparation...'
+                          : language === 'ar'
+                            ? 'نشر إعلان اليوم بضغطة زر الآن'
+                            : 'Publier l’annonce du jour en 1 clic'}
+                      </span>
+                    </button>
+
+                    <a
+                      href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+                        normalizeAdUrl(adUrlDraft)
+                      )}&quote=${encodeURIComponent(adTextDraft)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2.5 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-md transition-colors"
+                    >
+                      <span>{language === 'ar' ? 'نشر فوري في فيسبوك' : 'Publier Facebook'}</span>
+                    </a>
+
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(adTextDraft)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-md transition-colors"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>{language === 'ar' ? 'نشر فوري في واتساب' : 'Publier WhatsApp'}</span>
+                    </a>
+
+                    <a
+                      href={adImageDraft}
+                      download={`darcom-daily-${currentDailyAd.dateKey}.jpg`}
+                      className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-sky-50 text-slate-900 font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition-colors"
+                    >
+                      <Download className="w-4 h-4 text-[#0284C7]" />
+                      <span>{language === 'ar' ? 'تنزيل صورة اليوم' : 'Image du jour'}</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Column 1: Ad Image Switcher & Uploader */}
           <div className="lg:col-span-5 bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
@@ -1357,13 +1670,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </form>
         </div>
 
-        {/* Admin Password Security Change Section */}
+        {/* Admin Password & Cross-Browser Google Security Section */}
         <div className="pt-5 border-t border-indigo-500/30 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-amber-400" />
               <h4 className="text-sm font-bold text-white">
-                {language === 'ar' ? 'تغيير كلمة سر الإدارة' : 'Changer le mot de passe de l’Administration'}
+                {language === 'ar'
+                  ? 'حماية الدخول وكلمة سر هذا المتصفح (اختياري)'
+                  : 'Sécurité d’accès & mot de passe local (optionnel)'}
               </h4>
             </div>
             <button
@@ -1374,6 +1689,33 @@ export const AdminView: React.FC<AdminViewProps> = ({
               {showPins ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
               <span>{showPins ? (language === 'ar' ? 'إخفاء كلمة السر' : 'Masquer') : (language === 'ar' ? 'إظهار كلمة السر' : 'Afficher')}</span>
             </button>
+          </div>
+
+          <div className="bg-sky-950/35 border border-sky-300/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-xs font-extrabold text-white flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-300" />
+                <span>
+                  {language === 'ar'
+                    ? 'الدخول الموحد عبر حساب Google المعتمد'
+                    : 'Accès unifié par compte Google officiel'}
+                </span>
+              </p>
+              <p className="text-[11px] text-sky-100 leading-relaxed">
+                {language === 'ar'
+                  ? `عند فتح المنصة من أي متصفح أو هاتف جديد، يُفتح حساب الإدارة حصرياً عبر (${AUTHORIZED_ADMIN_EMAIL}) دون طلب تغيير كلمة السر ودون رموز استرداد.`
+                  : `Sur tout autre navigateur, l’accès passe exclusivement par (${AUTHORIZED_ADMIN_EMAIL}), sans réinitialisation ni codes de récupération.`}
+              </p>
+            </div>
+            {hasLocalPin && (
+              <button
+                type="button"
+                onClick={handleClearLocalAdminPin}
+                className="px-3.5 py-2 rounded-xl bg-red-600/90 hover:bg-red-500 text-white font-bold text-xs whitespace-nowrap cursor-pointer shadow-sm"
+              >
+                {language === 'ar' ? 'إلغاء كلمة سر هذا المتصفح' : 'Supprimer mot de passe local'}
+              </button>
+            )}
           </div>
 
           {pinFeedback && (
@@ -1393,22 +1735,24 @@ export const AdminView: React.FC<AdminViewProps> = ({
             </div>
           )}
 
-          <form onSubmit={handleChangeAdminPin} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end bg-slate-800/80 p-4 rounded-2xl border border-indigo-500/25">
-            <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                {language === 'ar' ? 'كلمة السر الحالية' : 'Mot de passe actuel'}
-              </label>
-              <input
-                dir="ltr"
-                type={showPins ? 'text' : 'password'}
-                required={hasAdminPassword()}
-                autoComplete="current-password"
-                value={currentPinInput}
-                onChange={(e) => setCurrentPinInput(e.target.value)}
-                placeholder="••••"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
-              />
-            </div>
+          <form onSubmit={handleChangeAdminPin} className={`grid grid-cols-1 ${hasLocalPin ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-3 items-end bg-slate-800/80 p-4 rounded-2xl border border-indigo-500/25`}>
+            {hasLocalPin && (
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                  {language === 'ar' ? 'كلمة السر الحالية' : 'Mot de passe actuel'}
+                </label>
+                <input
+                  dir="ltr"
+                  type={showPins ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  value={currentPinInput}
+                  onChange={(e) => setCurrentPinInput(e.target.value)}
+                  placeholder="••••"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+            )}
             <div>
               <label className="block text-xs font-bold text-slate-300 mb-1.5">
                 {language === 'ar' ? 'كلمة السر الجديدة (6+)' : 'Nouveau mot de passe (6+)'}
@@ -1443,55 +1787,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
               type="submit"
               className="w-full py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
             >
-              {language === 'ar' ? 'حفظ كلمة السر الجديدة' : 'Mettre à jour'}
+              {hasLocalPin
+                ? language === 'ar'
+                  ? 'تحديث كلمة سر هذا المتصفح'
+                  : 'Mettre à jour'
+                : language === 'ar'
+                  ? 'حفظ كلمة سر سريعة هنا'
+                  : 'Enregistrer sur ce navigateur'}
             </button>
           </form>
-
-          {/* Recovery Key Management inside Authenticated Admin */}
-          <div className="bg-sky-950/35 border border-sky-300/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-1">
-              <p className="text-xs font-extrabold text-white">
-                {language === 'ar' ? 'مفتاح الاسترداد السري للحساب' : 'Clé secrète de récupération'}
-              </p>
-              <p className="text-[11px] text-sky-100">
-                {hasAdminRecoveryKey()
-                  ? language === 'ar'
-                    ? 'تم تفعيل مفتاح استرداد مشفر. يمكنك توليد مفتاح جديد واستبدال القديم من هنا فقط.'
-                    : 'Clé de récupération active. Vous pouvez la renouveler ici.'
-                  : language === 'ar'
-                    ? 'لم يتم توليد مفتاح استرداد بعد — اضغط لتوليد مفتاحك السري وحفظه.'
-                    : 'Aucune clé configurée — générez votre clé secrète maintenant.'}
-              </p>
-              {newRecoveryKeyDisplay && (
-                <div className="mt-2 flex items-center gap-2">
-                  <code dir="ltr" className="px-3 py-1.5 rounded-lg bg-slate-900 text-amber-300 font-mono text-xs font-extrabold select-all border border-amber-400/40">
-                    {newRecoveryKeyDisplay}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyText('rec-key', newRecoveryKeyDisplay)}
-                    className="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                  >
-                    {copiedKey === 'rec-key' ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedKey === 'rec-key' ? (language === 'ar' ? 'نُسخ' : 'Copié') : language === 'ar' ? 'نسخ' : 'Copier'}</span>
-                  </button>
-                </div>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={handleGenerateNewRecoveryKey}
-              className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs whitespace-nowrap cursor-pointer shadow-md"
-            >
-              {hasAdminRecoveryKey()
-                ? language === 'ar'
-                  ? 'تجديد مفتاح الاسترداد'
-                  : 'Renouveler la clé'
-                : language === 'ar'
-                  ? 'توليد مفتاح استرداد سري'
-                  : 'Générer une clé secrète'}
-            </button>
-          </div>
         </div>
       </section>
 

@@ -4,10 +4,12 @@ import { translations } from '../i18n/translations';
 import { MOCK_PROVIDERS, MOCK_TRANSACTIONS } from '../data/mockData';
 import { TopUpModal } from './TopUpModal';
 import { ProviderAuthModal } from './ProviderAuthModal';
-import { PlatformSettings } from '../utils/platformSettings';
+import { PlatformSettings, getPublicShareUrl } from '../utils/platformSettings';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
 import { maskPhoneNumber } from '../utils/providerAuth';
 import { SafeImage } from './SafeImage';
+import { PlatformQRBannerCard } from './PlatformQRBannerCard';
+import { BackButton } from './BackButton';
 import { Briefcase, CheckCircle2, Clock, MapPin, Phone, FileText, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Plus, X, Edit3, Copy, Lock, Eye, EyeOff } from 'lucide-react';
 
 interface ProviderViewProps {
@@ -24,6 +26,7 @@ interface ProviderViewProps {
   isProviderAuthenticated?: boolean;
   onProviderAuthenticated?: () => void;
   onLogout?: () => void;
+  onGoBack?: () => void;
 }
 
 export const ProviderView: React.FC<ProviderViewProps> = ({
@@ -40,6 +43,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
   isProviderAuthenticated = false,
   onProviderAuthenticated,
   onLogout,
+  onGoBack,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -151,7 +155,26 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
 
   return (
     <div className="space-y-8 pb-16">
-      
+      <div className="flex items-center justify-between gap-3">
+        <BackButton
+          language={language}
+          onClick={() => {
+            if (isUploadFormOpen) {
+              setIsUploadFormOpen(false);
+              return;
+            }
+            if (onGoBack) {
+              onGoBack();
+            } else if (onLogout) {
+              onLogout();
+            }
+          }}
+        />
+        <span className="text-xs font-bold text-slate-500">
+          {language === 'ar' ? 'لوحة المهنيين والحرفيين' : 'Tableau de bord Professionnel'}
+        </span>
+      </div>
+
       {/* Welcome Bonus Banner — Top-aligned Info + Clean Actions */}
       <div className="bg-gradient-to-br from-[#0369A1] via-[#0284C7] to-[#0EA5E9] rounded-3xl p-6 text-white shadow-lg border border-sky-300/40 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -807,6 +830,14 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
           ))}
         </div>
       </section>
+
+      {/* Platform QR & Direct Link Card on Provider Dashboard */}
+      <PlatformQRBannerCard
+        language={language}
+        platformUrl={getPublicShareUrl(platformSettings?.promoShareUrl)}
+        variant="provider"
+        onOpenShareQR={onOpenShareQR}
+      />
 
       {/* TopUp Modal */}
       {isTopUpOpen && (

@@ -10,6 +10,7 @@ import {
   loadComprehensivePromo,
 } from '../utils/promoStorage';
 import { SafeImage } from './SafeImage';
+import { BackButton } from './BackButton';
 import {
   X,
   Megaphone,
@@ -132,14 +133,22 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
-            aria-label={t.close}
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <BackButton
+              language={language}
+              variant="glass"
+              compact
+              onClick={onClose}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
+              aria-label={t.close}
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Content Body */}

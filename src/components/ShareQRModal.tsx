@@ -3,6 +3,7 @@ import { Language } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { QRCodeSVG } from 'qrcode.react';
 import { SafeImage } from './SafeImage';
+import { BackButton } from './BackButton';
 import { X, QrCode, Copy, Download, Check, MessageCircle, Image as ImageIcon } from 'lucide-react';
 import {
   DEFAULT_PLATFORM_SETTINGS,
@@ -75,12 +76,20 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({
               <p className="text-xs text-sky-100">{t.shareQRSubtitle}</p>
             </div>
           </div>
-          <button 
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <BackButton
+              language={language}
+              variant="glass"
+              compact
+              onClick={onClose}
+            />
+            <button 
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* View Mode Switcher */}

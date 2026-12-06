@@ -6,6 +6,7 @@ import {
   Icon3DOption,
 } from '../utils/platformSettings';
 import { SafeImage } from './SafeImage';
+import { BackButton } from './BackButton';
 import { X, Sparkles, CheckCircle2, RotateCcw, Smartphone, ShieldCheck } from 'lucide-react';
 
 interface Icon3DSelectorModalProps {
@@ -62,14 +63,22 @@ export const Icon3DSelectorModal: React.FC<Icon3DSelectorModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white cursor-pointer flex-shrink-0"
-            aria-label={isRtl ? 'إغلاق' : 'Fermer'}
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <BackButton
+              language={language}
+              variant="glass"
+              compact
+              onClick={onClose}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white cursor-pointer flex-shrink-0"
+              aria-label={isRtl ? 'إغلاق' : 'Fermer'}
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Scrollable Content */}

@@ -3,6 +3,8 @@ import { Language, ServiceOrder, TunisianGovernorate, ServiceTrack, CategoryId }
 import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES, MOCK_PROVIDERS } from '../data/mockData';
 import { SafeImage } from './SafeImage';
+import { PlatformQRBannerCard } from './PlatformQRBannerCard';
+import { BackButton } from './BackButton';
 import {
   Search,
   MapPin,
@@ -30,6 +32,7 @@ import {
   DEFAULT_BRAND_ICON_URL,
   DEFAULT_PLATFORM_SETTINGS,
   buildWhatsAppHref,
+  getPublicShareUrl,
 } from '../utils/platformSettings';
 
 interface CustomerViewProps {
@@ -44,6 +47,10 @@ interface CustomerViewProps {
   onOpenPublicPromo?: () => void;
   brandIconUrl?: string;
   whatsappPhone?: string;
+  platformShareUrl?: string;
+  onOpenShareQR?: () => void;
+  canGoBack?: boolean;
+  onGoBack?: () => void;
 }
 
 export const CustomerView: React.FC<CustomerViewProps> = ({
@@ -58,6 +65,10 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   onOpenPublicPromo,
   brandIconUrl = DEFAULT_BRAND_ICON_URL,
   whatsappPhone = DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
+  platformShareUrl,
+  onOpenShareQR,
+  canGoBack = false,
+  onGoBack,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -67,6 +78,13 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<CategoryId | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [filterHistory, setFilterHistory] = useState<
+    Array<{
+      gov: TunisianGovernorate | 'All';
+      track: ServiceTrack | 'All';
+      category: CategoryId | 'All';
+    }>
+  >([]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -87,7 +105,30 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
     }
   };
 
+  const pushFilterSnapshot = () => {
+    setFilterHistory((prev) => [
+      ...prev.slice(-9),
+      { gov: selectedGov, track: selectedTrack, category: selectedCategory },
+    ]);
+  };
+
+  const applyGov = (gov: TunisianGovernorate | 'All') => {
+    if (gov !== selectedGov) pushFilterSnapshot();
+    setSelectedGov(gov);
+  };
+
+  const applyTrack = (track: ServiceTrack | 'All') => {
+    if (track !== selectedTrack) pushFilterSnapshot();
+    setSelectedTrack(track);
+  };
+
+  const applyCategory = (cat: CategoryId | 'All') => {
+    if (cat !== selectedCategory) pushFilterSnapshot();
+    setSelectedCategory(cat);
+  };
+
   const resetFilters = () => {
+    setFilterHistory([]);
     setSelectedGov('All');
     setSelectedTrack('All');
     setSelectedCategory('All');
@@ -96,6 +137,26 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
 
   const hasActiveFilters =
     selectedGov !== 'All' || selectedTrack !== 'All' || selectedCategory !== 'All' || searchQuery.trim() !== '';
+
+  const handleGoBackStep = () => {
+    if (filterHistory.length > 0) {
+      const prev = filterHistory[filterHistory.length - 1];
+      setFilterHistory((h) => h.slice(0, -1));
+      setSelectedGov(prev.gov);
+      setSelectedTrack(prev.track);
+      setSelectedCategory(prev.category);
+      return;
+    }
+    if (hasActiveFilters) {
+      resetFilters();
+      return;
+    }
+    if (canGoBack && onGoBack) {
+      onGoBack();
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const filteredCategories = MOCK_CATEGORIES.filter(cat => {
     if (selectedTrack !== 'All' && cat.track !== selectedTrack) return false;
@@ -179,7 +240,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             
             <select
               value={selectedGov}
-              onChange={(e) => setSelectedGov(e.target.value as any)}
+              onChange={(e) => applyGov(e.target.value as any)}
               className="w-full sm:w-auto px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
             >
               <option value="All">{language === 'ar' ? 'كل الولايات (تونس)' : 'Tous les gouvernorats'}</option>
@@ -286,16 +347,24 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           </button>
         </div>
 
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold whitespace-nowrap transition-all cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>{language === 'ar' ? 'إظهار الكل' : 'Réinitialiser'}</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2 flex-wrap">
+          {(canGoBack || hasActiveFilters || filterHistory.length > 0) && (
+            <BackButton
+              language={language}
+              onClick={handleGoBackStep}
+            />
+          )}
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold whitespace-nowrap transition-all cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>{language === 'ar' ? 'إظهار الكل' : 'Réinitialiser'}</span>
+            </button>
+          )}
+        </div>
       </nav>
 
       {/* Active Orders Widget & Disputed Cancellation Prompts */}
@@ -404,19 +473,19 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           
           <div className="flex items-center bg-slate-200 p-1 rounded-xl text-xs font-bold">
             <button
-              onClick={() => setSelectedTrack('All')}
+              onClick={() => applyTrack('All')}
               className={`px-3 py-2 rounded-lg transition-all cursor-pointer ${selectedTrack === 'All' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`}
             >
               {language === 'ar' ? 'الكل' : 'Tous'}
             </button>
             <button
-              onClick={() => setSelectedTrack('estimated_range')}
+              onClick={() => applyTrack('estimated_range')}
               className={`px-3 py-2 rounded-lg transition-all cursor-pointer ${selectedTrack === 'estimated_range' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-600'}`}
             >
               {language === 'ar' ? 'صيانة سريعة' : 'Maintenance'}
             </button>
             <button
-              onClick={() => setSelectedTrack('inspection_quote')}
+              onClick={() => applyTrack('inspection_quote')}
               className={`px-3 py-2 rounded-lg transition-all cursor-pointer ${selectedTrack === 'inspection_quote' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-600'}`}
             >
               {language === 'ar' ? 'بناء ومقاولات' : 'Construction'}
@@ -428,7 +497,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         <div className="flex flex-wrap items-center gap-2 pb-1">
           <button
             type="button"
-            onClick={() => setSelectedCategory('All')}
+            onClick={() => applyCategory('All')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all cursor-pointer ${
               selectedCategory === 'All'
                 ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-sm'
@@ -441,7 +510,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             <button
               key={'chip-' + cat.id}
               type="button"
-              onClick={() => setSelectedCategory(selectedCategory === cat.id ? 'All' : cat.id)}
+              onClick={() => applyCategory(selectedCategory === cat.id ? 'All' : cat.id)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all cursor-pointer ${
                 selectedCategory === cat.id
                   ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
@@ -608,6 +677,14 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         </div>
         )}
       </section>
+
+      {/* Platform QR & Direct Link Card on Customer Dashboard */}
+      <PlatformQRBannerCard
+        language={language}
+        platformUrl={getPublicShareUrl(platformShareUrl)}
+        variant="customer"
+        onOpenShareQR={onOpenShareQR}
+      />
 
       {/* Scroll Back to Top Floating Button (stacked cleanly above FloatingWhatsAppButton) */}
       {showScrollTop && (

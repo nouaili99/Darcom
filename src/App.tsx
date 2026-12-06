@@ -32,6 +32,7 @@ import {
 } from './utils/platformSettings';
 import { LOCAL_PROMO_ASSETS, PROMO_UPDATED_EVENT, loadComprehensivePromo } from './utils/promoStorage';
 import { recordPlatformVisit } from './utils/visitorAnalytics';
+import { auth, signOut } from './firebase';
 import { SafeImage } from './components/SafeImage';
 import { ShieldCheck, QrCode, Lock, Megaphone, CheckCircle2, MessageCircle } from 'lucide-react';
 
@@ -107,6 +108,7 @@ export default function App() {
   const [isProviderAuthenticated, setIsProviderAuthenticated] = useState<boolean>(
     () => initialSession?.kind === 'provider'
   );
+  const [roleHistory, setRoleHistory] = useState<UserRole[]>([]);
   const [isSecretAdminModalOpen, setIsSecretAdminModalOpen] = useState(false);
   const [copyrightClicks, setCopyrightClicks] = useState(0);
   const [clickTimer, setClickTimer] = useState<any>(null);
@@ -158,12 +160,19 @@ export default function App() {
     }
   };
 
+  const navigateToRole = (nextRole: UserRole) => {
+    setRoleHistory((prev) =>
+      currentRole !== nextRole ? [...prev.slice(-9), currentRole] : prev
+    );
+    setCurrentRole(nextRole);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleUnlockAdminSuccess = () => {
     setIsAdminUnlocked(true);
     setAdminSessionUnlocked(true);
-    setCurrentRole('admin');
+    navigateToRole('admin');
     setIsSecretAdminModalOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const sessionKind: SessionKind =
@@ -179,6 +188,7 @@ export default function App() {
     setCustomerSession(null);
     setIsProviderAuthenticated(false);
     saveActiveSession(null);
+    setRoleHistory([]);
     setCurrentRole('customer');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showAppToast(language === 'ar' ? 'تم تسجيل الخروج بنجاح.' : 'Déconnexion réussie.');
@@ -187,8 +197,39 @@ export default function App() {
   const handleLockAdmin = () => {
     setIsAdminUnlocked(false);
     setAdminSessionUnlocked(false);
+    void signOut(auth);
+    setRoleHistory([]);
     setCurrentRole(isProviderAuthenticated ? 'provider' : 'customer');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleGoBackFromView = () => {
+    const fallback: UserRole = isProviderAuthenticated ? 'provider' : 'customer';
+    const prevAccessible = [...roleHistory].reverse().find((r) => {
+      if (r === currentRole) return false;
+      if (r === 'admin') return isAdminUnlocked;
+      if (r === 'provider') return isProviderAuthenticated;
+      if (r === 'customer') return !isProviderAuthenticated;
+      return true;
+    });
+
+    if (prevAccessible) {
+      const idx = roleHistory.lastIndexOf(prevAccessible);
+      setRoleHistory(idx >= 0 ? roleHistory.slice(0, idx) : []);
+      setCurrentRole(prevAccessible);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (currentRole === 'provider' && isProviderAuthenticated) {
+      handleLogout();
+      return;
+    }
+
+    if (currentRole === 'admin') {
+      setCurrentRole(fallback);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   useEffect(() => {
@@ -382,7 +423,7 @@ export default function App() {
           if (role === 'customer' && isProviderAuthenticated) {
             return;
           }
-          setCurrentRole(role);
+          navigateToRole(role);
         }}
         sessionKind={sessionKind}
         sessionUserName={
@@ -455,6 +496,10 @@ export default function App() {
             onOpenPublicPromo={isPromoPublished ? openPublicPromo : undefined}
             brandIconUrl={activeBrandIconUrl}
             whatsappPhone={platformSettings.whatsappPhone}
+            platformShareUrl={platformSettings.promoShareUrl}
+            onOpenShareQR={() => setIsShareQROpen(true)}
+            canGoBack={roleHistory.some((r) => (r === 'admin' ? isAdminUnlocked : false))}
+            onGoBack={handleGoBackFromView}
           />
         )}
 
@@ -478,6 +523,7 @@ export default function App() {
             isProviderAuthenticated={isProviderAuthenticated}
             onProviderAuthenticated={() => setIsProviderAuthenticated(true)}
             onLogout={handleLogout}
+            onGoBack={handleGoBackFromView}
           />
         )}
 
@@ -488,6 +534,7 @@ export default function App() {
             defaultWelcomeBonus={defaultWelcomeBonus}
             setDefaultWelcomeBonus={setDefaultWelcomeBonus}
             onLockAdmin={handleLockAdmin}
+            onGoBack={handleGoBackFromView}
             platformAnnouncement={platformAnnouncement}
             onPublishAnnouncement={(msg) =>
               setPlatformAnnouncement(msg ? replaceLegacyPlatformUrls(msg) : null)

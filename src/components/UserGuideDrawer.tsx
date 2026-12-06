@@ -3,6 +3,7 @@ import { Language, UserRole, CategoryId, ServiceTrack } from '../types/marketpla
 import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES } from '../data/mockData';
 import { PlatformSettings } from '../utils/platformSettings';
+import { BackButton } from './BackButton';
 import {
   X,
   BookOpen,
@@ -247,14 +248,22 @@ export const UserGuideDrawer: React.FC<UserGuideDrawerProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
-            aria-label={t.close}
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <BackButton
+              language={language}
+              variant="glass"
+              compact
+              onClick={onClose}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+              aria-label={t.close}
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Navigation Tabs + Quick Search */}

@@ -7,6 +7,7 @@ import {
   registerLocalCustomer,
 } from '../utils/customerAuth';
 import { SafeImage } from './SafeImage';
+import { BackButton } from './BackButton';
 import {
   X,
   Phone,
@@ -157,14 +158,22 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
-              aria-label={t.close}
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex items-center gap-2">
+              <BackButton
+                language={language}
+                variant="glass"
+                compact
+                onClick={onClose}
+              />
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
+                aria-label={t.close}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
 
           <div className="relative z-10 space-y-1.5">

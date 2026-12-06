@@ -1,8 +1,12 @@
 const ADMIN_HASH_KEY = 'darcom_admin_hash_v2';
-const ADMIN_RECOVERY_KEY = 'darcom_admin_recovery_v2';
 const ADMIN_LOCKOUT_KEY = 'darcom_admin_lockout_v2';
 const ADMIN_SESSION_KEY = 'darcom_admin_active';
-const LEGACY_KEYS = ['darcom_admin_password', 'darcom_admin_custom_pin', 'darcom_admin_unlocked'];
+const LEGACY_KEYS = [
+  'darcom_admin_password',
+  'darcom_admin_custom_pin',
+  'darcom_admin_unlocked',
+  'darcom_admin_recovery_v2',
+];
 
 interface SaltedHashRecord {
   salt: string;
@@ -16,7 +20,6 @@ interface LockoutRecord {
 
 // In-memory fallbacks when iframe/privacy settings restrict Web Storage
 let memoryHashRecord: SaltedHashRecord | null = null;
-let memoryRecoveryRecord: SaltedHashRecord | null = null;
 let memoryUnlocked = false;
 let memoryLockout: LockoutRecord = { attempts: 0, until: 0 };
 
@@ -131,35 +134,8 @@ function getPasswordRecord(): SaltedHashRecord | null {
   return memoryHashRecord;
 }
 
-function getRecoveryRecord(): SaltedHashRecord | null {
-  const stored = readJsonFromStorage<SaltedHashRecord>(ADMIN_RECOVERY_KEY);
-  if (stored?.salt && stored?.hash) {
-    memoryRecoveryRecord = stored;
-    return stored;
-  }
-  return memoryRecoveryRecord;
-}
-
-export function generateRecoveryKey(): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = new Uint8Array(12);
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < bytes.length; i++) {
-      bytes[i] = Math.floor(Math.random() * 256);
-    }
-  }
-  const chars = Array.from(bytes).map((b) => alphabet[b % alphabet.length]);
-  return `DARCOM-${chars.slice(0, 4).join('')}-${chars.slice(4, 8).join('')}-${chars.slice(8, 12).join('')}`;
-}
-
 export function hasAdminPassword(): boolean {
   return !!getPasswordRecord() || !!getLegacyPlaintextPassword();
-}
-
-export function hasAdminRecoveryKey(): boolean {
-  return !!getRecoveryRecord();
 }
 
 export async function saveAdminPassword(password: string): Promise<void> {
@@ -172,20 +148,16 @@ export async function saveAdminPassword(password: string): Promise<void> {
   removeLegacyStorage();
 }
 
-export async function saveAdminRecoveryKey(recoveryKey: string): Promise<void> {
-  const normalized = recoveryKey.trim().toUpperCase();
-  const salt = generateSaltHex();
-  const hash = await computeSaltedHash(normalized, salt);
-  const record: SaltedHashRecord = { salt, hash };
-  memoryRecoveryRecord = record;
-  writeJsonToStorage(ADMIN_RECOVERY_KEY, record);
-}
-
-export async function saveAdminCredentials(password: string, recoveryKey?: string): Promise<void> {
-  await saveAdminPassword(password);
-  if (recoveryKey && recoveryKey.trim()) {
-    await saveAdminRecoveryKey(recoveryKey);
+export function clearAdminPassword(): void {
+  memoryHashRecord = null;
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage?.removeItem(ADMIN_HASH_KEY);
+    }
+  } catch {
+    // Ignore storage error
   }
+  removeLegacyStorage();
 }
 
 export async function verifyAdminPassword(input: string): Promise<boolean> {
@@ -206,14 +178,6 @@ export async function verifyAdminPassword(input: string): Promise<boolean> {
   }
 
   return false;
-}
-
-export async function verifyAdminRecoveryKey(input: string): Promise<boolean> {
-  const normalized = input.trim().toUpperCase();
-  const record = getRecoveryRecord();
-  if (!normalized || !record) return false;
-  const candidate = await computeSaltedHash(normalized, record.salt);
-  return constantTimeEqual(candidate, record.hash);
 }
 
 export function getAdminLockoutRemainingSeconds(): number {

@@ -3,6 +3,7 @@ import { Language, ServiceOrder } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
 import { SafeImage } from './SafeImage';
+import { BackButton } from './BackButton';
 import { X, CheckCircle2, Clock, Phone, Star, ShieldCheck, AlertCircle, Lock } from 'lucide-react';
 
 interface LiveOrderTrackerModalProps {
@@ -61,12 +62,20 @@ export const LiveOrderTrackerModal: React.FC<LiveOrderTrackerModalProps> = ({
               <p className="text-xs text-sky-100 font-tabular">#{order.id}</p>
             </div>
           </div>
-          <button 
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <BackButton
+              language={language}
+              variant="glass"
+              compact
+              onClick={onClose}
+            />
+            <button
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         <div className="p-6 space-y-6">

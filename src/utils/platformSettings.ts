@@ -89,6 +89,8 @@ export interface PlatformSettings {
   promoShareUrl?: string;
   customAdImageUrl?: string;
   customAdText?: string;
+  autoDailyAdEnabled?: boolean;
+  lastAutoDailyAdDate?: string;
   adminEmail: string;
   brandIconUrl?: string;
 }
@@ -135,6 +137,8 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   promoShareUrl: OFFICIAL_PROMO_SHARE_URL,
   customAdImageUrl: DEFAULT_AD_POSTER_URL,
   customAdText: '',
+  autoDailyAdEnabled: true,
+  lastAutoDailyAdDate: '',
   adminEmail: 'contact@darcom.tn',
   brandIconUrl: DEFAULT_BRAND_ICON_URL,
 };
@@ -322,6 +326,8 @@ export function savePlatformSettings(settings: PlatformSettings): PlatformSettin
     promoShareUrl: resolvedShareUrl,
     customAdImageUrl: settings.customAdImageUrl?.trim() || DEFAULT_AD_POSTER_URL,
     customAdText: settings.customAdText !== undefined ? settings.customAdText : memorySettings.customAdText || '',
+    autoDailyAdEnabled: settings.autoDailyAdEnabled !== undefined ? settings.autoDailyAdEnabled : (memorySettings.autoDailyAdEnabled ?? true),
+    lastAutoDailyAdDate: settings.lastAutoDailyAdDate !== undefined ? settings.lastAutoDailyAdDate : (memorySettings.lastAutoDailyAdDate ?? ''),
     adminEmail: settings.adminEmail.trim() || DEFAULT_PLATFORM_SETTINGS.adminEmail,
     brandIconUrl: settings.brandIconUrl?.trim() || DEFAULT_BRAND_ICON_URL,
   };
