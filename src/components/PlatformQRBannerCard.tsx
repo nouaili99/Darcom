@@ -2,7 +2,8 @@ import React, { useState, useId } from 'react';
 import { Language } from '../types/marketplace';
 import { QRCodeSVG } from 'qrcode.react';
 import { QrCode, Copy, Check, Download, Link2, Maximize2 } from 'lucide-react';
-import { OFFICIAL_PROMO_SHARE_URL } from '../utils/platformSettings';
+import { DEFAULT_AD_POSTER_URL, OFFICIAL_PROMO_SHARE_URL } from '../utils/platformSettings';
+import { SafeImage } from './SafeImage';
 
 interface PlatformQRBannerCardProps {
   language: Language;
@@ -64,22 +65,31 @@ export const PlatformQRBannerCard: React.FC<PlatformQRBannerCardProps> = ({
       className="bg-gradient-to-br from-[#0369A1] via-[#0284C7] to-[#0EA5E9] rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-sky-300/40"
     >
       <div className="flex flex-col md:flex-row items-center gap-6 sm:gap-8">
-        {/* Live Scannable QR Code */}
-        <div className="flex-shrink-0 flex flex-col items-center gap-2">
-          <div className="bg-white p-3 rounded-2xl shadow-2xl border-2 border-amber-300/80">
-            <QRCodeSVG
-              id={`darcom-qr-${svgId}`}
-              value={safeUrl}
-              size={140}
-              level="H"
-              includeMargin={true}
-              bgColor="#ffffff"
-              fgColor="#0F172A"
+        {/* Official Platform Image + Live Scannable QR Code */}
+        <div className="flex-shrink-0 flex items-center justify-center gap-3">
+          <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl overflow-hidden bg-white shadow-2xl border-2 border-white/80 flex-shrink-0">
+            <SafeImage
+              src={DEFAULT_AD_POSTER_URL}
+              alt={isRtl ? 'صورة منصة داركم الرسمية' : 'Visuel officiel DARCOM'}
+              className="w-full h-full object-cover"
             />
           </div>
-          <span className="text-[11px] font-bold text-sky-100">
-            {isRtl ? 'امسح الكود بكاميرا الهاتف' : 'Scannez avec votre mobile'}
-          </span>
+          <div className="flex flex-col items-center gap-2">
+            <div className="bg-white p-2.5 sm:p-3 rounded-2xl shadow-2xl border-2 border-amber-300/80">
+              <QRCodeSVG
+                id={`darcom-qr-${svgId}`}
+                value={safeUrl}
+                size={128}
+                level="H"
+                includeMargin={true}
+                bgColor="#ffffff"
+                fgColor="#0F172A"
+              />
+            </div>
+            <span className="text-[11px] font-bold text-sky-100">
+              {isRtl ? 'امسح الكود بكاميرا الهاتف' : 'Scannez avec votre mobile'}
+            </span>
+          </div>
         </div>
 
         {/* Platform Link & Actions */}

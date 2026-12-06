@@ -56,8 +56,8 @@ const SOURCE_META: Record<
     badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   },
   bitly: {
-    ar: 'الرابط المختصر (Bitly)',
-    fr: 'Lien court (Bitly)',
+    ar: 'الرابط المختصر للمنصة',
+    fr: 'Lien court officiel',
     barClass: 'bg-orange-500',
     badgeClass: 'bg-orange-50 text-orange-700 border-orange-200',
   },
@@ -220,8 +220,8 @@ export const AdminVisitorStatsSection: React.FC<AdminVisitorStatsSectionProps> =
             </h3>
             <p className="text-xs text-slate-600">
               {isRtl
-                ? 'متابعة حقيقية لعدد الزوار من جميع الهواتف والأجهزة، مصادر الزيارات (فيسبوك، واتساب، Bitly)، والأيام السبعة الأخيرة.'
-                : 'Suivi réel multi-appareils des visites, sources de trafic (Facebook, WhatsApp, Bitly) et tendance sur 7 jours.'}
+                ? 'متابعة حقيقية لعدد الزوار من جميع الهواتف والأجهزة، مصادر الزيارات (فيسبوك، واتساب، الرابط المختصر)، والأيام السبعة الأخيرة.'
+                : 'Suivi réel multi-appareils des visites, sources de trafic (Facebook, WhatsApp, Lien court) et tendance sur 7 jours.'}
             </p>
           </div>
         </div>

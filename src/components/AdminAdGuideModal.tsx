@@ -124,7 +124,7 @@ export const AdminAdGuideModal: React.FC<AdminAdGuideModalProps> = ({
           accent: 'bg-sky-50 text-[#0369A1] border-sky-200',
           title: '5. القراءة الذكية لإحصائيات الزوار في لوحة الإدارة',
           points: [
-            'راقب قسم «إحصائيات زوار المنصة المباشرة» يومياً لتعرف أي منصة (فيسبوك، واتساب، Bitly، تيليغرام) تجلب أكبر عدد زيارات.',
+            'راقب قسم «إحصائيات زوار المنصة المباشرة» يومياً لتعرف أي منصة (فيسبوك، واتساب، الرابط المختصر، تيليغرام) تجلب أكبر عدد زيارات.',
             'ضاعف النشر في القناة التي تحقق أعلى زيارات، واختبر تغيير العنوان الافتتاحي للإعلان إذا انخفض التفاعل.',
           ],
         },
@@ -176,7 +176,7 @@ export const AdminAdGuideModal: React.FC<AdminAdGuideModalProps> = ({
           title: '4. Suivre et optimiser via vos statistiques',
           points: [
             'Consultez les statistiques des visiteurs dans l’Admin pour identifier les canaux les plus performants.',
-            'Concentrez vos efforts sur les sources (Facebook, WhatsApp, Bitly) qui apportent le plus de visites qualifiées.',
+            'Concentrez vos efforts sur les sources (Facebook, WhatsApp, Lien court) qui apportent le plus de visites qualifiées.',
           ],
         },
       ];

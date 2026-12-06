@@ -6,9 +6,9 @@ import { SafeImage } from './SafeImage';
 import { BackButton } from './BackButton';
 import { X, QrCode, Copy, Download, Check, MessageCircle, Image as ImageIcon } from 'lucide-react';
 import {
+  DEFAULT_AD_POSTER_URL,
   DEFAULT_PLATFORM_SETTINGS,
   buildWhatsAppHref,
-  getActiveAdImageUrl,
   getPublicShareUrl,
 } from '../utils/platformSettings';
 
@@ -30,7 +30,11 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({
   const t = translations[language];
   const isRtl = language === 'ar';
   const platformUrl = getPublicShareUrl(customShareUrl || '');
-  const activeAdImage = customAdImageUrl?.trim() || getActiveAdImageUrl();
+  const trimmedCustom = customAdImageUrl?.trim();
+  const activeAdImage =
+    trimmedCustom && trimmedCustom.startsWith('data:image/')
+      ? trimmedCustom
+      : DEFAULT_AD_POSTER_URL;
 
   const [copied, setCopied] = useState(false);
   const [viewMode, setViewMode] = useState<'poster' | 'qr' | 'flyer'>('poster');
@@ -100,7 +104,7 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({
               viewMode === 'poster' ? 'bg-orange-600 text-white shadow-md' : 'bg-white text-slate-700'
             }`}
           >
-            {isRtl ? 'صورة الإعلان الرسمية' : 'Affiche Promo'}
+            {isRtl ? 'صورة المنصة والرابط' : 'Image Plateforme & Lien'}
           </button>
           <button
             onClick={() => setViewMode('qr')}

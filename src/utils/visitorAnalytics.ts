@@ -113,7 +113,7 @@ export function detectVisitSource(): VisitSource {
     if (utm.includes('tiktok')) return 'tiktok';
     if (utm === 'x' || utm.includes('twitter')) return 'x';
     if (utm.includes('google')) return 'google';
-    if (utm.includes('bitly') || utm.includes('bit.ly')) return 'bitly';
+    if (utm.includes('short') || utm.includes('is.gd') || utm.includes('tinyurl')) return 'bitly';
 
     const ref = (document.referrer || '').toLowerCase();
     if (!ref) {
@@ -140,7 +140,7 @@ export function detectVisitSource(): VisitSource {
     if (ref.includes('google.')) {
       return 'google';
     }
-    if (ref.includes('bit.ly') || ref.includes('bitly.com')) {
+    if (ref.includes('is.gd') || ref.includes('tinyurl.com')) {
       return 'bitly';
     }
     return 'other';

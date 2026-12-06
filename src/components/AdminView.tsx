@@ -41,6 +41,7 @@ import {
   RefreshCw,
   Share2,
   ExternalLink,
+  Scissors,
 } from 'lucide-react';
 import {
   normalizeAdminPassword,
@@ -56,6 +57,7 @@ import {
   DEFAULT_AD_POSTER_URL,
   DEFAULT_WHATSAPP_WELCOME_AR,
   OFFICIAL_PROMO_SHARE_URL,
+  SHARED_PLATFORM_APP_URL,
   buildWhatsAppHref,
   buildShortWhatsAppHref,
   buildDefaultWhatsAppWelcome,
@@ -65,6 +67,7 @@ import {
   getPublicShareUrl,
   replaceLegacyPlatformUrls,
   replaceLongWhatsAppUrls,
+  shortenExternalUrl,
 } from '../utils/platformSettings';
 import { AdminPromoManager } from './AdminPromoManager';
 import { SafeImage } from './SafeImage';
@@ -192,6 +195,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
   );
   const [dailyPreviewOffset, setDailyPreviewOffset] = useState<number>(0);
   const [isPublishingDaily, setIsPublishingDaily] = useState<boolean>(false);
+  const [isShorteningPlatformUrl, setIsShorteningPlatformUrl] = useState<boolean>(false);
+  const [isShorteningWhatsappUrl, setIsShorteningWhatsappUrl] = useState<boolean>(false);
 
   const initialDailyAd = getDailyAdForToday(language, platformSettings, 0);
 
@@ -432,9 +437,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
     }
   };
 
-  const handleApplyNewAdUrl = () => {
+  const handleApplyNewAdUrl = (overrideUrl?: string) => {
     const prevUrl = (platformSettings.promoShareUrl || OFFICIAL_PROMO_SHARE_URL).trim();
-    const nextUrl = normalizeAdUrl(adUrlDraft);
+    const nextUrl = normalizeAdUrl(overrideUrl ?? adUrlDraft);
     let updatedText = replaceLegacyPlatformUrls(adTextDraft, nextUrl);
     if (prevUrl && prevUrl !== nextUrl && updatedText.includes(prevUrl)) {
       updatedText = updatedText.split(prevUrl).join(nextUrl);
@@ -449,6 +454,73 @@ export const AdminView: React.FC<AdminViewProps> = ({
           ? 'تم حفظ وتطبيق عنوان الرابط الجديد في المنصة والإعلان!'
           : 'Nouveau lien enregistré et appliqué partout !',
     });
+  };
+
+  const handleShortenPlatformUrl = async () => {
+    setIsShorteningPlatformUrl(true);
+    try {
+      const candidate = adUrlDraft.trim();
+      const alreadyShort =
+        /^https?:\/\/(?:is\.gd|tinyurl\.com|v\.gd)\//i.test(candidate);
+      const urlToShorten =
+        candidate && !alreadyShort ? normalizeAdUrl(candidate) : SHARED_PLATFORM_APP_URL;
+
+      const shortened = await shortenExternalUrl(urlToShorten);
+      handleApplyNewAdUrl(shortened);
+      showToast(
+        'success',
+        language === 'ar'
+          ? `تم تقصير رابط المنصة بنجاح وتطبيقه (${shortened})!`
+          : `Lien raccourci et appliqué (${shortened}) !`
+      );
+    } catch {
+      showToast(
+        'warning',
+        language === 'ar'
+          ? 'تعذر تقصير الرابط الآن، يرجى التحقق من صحة الرابط أو المحاولة لاحقاً.'
+          : 'Impossible de raccourcir le lien pour le moment.'
+      );
+    } finally {
+      setIsShorteningPlatformUrl(false);
+    }
+  };
+
+  const handleShortenWhatsappWelcomeUrl = async () => {
+    setIsShorteningWhatsappUrl(true);
+    try {
+      const fullWelcomeHref = buildWhatsAppHref(
+        settingsDraft.whatsappPhone,
+        buildDefaultWhatsAppWelcome(
+          language,
+          settingsDraft.whatsappWelcomeMessage || DEFAULT_WHATSAPP_WELCOME_AR
+        ),
+        language
+      );
+      const shortened = await shortenExternalUrl(fullWelcomeHref);
+      const updated: PlatformSettings = {
+        ...settingsDraft,
+        whatsappShortUrl: shortened,
+      };
+      setSettingsDraft(updated);
+      if (onUpdatePlatformSettings) {
+        onUpdatePlatformSettings(updated);
+      }
+      showToast(
+        'success',
+        language === 'ar'
+          ? `تم تقصير رابط واتساب الترحيبي وحفظه تلقائياً (${shortened})!`
+          : `Lien WhatsApp raccourci et enregistré (${shortened}) !`
+      );
+    } catch {
+      showToast(
+        'warning',
+        language === 'ar'
+          ? 'تعذر تقصير رابط واتساب الآن، يمكنك استعمال الرابط المباشر القصير أو المحاولة مجدداً.'
+          : 'Impossible de raccourcir le lien WhatsApp actuellement.'
+      );
+    } finally {
+      setIsShorteningWhatsappUrl(false);
+    }
   };
 
   const handleSavePlatformSettingsForm = (e: React.FormEvent) => {
@@ -1048,7 +1120,29 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 />
                 <button
                   type="button"
-                  onClick={handleApplyNewAdUrl}
+                  disabled={isShorteningPlatformUrl}
+                  onClick={() => void handleShortenPlatformUrl()}
+                  className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm whitespace-nowrap disabled:opacity-60"
+                  title={
+                    language === 'ar'
+                      ? 'تقصير الرابط الطويل للمنصة تلقائياً بضغطة زر'
+                      : 'Raccourcir automatiquement le lien de la plateforme'
+                  }
+                >
+                  <Scissors className="w-4 h-4" />
+                  <span>
+                    {isShorteningPlatformUrl
+                      ? language === 'ar'
+                        ? 'جاري التقصير...'
+                        : 'Raccourcissement...'
+                      : language === 'ar'
+                        ? 'تقصير تلقائي'
+                        : 'Raccourcir'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleApplyNewAdUrl()}
                   className="px-4 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm whitespace-nowrap"
                 >
                   <Save className="w-4 h-4" />
@@ -1059,8 +1153,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
               </div>
               <p className="text-[11px] text-slate-600">
                 {language === 'ar'
-                  ? 'عند الضغط على "حفظ وتطبيق"، يتحدّث الرابط تلقائياً داخل نص الإعلان أدناه، رمز QR، وجميع روابط المنصة.'
-                  : 'En enregistrant, le nouveau lien est appliqué dans votre texte, le QR code et les paramètres.'}
+                  ? 'الرابط القصير النشط حالياً جاهز، ويمكنك لصق أي رابط طويل والضغط على "تقصير تلقائي" ثم "حفظ وتطبيق" لتحديث الإعلان ورمز QR فوراً.'
+                  : 'Votre lien court actif est prêt. Vous pouvez coller un lien long et cliquer sur "Raccourcir" pour mettre à jour le QR et les annonces.'}
               </p>
             </div>
 
@@ -1573,6 +1667,23 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   </button>
                   <button
                     type="button"
+                    disabled={isShorteningWhatsappUrl}
+                    onClick={() => void handleShortenWhatsappWelcomeUrl()}
+                    className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-60"
+                  >
+                    <Scissors className="w-3.5 h-3.5" />
+                    <span>
+                      {isShorteningWhatsappUrl
+                        ? language === 'ar'
+                          ? 'جاري التقصير...'
+                          : 'Raccourcissement...'
+                        : language === 'ar'
+                          ? 'تقصير رابط الترحيب تلقائياً'
+                          : 'Raccourcir le lien d’accueil'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() =>
                       handleCopyText(
                         'wa-welcome-link',
@@ -1595,8 +1706,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           ? 'تم نسخ رابط الترحيب!'
                           : 'Lien copié !'
                         : language === 'ar'
-                          ? 'نسخ رابط الترحيب (لتقصيره في Bitly)'
-                          : 'Copier lien complet (pour Bitly)'}
+                          ? 'نسخ رابط الترحيب الكامل'
+                          : 'Copier lien complet'}
                     </span>
                   </button>
                 </div>
@@ -1606,8 +1717,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 <div>
                   <label className="block text-[11px] font-bold text-emerald-200 mb-1">
                     {language === 'ar'
-                      ? 'رابط واتساب المختصر المخصص (اختياري — مثلاً bit.ly)'
-                      : 'Lien court WhatsApp personnalisé (optionnel, ex: bit.ly)'}
+                      ? 'رابط واتساب المختصر المخصص (اختياري — مثلاً is.gd)'
+                      : 'Lien court WhatsApp personnalisé (optionnel, ex: is.gd)'}
                   </label>
                   <input
                     type="text"
@@ -1644,8 +1755,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
               </div>
               <p className="text-[11px] text-emerald-200/85">
                 {language === 'ar'
-                  ? `الرابط القصير الافتراضي في النصوص هو (${buildShortWhatsAppHref(settingsDraft.whatsappPhone)}). وإذا أردت تضمين رسالة الترحيب داخل رابط قصير، انسخ رابط الترحيب الكامل واختصره في Bitly ثم ألصقه في الخانة أعلاه.`
-                  : `Le lien court par défaut est (${buildShortWhatsAppHref(settingsDraft.whatsappPhone)}). Pour inclure le message d'accueil dans un lien court, raccourcissez le lien complet sur Bitly et collez-le ci-dessus.`}
+                  ? `الرابط القصير الافتراضي في النصوص هو (${buildShortWhatsAppHref(settingsDraft.whatsappPhone)}). وإذا أردت تضمين رسالة الترحيب داخل رابط قصير، اضغط على زر «تقصير رابط الترحيب تلقائياً» أعلاه ليتم إنشاؤه وحفظه مباشرة.`
+                  : `Le lien court par défaut est (${buildShortWhatsAppHref(settingsDraft.whatsappPhone)}). Pour inclure le message d'accueil dans un lien court, cliquez sur « Raccourcir le lien d’accueil » ci-dessus.`}
               </p>
             </div>
 

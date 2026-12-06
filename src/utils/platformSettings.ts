@@ -97,11 +97,13 @@ export interface PlatformSettings {
 
 const SETTINGS_STORAGE_KEY = 'darcom_platform_settings_v1';
 
-export const OFFICIAL_PROMO_SHARE_URL = 'https://bit.ly/4A5TX0O';
+export const OFFICIAL_PROMO_SHARE_URL = 'https://is.gd/bTL84n';
+export const SHARED_PLATFORM_APP_URL =
+  'https://ais-pre-jubrbme5kfup2mfb7xhgly-214489662090.europe-west1.run.app';
 export const PUBLIC_SHARE_APP_URL = OFFICIAL_PROMO_SHARE_URL;
 
 const LEGACY_APP_LINK_REGEX =
-  /https?:\/\/(?:ais-dev|ais-pre)-[a-z0-9-]+\.[a-z0-9.-]+(?:\/(?:\?[^\s]*)?)?/gi;
+  /https?:\/\/(?:(?:ais-dev|ais-pre)-[a-z0-9-]+\.[a-z0-9.-]+|bit\.ly\/[a-z0-9_-]+)(?:\/(?:\?[^\s]*)?)?/gi;
 
 export function replaceLegacyPlatformUrls(text: string, targetUrl?: string): string {
   if (!text) return text;
@@ -115,6 +117,7 @@ function isLegacyPlatformOrigin(url?: string): boolean {
   return (
     normalized.includes('ais-dev-') ||
     normalized.includes('ais-pre-') ||
+    normalized.includes('bit.ly') ||
     normalized === 'https://darcom.tn' ||
     normalized === 'https://darcom.tn/'
   );
@@ -166,8 +169,12 @@ export function getPublicShareUrl(pathOrQuery = ''): string {
     return isLegacyPlatformOrigin(trimmed) ? base : trimmed;
   }
 
-  // Keep short links (like bit.ly/4A5TX0O) clean without appending subpaths or query strings
-  if (base.includes('bit.ly/') || base === OFFICIAL_PROMO_SHARE_URL) {
+  // Keep short links (like is.gd, tinyurl.com) clean without appending subpaths or query strings
+  if (
+    base.includes('is.gd/') ||
+    base.includes('tinyurl.com/') ||
+    base === OFFICIAL_PROMO_SHARE_URL
+  ) {
     return base;
   }
 
@@ -204,6 +211,35 @@ export function getAdDisplayWhatsAppUrl(settings?: Partial<PlatformSettings>): s
 export function replaceLongWhatsAppUrls(text: string, shortUrl: string): string {
   if (!text) return text;
   return text.replace(/https?:\/\/(?:wa\.me|api\.whatsapp\.com\/send)\S+/gi, shortUrl);
+}
+
+export async function shortenExternalUrl(rawUrl: string): Promise<string> {
+  const normalized = /^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : `https://${rawUrl.trim()}`;
+  const parsed = new URL(normalized);
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('Invalid URL protocol');
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
+  try {
+    const endpoint = `https://is.gd/create.php?format=json&url=${encodeURIComponent(parsed.toString())}`;
+    const response = await fetch(endpoint, { signal: controller.signal });
+    if (!response.ok) {
+      throw new Error(`Shortener failed with status ${response.status}`);
+    }
+    const data = (await response.json()) as { shorturl?: string; errormessage?: string };
+    if (!data.shorturl) {
+      throw new Error(data.errormessage || 'No short URL returned');
+    }
+    const shortParsed = new URL(data.shorturl);
+    if (shortParsed.protocol !== 'https:' && shortParsed.protocol !== 'http:') {
+      throw new Error('Invalid short URL protocol');
+    }
+    return shortParsed.toString();
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 export function buildDefaultWhatsAppWelcome(
@@ -278,9 +314,14 @@ export function loadPlatformSettings(): PlatformSettings {
         const resolvedAdText = parsed.customAdText
           ? replaceLegacyPlatformUrls(parsed.customAdText, resolvedShareUrl)
           : '';
+        const resolvedWhatsappShortUrl =
+          parsed.whatsappShortUrl && parsed.whatsappShortUrl.toLowerCase().includes('bit.ly')
+            ? ''
+            : parsed.whatsappShortUrl?.trim() || '';
         const migrated: PlatformSettings = {
           ...DEFAULT_PLATFORM_SETTINGS,
           ...parsed,
+          whatsappShortUrl: resolvedWhatsappShortUrl,
           whatsappWelcomeMessage: resolvedWelcome,
           promoShareUrl: resolvedShareUrl,
           customAdImageUrl: resolvedAdImage,
@@ -291,6 +332,7 @@ export function loadPlatformSettings(): PlatformSettings {
         if (
           parsed.promoShareUrl !== resolvedShareUrl ||
           parsed.whatsappWelcomeMessage !== resolvedWelcome ||
+          parsed.whatsappShortUrl !== resolvedWhatsappShortUrl ||
           parsed.brandIconUrl !== resolvedIcon ||
           parsed.customAdText !== resolvedAdText
         ) {
@@ -318,7 +360,10 @@ export function savePlatformSettings(settings: PlatformSettings): PlatformSettin
     d17Number: settings.d17Number.trim() || DEFAULT_PLATFORM_SETTINGS.d17Number,
     supportPhone: settings.supportPhone.trim() || DEFAULT_PLATFORM_SETTINGS.supportPhone,
     whatsappPhone: settings.whatsappPhone.trim() || DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
-    whatsappShortUrl: settings.whatsappShortUrl?.trim() || '',
+    whatsappShortUrl:
+      settings.whatsappShortUrl && settings.whatsappShortUrl.toLowerCase().includes('bit.ly')
+        ? ''
+        : settings.whatsappShortUrl?.trim() || '',
     whatsappWelcomeMessage: replaceLegacyPlatformUrls(
       settings.whatsappWelcomeMessage?.trim() || DEFAULT_WHATSAPP_WELCOME_AR,
       resolvedShareUrl
