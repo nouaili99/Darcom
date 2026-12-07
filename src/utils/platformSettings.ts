@@ -7,7 +7,7 @@ export interface Icon3DOption {
 }
 
 export const DEFAULT_BRAND_ICON_URL = '/src/assets/images/darcom_icon_minimal_1796403229334.jpg';
-export const DEFAULT_AD_POSTER_URL = '/darcom-ad-poster.jpg';
+export const DEFAULT_AD_POSTER_URL = '/assets/aistudio/darcom-ad-poster__1__841e62e1.jpg';
 const LEGACY_BRAND_ICON_URL = '/assets/aistudio/1796036349463_55f65ae0.jpg';
 
 export const ICON_3D_CANDIDATES: Icon3DOption[] = [
