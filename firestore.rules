@@ -15,6 +15,10 @@ service cloud.firestore {
       return request.resource.data;
     }
 
+    function existing() {
+      return resource.data;
+    }
+
     function isSignedIn() {
       return request.auth != null;
     }
@@ -24,6 +28,24 @@ service cloud.firestore {
       return isSignedIn() &&
         request.auth.token.email_verified == true &&
         request.auth.token.email == 'nouailikamel99@gmail.com';
+    }
+
+    function isValidGovernorate(gov) {
+      return gov is string &&
+        gov.size() <= 32 &&
+        gov in ['Tunis', 'Ariana', 'Ben Arous', 'Manouba', 'Nabeul', 'Sousse', 'Sfax', 'Bizerte', 'Monastir', 'Mahdia', 'Gabes'];
+    }
+
+    function isValidCategory(cat) {
+      return cat is string &&
+        cat.size() <= 32 &&
+        cat in ['plumbing', 'electricity', 'hvac', 'tiling_painting', 'waterproofing', 'gros_oeuvre', 'finition', 'renovation_complete', 'interior_design'];
+    }
+
+    function isValidTrack(track) {
+      return track is string &&
+        track.size() <= 32 &&
+        track in ['estimated_range', 'inspection_quote'];
     }
 
     function isValidPlatformVisit(data) {
@@ -55,9 +77,75 @@ service cloud.firestore {
       return data.keys().hasAll(['email', 'role', 'createdAt']) &&
         data.keys().hasOnly(['email', 'role', 'createdAt']) &&
         data.email is string &&
+        data.email.size() <= 160 &&
         data.email == 'nouailikamel99@gmail.com' &&
         data.role is string &&
+        data.role.size() <= 16 &&
         data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminProvider(data) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'welcomeBonusTND', 'notes', 'registeredByAdminEmail', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'name', 'phone', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'welcomeBonusTND', 'notes', 'registeredByAdminEmail', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.name is string &&
+        data.name.size() >= 2 &&
+        data.name.size() <= 80 &&
+        data.phone is string &&
+        data.phone.size() >= 8 &&
+        data.phone.size() <= 24 &&
+        isValidGovernorate(data.governorate) &&
+        isValidCategory(data.categoryId) &&
+        isValidTrack(data.track) &&
+        data.isVerified is bool &&
+        data.isAvailableNow is bool &&
+        (data.welcomeBonusTND is int || data.welcomeBonusTND is float) &&
+        data.welcomeBonusTND >= 0 &&
+        data.welcomeBonusTND <= 10000 &&
+        data.notes is string &&
+        data.notes.size() <= 300 &&
+        data.registeredByAdminEmail is string &&
+        data.registeredByAdminEmail.size() <= 160 &&
+        data.registeredByAdminEmail == 'nouailikamel99@gmail.com' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPublicProvider(data) {
+      return data.keys().hasAll(['id', 'name', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'bioAr', 'bioFr', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'name', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'bioAr', 'bioFr', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.name is string &&
+        data.name.size() >= 2 &&
+        data.name.size() <= 80 &&
+        isValidGovernorate(data.governorate) &&
+        isValidCategory(data.categoryId) &&
+        isValidTrack(data.track) &&
+        data.isVerified is bool &&
+        data.isAvailableNow is bool &&
+        data.bioAr is string &&
+        data.bioAr.size() <= 240 &&
+        data.bioFr is string &&
+        data.bioFr.size() <= 240 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminCustomer(data) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'governorate', 'notes', 'registeredByAdminEmail', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'name', 'phone', 'governorate', 'notes', 'registeredByAdminEmail', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.name is string &&
+        data.name.size() >= 2 &&
+        data.name.size() <= 80 &&
+        data.phone is string &&
+        data.phone.size() >= 8 &&
+        data.phone.size() <= 24 &&
+        isValidGovernorate(data.governorate) &&
+        data.notes is string &&
+        data.notes.size() <= 300 &&
+        data.registeredByAdminEmail is string &&
+        data.registeredByAdminEmail.size() <= 160 &&
+        data.registeredByAdminEmail == 'nouailikamel99@gmail.com' &&
         data.createdAt is timestamp;
     }
 
@@ -83,6 +171,62 @@ service cloud.firestore {
         incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Admin-Onboarded Providers Directory (Contains PII phone -> Strictly Admin-only)
+    match /admin_providers/{providerId} {
+      allow get: if isAdmin() && isValidId(providerId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(providerId) &&
+        isValidAdminProvider(incoming()) &&
+        incoming().id == providerId &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(providerId) &&
+        isValidAdminProvider(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().registeredByAdminEmail == existing().registeredByAdminEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'welcomeBonusTND', 'notes']);
+      allow delete: if isAdmin() && isValidId(providerId);
+    }
+
+    // Public Non-PII Provider Showcase Catalog (Zero PII -> Readable by customers, managed by Admin)
+    match /public_providers/{providerId} {
+      allow get: if isValidId(providerId);
+      allow list: if existing().isAvailableNow is bool;
+      allow create: if isAdmin() &&
+        isValidId(providerId) &&
+        isValidPublicProvider(incoming()) &&
+        incoming().id == providerId &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(providerId) &&
+        isValidPublicProvider(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'bioAr', 'bioFr']);
+      allow delete: if isAdmin() && isValidId(providerId);
+    }
+
+    // Admin-Onboarded Customers Directory (Contains PII phone -> Strictly Admin-only)
+    match /admin_customers/{customerId} {
+      allow get: if isAdmin() && isValidId(customerId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(customerId) &&
+        isValidAdminCustomer(incoming()) &&
+        incoming().id == customerId &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(customerId) &&
+        isValidAdminCustomer(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().registeredByAdminEmail == existing().registeredByAdminEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'governorate', 'notes']);
+      allow delete: if isAdmin() && isValidId(customerId);
     }
   }
 }

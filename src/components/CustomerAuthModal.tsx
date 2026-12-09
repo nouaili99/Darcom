@@ -31,6 +31,8 @@ interface CustomerAuthModalProps {
   onLoginSuccess: (customer: CustomerProfile) => void;
   initialMode?: 'login' | 'signup';
   brandIconUrl?: string;
+  prefillName?: string;
+  prefillGovernorate?: TunisianGovernorate;
 }
 
 export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
@@ -39,6 +41,8 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
   onLoginSuccess,
   initialMode = 'login',
   brandIconUrl = DEFAULT_BRAND_ICON_URL,
+  prefillName = '',
+  prefillGovernorate = 'Tunis',
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -48,14 +52,24 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [fullName, setFullName] = useState('');
-  const [governorate, setGovernorate] = useState<TunisianGovernorate>('Tunis');
+  const [fullName, setFullName] = useState(prefillName);
+  const [governorate, setGovernorate] = useState<TunisianGovernorate>(prefillGovernorate);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const governorates: TunisianGovernorate[] = [
     'Tunis', 'Ariana', 'Ben Arous', 'Manouba', 'Nabeul', 'Sousse', 'Sfax', 'Bizerte', 'Monastir', 'Mahdia', 'Gabes'
   ];
+
+  useEffect(() => {
+    setIsSignup(initialMode === 'signup');
+    if (prefillName) {
+      setFullName(prefillName);
+    }
+    if (prefillGovernorate) {
+      setGovernorate(prefillGovernorate);
+    }
+  }, [initialMode, prefillName, prefillGovernorate]);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {

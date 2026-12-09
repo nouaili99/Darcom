@@ -1,21 +1,22 @@
-# DARCOM Visitor Analytics Security Spec (Phase 0)
+# DARCOM Security Spec (Analytics + Admin Directory & Public Provider Catalog)
 
 ## 1. Data Invariants
 - `platform_visits` MUST NEVER store PII (`email`, `phone`, `name`, `ip`, `address`).
-- Every `platform_visits/{visitId}` document MUST have a valid `[a-zA-Z0-9_-]+` ID (`<= 128` chars), exact allowlisted keys (`hasAll` + `hasOnly`), bounded enum values for `source`, `page`, `deviceType`, `language`, a strict `YYYY-MM-DD` `dateKey`, and server-enforced `createdAt == request.time`.
-- Only verified admins (`nouailikamel99@gmail.com` with `email_verified == true`, or `/admins/{uid}`) may `get`, `list`, `update`, or `delete` `platform_visits`.
-- Guests cannot overwrite or delete existing visits, nor read other visitors' records.
+- `admin_providers` and `admin_customers` contain PII (`phone`, `name`, `notes`) and MUST ONLY be readable (`get`, `list`) and writable (`create`, `update`, `delete`) by the verified sole administrator (`nouailikamel99@gmail.com` with `email_verified == true`).
+- `public_providers` follows the Split Collection strategy: stores strictly non-PII showcase metadata (`name`, `governorate`, `categoryId`, `track`, `isVerified`, `isAvailableNow`, `bioAr`, `bioFr`, `createdAt`) and NEVER stores `phone`, `email`, `password`, or `address`. Writes are strictly `isAdmin()`.
+- Every document ID MUST satisfy `^[a-zA-Z0-9_-]{4,64}$`.
+- All `create` operations enforce `createdAt == request.time`, exact `hasAll` + `hasOnly` key allowlists, bounded string lengths, and enum checks; all `update` operations enforce `createdAt == existing().createdAt` and `affectedKeys().hasOnly(...)`.
 
-## 2. Adversarial "Dirty Dozen" Payloads (All Must Return PERMISSION_DENIED)
-1. **Unauthenticated List Attempt**: Guest tries `getDocs(collection(db, 'platform_visits'))` -> DENIED (`!isAdmin()`).
-2. **Non-Admin Signed-In Read**: Random Google user tries `getDoc(doc(db, 'platform_visits', 'v1'))` -> DENIED (`!isAdmin()`).
-3. **Unverified Admin Email Spoof**: User with `email == 'nouailikamel99@gmail.com'` and `email_verified == false` tries to list `platform_visits` -> DENIED.
-4. **Shadow/Ghost Field Injection**: Guest sends `{ ..., isAdmin: true }` on create -> DENIED (`hasOnly(...)` fails).
-5. **PII Injection**: Guest sends `{ ..., phone: '+216...', email: 'x@y.com' }` -> DENIED (`hasOnly(...)` fails).
-6. **Client-Spoofed Timestamp**: Guest sends `createdAt: new Date('2020-01-01')` instead of `serverTimestamp()` -> DENIED (`createdAt == request.time` fails).
-7. **Oversized ID Poisoning**: Guest writes to `/platform_visits/` with 500-char ID or slashes/dots -> DENIED (`isValidId(visitId)` fails).
-8. **Oversized `visitorId` String**: Guest sends 5KB `visitorId` -> DENIED (`visitorId.size() <= 64` fails).
-9. **Invalid Enum Injection (`source`)**: Guest sends `source: 'xss<script>'` -> DENIED (`source in [...]` fails).
-10. **Invalid `dateKey` Format**: Guest sends `dateKey: 'not-a-date'` -> DENIED (`matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')` fails).
-11. **Guest Overwrite / Update Attempt**: Guest attempts `updateDoc` on an existing visit -> DENIED (`!isAdmin()`).
-12. **Self-Assigned Admin Escalation**: Non-admin authenticated user creates `/admins/{theirUid}` -> DENIED (`!isAdmin()`).
+## 2. Adversarial Payloads (All Must Return PERMISSION_DENIED)
+1. Unauthenticated `list` on `platform_visits`, `admin_providers`, or `admin_customers` -> DENIED (`!isAdmin()`).
+2. Non-admin signed-in Google user tries `get` or `list` on `admin_providers` or `admin_customers` -> DENIED (`!isAdmin()`).
+3. Unverified email spoof (`email == 'nouailikamel99@gmail.com'`, `email_verified == false`) -> DENIED.
+4. Guest tries to `create` or `update` `public_providers` -> DENIED (`!isAdmin()`).
+5. Admin or attacker tries to inject PII (`phone`, `email`, `password`) into `public_providers` -> DENIED (`hasOnly(...)` fails).
+6. Attacker injects shadow field (`isAdmin: true`) into `admin_providers`, `admin_customers`, or `platform_visits` -> DENIED (`hasOnly(...)` fails).
+7. Client sends forged `createdAt` timestamp instead of `serverTimestamp()` -> DENIED (`createdAt == request.time` fails).
+8. Path ID poisoning (`/admin_providers/../../evil` or 500-char ID) -> DENIED (`isValidId` fails).
+9. Oversized string (>80 char `name`, >300 char `notes`) -> DENIED (`.size() <= ...` fails).
+10. Invalid `governorate` or `categoryId` enum injection -> DENIED (`in [...]` fails).
+11. Mutating `createdAt` or `id` on `update` -> DENIED (`incoming().id == existing().id && incoming().createdAt == existing().createdAt` fails).
+12. Self-assigned admin escalation into `/admins/{uid}` -> DENIED (`!isAdmin()`).

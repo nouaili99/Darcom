@@ -33,6 +33,9 @@ interface ProviderAuthModalProps {
   defaultWelcomeBonus: number;
   initialMode?: 'login' | 'signup';
   brandIconUrl?: string;
+  prefillName?: string;
+  prefillGovernorate?: TunisianGovernorate;
+  prefillCategoryId?: CategoryId;
 }
 
 export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
@@ -42,6 +45,9 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
   defaultWelcomeBonus,
   initialMode = 'signup',
   brandIconUrl = DEFAULT_BRAND_ICON_URL,
+  prefillName = '',
+  prefillGovernorate = 'Tunis',
+  prefillCategoryId = 'plumbing',
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -51,15 +57,28 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [fullName, setFullName] = useState('');
-  const [governorate, setGovernorate] = useState<TunisianGovernorate>('Tunis');
-  const [categoryId, setCategoryId] = useState<CategoryId>('plumbing');
+  const [fullName, setFullName] = useState(prefillName);
+  const [governorate, setGovernorate] = useState<TunisianGovernorate>(prefillGovernorate);
+  const [categoryId, setCategoryId] = useState<CategoryId>(prefillCategoryId);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const governorates: TunisianGovernorate[] = [
     'Tunis', 'Ariana', 'Ben Arous', 'Manouba', 'Nabeul', 'Sousse', 'Sfax', 'Bizerte', 'Monastir', 'Mahdia', 'Gabes'
   ];
+
+  useEffect(() => {
+    setIsSignup(initialMode === 'signup');
+    if (prefillName) {
+      setFullName(prefillName);
+    }
+    if (prefillGovernorate) {
+      setGovernorate(prefillGovernorate);
+    }
+    if (prefillCategoryId) {
+      setCategoryId(prefillCategoryId);
+    }
+  }, [initialMode, prefillName, prefillGovernorate, prefillCategoryId]);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {

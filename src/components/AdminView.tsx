@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Language, AdminStats, ServiceOrder, TunisianGovernorate } from '../types/marketplace';
+import { Language, AdminStats, Provider, ServiceOrder, TunisianGovernorate } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_ADMIN_STATS } from '../data/mockData';
 import {
@@ -73,6 +73,7 @@ import { AdminPromoManager } from './AdminPromoManager';
 import { SafeImage } from './SafeImage';
 import { SocialPublishBar } from './SocialPublishBar';
 import { AdminVisitorStatsSection } from './AdminVisitorStatsSection';
+import { AdminDirectorySection } from './AdminDirectorySection';
 import { AdminAdGuideModal } from './AdminAdGuideModal';
 import { BackButton } from './BackButton';
 import { getDailyAdForToday } from '../utils/dailyAdEngine';
@@ -91,6 +92,7 @@ interface AdminViewProps {
   onUpdatePlatformSettings?: (next: PlatformSettings) => void;
   onOpenPublicPromo?: () => void;
   onOpenIconSelector?: () => void;
+  onPublicProvidersUpdated?: (publicProviders: Provider[]) => void;
 }
 
 export const AdminView: React.FC<AdminViewProps> = ({
@@ -107,6 +109,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   onUpdatePlatformSettings,
   onOpenPublicPromo,
   onOpenIconSelector,
+  onPublicProvidersUpdated,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -723,6 +726,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
       {/* Real Platform Visitor Statistics Space (Admin Only) */}
       <AdminVisitorStatsSection language={language} />
+
+      {/* Admin Directory & Assisted Registration Space for Providers and Customers */}
+      <AdminDirectorySection
+        language={language}
+        defaultWelcomeBonus={defaultWelcomeBonus}
+        onProvidersChanged={onPublicProvidersUpdated}
+      />
 
       {/* Unified & Easy Admin Advertising Hub */}
       <section className="bg-white rounded-3xl p-5 sm:p-8 border border-sky-200 shadow-sm space-y-6">

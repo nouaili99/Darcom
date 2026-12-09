@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Language, ServiceOrder, TunisianGovernorate, ServiceTrack, CategoryId } from '../types/marketplace';
+import { Language, Provider, ServiceOrder, TunisianGovernorate, ServiceTrack, CategoryId } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES, MOCK_PROVIDERS } from '../data/mockData';
 import { SafeImage } from './SafeImage';
@@ -37,6 +37,7 @@ import {
 
 interface CustomerViewProps {
   language: Language;
+  providers?: Provider[];
   onOpenNewOrderModal: (track?: ServiceTrack, categoryId?: CategoryId) => void;
   onOpenOrderTracker: (order: ServiceOrder) => void;
   onOpenPaymentModal: (order: ServiceOrder) => void;
@@ -55,6 +56,7 @@ interface CustomerViewProps {
 
 export const CustomerView: React.FC<CustomerViewProps> = ({
   language,
+  providers,
   onOpenNewOrderModal,
   onOpenOrderTracker,
   onOpenPaymentModal,
@@ -173,7 +175,9 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
     return true;
   });
 
-  const filteredProviders = MOCK_PROVIDERS.filter(prov => {
+  const activeProvidersList = providers && providers.length > 0 ? providers : MOCK_PROVIDERS;
+
+  const filteredProviders = activeProvidersList.filter(prov => {
     if (selectedGov !== 'All' && prov.governorate !== selectedGov) return false;
     if (selectedTrack !== 'All' && prov.track !== selectedTrack) return false;
     if (selectedCategory !== 'All' && !prov.categories.includes(selectedCategory)) return false;

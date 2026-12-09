@@ -89,6 +89,249 @@
         }
       },
       "required": ["email", "role", "createdAt"]
+    },
+    "AdminProvider": {
+      "title": "AdminProvider",
+      "description": "Admin-onboarded provider record containing contact PII, accessible exclusively by the verified Admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24
+        },
+        "governorate": {
+          "type": "string",
+          "enum": [
+            "Tunis",
+            "Ariana",
+            "Ben Arous",
+            "Manouba",
+            "Nabeul",
+            "Sousse",
+            "Sfax",
+            "Bizerte",
+            "Monastir",
+            "Mahdia",
+            "Gabes"
+          ],
+          "maxLength": 32
+        },
+        "categoryId": {
+          "type": "string",
+          "enum": [
+            "plumbing",
+            "electricity",
+            "hvac",
+            "tiling_painting",
+            "waterproofing",
+            "gros_oeuvre",
+            "finition",
+            "renovation_complete",
+            "interior_design"
+          ],
+          "maxLength": 32
+        },
+        "track": {
+          "type": "string",
+          "enum": ["estimated_range", "inspection_quote"],
+          "maxLength": 32
+        },
+        "isVerified": {
+          "type": "boolean"
+        },
+        "isAvailableNow": {
+          "type": "boolean"
+        },
+        "welcomeBonusTND": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "registeredByAdminEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "phone",
+        "governorate",
+        "categoryId",
+        "track",
+        "isVerified",
+        "isAvailableNow",
+        "welcomeBonusTND",
+        "notes",
+        "registeredByAdminEmail",
+        "createdAt"
+      ]
+    },
+    "PublicProvider": {
+      "title": "PublicProvider",
+      "description": "Public non-PII provider showcase card synchronized by Admin for marketplace discovery.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "governorate": {
+          "type": "string",
+          "enum": [
+            "Tunis",
+            "Ariana",
+            "Ben Arous",
+            "Manouba",
+            "Nabeul",
+            "Sousse",
+            "Sfax",
+            "Bizerte",
+            "Monastir",
+            "Mahdia",
+            "Gabes"
+          ],
+          "maxLength": 32
+        },
+        "categoryId": {
+          "type": "string",
+          "enum": [
+            "plumbing",
+            "electricity",
+            "hvac",
+            "tiling_painting",
+            "waterproofing",
+            "gros_oeuvre",
+            "finition",
+            "renovation_complete",
+            "interior_design"
+          ],
+          "maxLength": 32
+        },
+        "track": {
+          "type": "string",
+          "enum": ["estimated_range", "inspection_quote"],
+          "maxLength": 32
+        },
+        "isVerified": {
+          "type": "boolean"
+        },
+        "isAvailableNow": {
+          "type": "boolean"
+        },
+        "bioAr": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "bioFr": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "governorate",
+        "categoryId",
+        "track",
+        "isVerified",
+        "isAvailableNow",
+        "bioAr",
+        "bioFr",
+        "createdAt"
+      ]
+    },
+    "AdminCustomer": {
+      "title": "AdminCustomer",
+      "description": "Admin-onboarded customer record containing contact PII, accessible exclusively by the verified Admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24
+        },
+        "governorate": {
+          "type": "string",
+          "enum": [
+            "Tunis",
+            "Ariana",
+            "Ben Arous",
+            "Manouba",
+            "Nabeul",
+            "Sousse",
+            "Sfax",
+            "Bizerte",
+            "Monastir",
+            "Mahdia",
+            "Gabes"
+          ],
+          "maxLength": 32
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "registeredByAdminEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "phone",
+        "governorate",
+        "notes",
+        "registeredByAdminEmail",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -103,6 +346,24 @@
         "$ref": "#/entities/AdminUser"
       },
       "description": "Admin RBAC roster documents."
+    },
+    "/admin_providers/{providerId}": {
+      "schema": {
+        "$ref": "#/entities/AdminProvider"
+      },
+      "description": "Admin-registered provider directory including phone numbers (strictly admin-only)."
+    },
+    "/public_providers/{providerId}": {
+      "schema": {
+        "$ref": "#/entities/PublicProvider"
+      },
+      "description": "Public non-PII provider showcase entries derived from Admin onboarding."
+    },
+    "/admin_customers/{customerId}": {
+      "schema": {
+        "$ref": "#/entities/AdminCustomer"
+      },
+      "description": "Admin-registered customer directory including phone numbers (strictly admin-only)."
     }
   }
 }

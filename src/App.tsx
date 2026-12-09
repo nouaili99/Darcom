@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Language, UserRole, ServiceOrder, ServiceTrack, CategoryId, Provider } from './types/marketplace';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Language, UserRole, ServiceOrder, ServiceTrack, CategoryId, Provider, TunisianGovernorate } from './types/marketplace';
 import { translations } from './i18n/translations';
 import { MOCK_ORDERS, MOCK_PROVIDERS } from './data/mockData';
 import { Navbar, SessionKind } from './components/Navbar';
@@ -32,9 +32,78 @@ import {
 } from './utils/platformSettings';
 import { LOCAL_PROMO_ASSETS, PROMO_UPDATED_EVENT, loadComprehensivePromo } from './utils/promoStorage';
 import { recordPlatformVisit } from './utils/visitorAnalytics';
+import {
+  fetchPublicDirectoryProviders,
+  sanitizeCategory,
+  sanitizeGovernorate,
+} from './utils/adminDirectory';
 import { auth, signOut } from './firebase';
 import { SafeImage } from './components/SafeImage';
 import { ShieldCheck, QrCode, Lock, Megaphone, CheckCircle2, MessageCircle } from 'lucide-react';
+
+interface ParsedAuthLink {
+  role: 'provider' | 'customer';
+  mode: 'signup' | 'login';
+  name: string;
+  governorate: TunisianGovernorate;
+  categoryId: CategoryId;
+}
+
+function parseAuthLinkParams(): ParsedAuthLink | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    const regParam = params.get('register');
+    const loginParam = params.get('login');
+
+    let role: 'provider' | 'customer' | null = null;
+    let mode: 'signup' | 'login' = 'signup';
+
+    if (regParam === 'provider' || regParam === 'customer') {
+      role = regParam;
+      mode = 'signup';
+    } else if (loginParam === 'provider' || loginParam === 'customer') {
+      role = loginParam;
+      mode = 'login';
+    }
+
+    if (!role) return null;
+
+    const rawName = (params.get('name') || '')
+      .replace(/[\u0000-\u001F\u007F<>]/g, '')
+      .trim()
+      .slice(0, 80);
+
+    return {
+      role,
+      mode,
+      name: rawName,
+      governorate: sanitizeGovernorate(params.get('gov')),
+      categoryId: sanitizeCategory(params.get('cat')),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function clearAuthQueryParams(): void {
+  try {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    let changed = false;
+    ['register', 'login', 'name', 'gov', 'cat'].forEach((key) => {
+      if (url.searchParams.has(key)) {
+        url.searchParams.delete(key);
+        changed = true;
+      }
+    });
+    if (changed) {
+      window.history.replaceState({}, '', url.toString());
+    }
+  } catch {
+    // ignore history errors
+  }
+}
 
 const ACTIVE_SESSION_STORAGE_KEY = 'darcom_active_session_v1';
 
@@ -113,6 +182,22 @@ export default function App() {
   const [copyrightClicks, setCopyrightClicks] = useState(0);
   const [clickTimer, setClickTimer] = useState<any>(null);
 
+  const [initialAuthLink] = useState<ParsedAuthLink | null>(() => parseAuthLinkParams());
+  const [publicDirectoryProviders, setPublicDirectoryProviders] = useState<Provider[]>([]);
+  const [providerAuthInitialMode, setProviderAuthInitialMode] = useState<'login' | 'signup'>(
+    initialAuthLink?.role === 'provider' ? initialAuthLink.mode : 'signup'
+  );
+  const [customerAuthInitialMode, setCustomerAuthInitialMode] = useState<'login' | 'signup'>(
+    initialAuthLink?.role === 'customer' ? initialAuthLink.mode : 'login'
+  );
+  const [authPrefillName, setAuthPrefillName] = useState<string>(initialAuthLink?.name || '');
+  const [authPrefillGov, setAuthPrefillGov] = useState<TunisianGovernorate>(
+    initialAuthLink?.governorate || 'Tunis'
+  );
+  const [authPrefillCat, setAuthPrefillCat] = useState<CategoryId>(
+    initialAuthLink?.categoryId || 'plumbing'
+  );
+
   // Modals state
   const [isNewOrderOpen, setIsNewOrderOpen] = useState(false);
   const [newOrderTrack, setNewOrderTrack] = useState<ServiceTrack>('estimated_range');
@@ -123,8 +208,12 @@ export default function App() {
   const [selectedOrderForPayment, setSelectedOrderForPayment] = useState<ServiceOrder | null>(null);
   const [isUserGuideOpen, setIsUserGuideOpen] = useState(false);
   const [isShareQROpen, setIsShareQROpen] = useState(false);
-  const [isProviderAuthOpen, setIsProviderAuthOpen] = useState(false);
-  const [isCustomerAuthOpen, setIsCustomerAuthOpen] = useState(false);
+  const [isProviderAuthOpen, setIsProviderAuthOpen] = useState<boolean>(
+    () => initialAuthLink?.role === 'provider'
+  );
+  const [isCustomerAuthOpen, setIsCustomerAuthOpen] = useState<boolean>(
+    () => initialAuthLink?.role === 'customer'
+  );
   const [isIconSelectorOpen, setIsIconSelectorOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return new URLSearchParams(window.location.search).has('icons');
@@ -250,6 +339,45 @@ export default function App() {
       void recordPlatformVisit('home', language);
     }
   }, [isPublicPromoOpen, currentRole, language]);
+
+  useEffect(() => {
+    let active = true;
+    void fetchPublicDirectoryProviders().then((items) => {
+      if (active && items.length > 0) {
+        setPublicDirectoryProviders(items);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const mergedMarketplaceProviders = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: Provider[] = [];
+    for (const p of [...publicDirectoryProviders, ...MOCK_PROVIDERS]) {
+      if (!seen.has(p.id)) {
+        seen.add(p.id);
+        combined.push(p);
+      }
+    }
+    return combined;
+  }, [publicDirectoryProviders]);
+
+  const openCustomerAuthModal = (mode: 'login' | 'signup' = 'login') => {
+    setCustomerAuthInitialMode(mode);
+    setAuthPrefillName('');
+    setAuthPrefillGov('Tunis');
+    setIsCustomerAuthOpen(true);
+  };
+
+  const openProviderAuthModal = (mode: 'login' | 'signup' = 'signup') => {
+    setProviderAuthInitialMode(mode);
+    setAuthPrefillName('');
+    setAuthPrefillGov('Tunis');
+    setAuthPrefillCat('plumbing');
+    setIsProviderAuthOpen(true);
+  };
 
   useEffect(() => {
     const syncPublished = () => {
@@ -417,7 +545,7 @@ export default function App() {
         currentRole={currentRole}
         setCurrentRole={(role) => {
           if (role === 'provider' && !isProviderAuthenticated) {
-            setIsProviderAuthOpen(true);
+            openProviderAuthModal('signup');
             return;
           }
           if (role === 'customer' && isProviderAuthenticated) {
@@ -436,10 +564,10 @@ export default function App() {
         onOpenUserGuide={() => setIsUserGuideOpen(true)}
         onOpenShareQR={() => setIsShareQROpen(true)}
         onOpenCustomerAuth={
-          sessionKind === 'guest' ? () => setIsCustomerAuthOpen(true) : undefined
+          sessionKind === 'guest' ? () => openCustomerAuthModal('login') : undefined
         }
         onOpenProviderAuth={
-          sessionKind === 'guest' ? () => setIsProviderAuthOpen(true) : undefined
+          sessionKind === 'guest' ? () => openProviderAuthModal('signup') : undefined
         }
         onOpenPublicPromo={isPromoPublished ? openPublicPromo : undefined}
         onLogout={
@@ -486,6 +614,7 @@ export default function App() {
         {currentRole === 'customer' && !isProviderAuthenticated && (
           <CustomerView
             language={language}
+            providers={mergedMarketplaceProviders}
             onOpenNewOrderModal={handleOpenNewOrder}
             onOpenOrderTracker={(order) => setSelectedOrderForTracker(order)}
             onOpenPaymentModal={(order) => setSelectedOrderForPayment(order)}
@@ -544,6 +673,7 @@ export default function App() {
             onUpdatePlatformSettings={handleUpdatePlatformSettings}
             onOpenPublicPromo={openPublicPromo}
             onOpenIconSelector={() => setIsIconSelectorOpen(true)}
+            onPublicProvidersUpdated={(provs) => setPublicDirectoryProviders(provs)}
           />
         )}
       </main>
@@ -597,7 +727,7 @@ export default function App() {
           onOpenProviderAuth={
             sessionKind === 'customer' || sessionKind === 'provider'
               ? undefined
-              : () => setIsProviderAuthOpen(true)
+              : () => openProviderAuthModal('signup')
           }
           platformSettings={platformSettings}
           defaultWelcomeBonus={defaultWelcomeBonus}
@@ -623,7 +753,7 @@ export default function App() {
           onOpenProviderAuth={
             sessionKind === 'customer' || sessionKind === 'provider'
               ? undefined
-              : () => setIsProviderAuthOpen(true)
+              : () => openProviderAuthModal('signup')
           }
           onOpenUserGuide={() => setIsUserGuideOpen(true)}
           brandIconUrl={activeBrandIconUrl}
@@ -644,14 +774,20 @@ export default function App() {
       {isCustomerAuthOpen && (
         <CustomerAuthModal
           language={language}
-          initialMode="login"
+          initialMode={customerAuthInitialMode}
+          prefillName={authPrefillName}
+          prefillGovernorate={authPrefillGov}
           brandIconUrl={activeBrandIconUrl}
-          onClose={() => setIsCustomerAuthOpen(false)}
+          onClose={() => {
+            setIsCustomerAuthOpen(false);
+            clearAuthQueryParams();
+          }}
           onLoginSuccess={(customer) => {
             setCustomerSession(customer);
             setIsProviderAuthenticated(false);
             saveActiveSession({ kind: 'customer', customer });
             setIsCustomerAuthOpen(false);
+            clearAuthQueryParams();
             setCurrentRole('customer');
             window.scrollTo({ top: 0, behavior: 'smooth' });
             showAppToast(
@@ -667,15 +803,22 @@ export default function App() {
       {isProviderAuthOpen && (
         <ProviderAuthModal
           language={language}
-          initialMode="signup"
+          initialMode={providerAuthInitialMode}
+          prefillName={authPrefillName}
+          prefillGovernorate={authPrefillGov}
+          prefillCategoryId={authPrefillCat}
           brandIconUrl={activeBrandIconUrl}
-          onClose={() => setIsProviderAuthOpen(false)}
+          onClose={() => {
+            setIsProviderAuthOpen(false);
+            clearAuthQueryParams();
+          }}
           onLoginSuccess={(provider) => {
             setCustomerSession(null);
             setActiveProvider(provider);
             setIsProviderAuthenticated(true);
             saveActiveSession({ kind: 'provider', provider });
             setIsProviderAuthOpen(false);
+            clearAuthQueryParams();
             setCurrentRole('provider');
             window.scrollTo({ top: 0, behavior: 'smooth' });
             showAppToast(
