@@ -12,7 +12,6 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        useCredentials: true,
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'darcom-icon-3d.jpg', 'darcom-ad-poster.jpg'],
         manifest: {
           id: '/',
@@ -55,6 +54,7 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           skipWaiting: true,
           clientsClaim: true,
+          navigateFallbackDenylist: [/^\/__\//, /^\/api\//],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2}'],
           runtimeCaching: [
@@ -105,7 +105,7 @@ export default defineConfig(() => {
         },
         devOptions: {
           enabled: true,
-          type: 'module',
+          type: 'classic',
         },
       }),
       // Copies src/assets into dist/ so root-relative URLs like
@@ -127,6 +127,10 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      target: ['es2020', 'safari14'],
+      cssTarget: ['safari14'],
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

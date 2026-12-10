@@ -9,13 +9,13 @@ import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES, MOCK_PROVIDERS } from '../data/mockData';
 import {
   auth,
-  googleProvider,
   onAuthStateChanged,
-  signInWithPopup,
+  signInWithGoogleResilient,
   User,
 } from '../firebase';
 import { AUTHORIZED_ADMIN_EMAIL, isAuthorizedAdminUser } from '../utils/visitorAnalytics';
 import { shortenExternalUrl } from '../utils/platformSettings';
+import { copyTextSafe } from '../utils/iosCompat';
 import {
   ALLOWED_GOVERNORATES,
   AdminCustomerRecord,
@@ -171,7 +171,7 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
     setAuthBusy(true);
     setErrorMsg(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithGoogleResilient();
     } catch {
       setErrorMsg(
         isRtl ? 'تعذر تسجيل الدخول عبر Google.' : 'Échec de connexion Google.'
@@ -182,11 +182,7 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
   };
 
   const handleCopy = async (key: string, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      // ignore clipboard errors
-    }
+    await copyTextSafe(text);
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 2200);
   };

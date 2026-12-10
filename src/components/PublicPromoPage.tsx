@@ -94,20 +94,30 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
   const uploadedAudio = promo.mediaItems.find((m) => m.type === 'audio' && m.url);
 
   const toggleVoiceNarration = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    if (isSpeaking) {
-      window.speechSynthesis.cancel();
-      setIsSpeaking(false);
+    if (
+      typeof window === 'undefined' ||
+      !('speechSynthesis' in window) ||
+      typeof SpeechSynthesisUtterance === 'undefined'
+    ) {
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(promo.voiceScript[language]);
-    utterance.lang = language === 'ar' ? 'ar-TN' : 'fr-FR';
-    utterance.rate = 0.96;
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    setIsSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    try {
+      if (isSpeaking) {
+        window.speechSynthesis.cancel();
+        setIsSpeaking(false);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(promo.voiceScript[language]);
+      utterance.lang = language === 'ar' ? 'ar-TN' : 'fr-FR';
+      utterance.rate = 0.96;
+      utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
+      setIsSpeaking(true);
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      setIsSpeaking(false);
+    }
   };
 
   return (
@@ -332,7 +342,7 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
                   poster={mainImage}
                   controls
                   playsInline
-                  preload="auto"
+                  preload="metadata"
                   onError={() => setVideoFailed(true)}
                   className="w-full h-full object-contain bg-black"
                 />
@@ -434,7 +444,7 @@ export const PublicPromoPage: React.FC<PublicPromoPageProps> = ({
                           poster={LOCAL_PROMO_ASSETS.hero}
                           controls
                           playsInline
-                          preload="auto"
+                          preload="metadata"
                           onError={() =>
                             setFailedGalleryVideos((prev) => ({ ...prev, [item.id]: true }))
                           }

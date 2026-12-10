@@ -77,6 +77,7 @@ import { AdminDirectorySection } from './AdminDirectorySection';
 import { AdminAdGuideModal } from './AdminAdGuideModal';
 import { BackButton } from './BackButton';
 import { getDailyAdForToday } from '../utils/dailyAdEngine';
+import { copyTextSafe } from '../utils/iosCompat';
 
 interface AdminViewProps {
   language: Language;
@@ -546,11 +547,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   };
 
   const handleCopyText = (key: string, text: string) => {
-    try {
-      navigator.clipboard.writeText(text);
-    } catch {
-      // Ignore clipboard failure
-    }
+    void copyTextSafe(text);
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 2000);
   };

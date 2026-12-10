@@ -11,7 +11,7 @@ import {
   resetAdminFailedAttempts,
   setAdminSessionUnlocked,
 } from '../utils/adminAuth';
-import { auth, googleProvider, signInWithPopup, signOut } from '../firebase';
+import { auth, signInWithGoogleResilient, signOut } from '../firebase';
 import { AUTHORIZED_ADMIN_EMAIL, isAuthorizedAdminUser } from '../utils/visitorAnalytics';
 import { BackButton } from './BackButton';
 import {
@@ -92,7 +92,8 @@ export const SecretAdminPINModal: React.FC<SecretAdminPINModalProps> = ({
     setIsGoogleLoading(true);
 
     try {
-      const result = await signInWithPopup(auth, googleProvider);
+      const result = await signInWithGoogleResilient();
+      if (!result) return;
       const user = result.user;
 
       if (!isAuthorizedAdminUser(user.email, user.emailVerified)) {

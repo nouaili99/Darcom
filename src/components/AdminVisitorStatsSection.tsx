@@ -2,9 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Language } from '../types/marketplace';
 import {
   auth,
-  googleProvider,
   onAuthStateChanged,
-  signInWithPopup,
+  signInWithGoogleResilient,
   signOut,
   User,
 } from '../firebase';
@@ -166,7 +165,7 @@ export const AdminVisitorStatsSection: React.FC<AdminVisitorStatsSectionProps> =
     setAuthBusy(true);
     setErrorMsg(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithGoogleResilient();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       if (!msg.includes('popup-closed-by-user')) {

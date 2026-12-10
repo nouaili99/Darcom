@@ -22,7 +22,7 @@ export const FloatingUserGuideButton: React.FC<FloatingUserGuideButtonProps> = (
 
   return (
     <div
-      className={`fixed z-40 bottom-5 sm:bottom-6 ${
+      className={`fixed z-40 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] sm:bottom-6 ${
         isRtl ? 'left-5 sm:left-6' : 'right-5 sm:right-6'
       } transition-all duration-300 flex items-center group`}
       onMouseEnter={() => setIsHovered(true)}

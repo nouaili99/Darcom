@@ -3,9 +3,10 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    overflow-x: clip;
     max-width: 100%;
     overscroll-behavior-x: none;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -17,15 +18,41 @@
     overflow-x: clip;
     max-width: 100%;
     overscroll-behavior-x: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  /* Prevent iOS Safari from auto-zooming the viewport on inputs/selects smaller than 16px */
+  @supports (-webkit-touch-callout: none) {
+    @media screen and (max-width: 767px) {
+      input,
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
+  }
+
+  @supports (min-height: 100dvh) {
+    .min-h-screen {
+      min-height: 100dvh;
+    }
   }
 
   html[dir="rtl"] body {
-    font-family: "Cairo", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+    font-family: "Cairo", "IBM Plex Sans Arabic", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 500;
   }
 
   html[dir="ltr"] body {
-    font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 500;
   }
 

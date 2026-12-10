@@ -20,6 +20,8 @@ import { Icon3DSelectorModal } from './components/Icon3DSelectorModal';
 import { AdminSlideUnlock } from './components/AdminSlideUnlock';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { FloatingWhatsAppButton } from './components/FloatingWhatsAppButton';
+import { StartupInstallModal } from './components/StartupInstallModal';
+import { usePWAInstall } from './hooks/usePWAInstall';
 import { isAdminSessionUnlocked, setAdminSessionUnlocked } from './utils/adminAuth';
 import { CustomerProfile } from './utils/customerAuth';
 import {
@@ -37,9 +39,10 @@ import {
   sanitizeCategory,
   sanitizeGovernorate,
 } from './utils/adminDirectory';
+import { copyTextSafe, isIOSInAppBrowser } from './utils/iosCompat';
 import { auth, signOut } from './firebase';
 import { SafeImage } from './components/SafeImage';
-import { ShieldCheck, QrCode, Lock, Megaphone, CheckCircle2, MessageCircle } from 'lucide-react';
+import { ShieldCheck, QrCode, Lock, Megaphone, CheckCircle2, MessageCircle, Compass, Copy, Check } from 'lucide-react';
 
 interface ParsedAuthLink {
   role: 'provider' | 'customer';
@@ -106,6 +109,7 @@ function clearAuthQueryParams(): void {
 }
 
 const ACTIVE_SESSION_STORAGE_KEY = 'darcom_active_session_v1';
+const STARTUP_INSTALL_DISMISSED_KEY = 'darcom_startup_install_dismissed_v1';
 
 type StoredActiveSession =
   | { kind: 'customer'; customer: CustomerProfile }
@@ -226,6 +230,71 @@ export default function App() {
     return hasPromoParam && loadComprehensivePromo().isPublished;
   });
   const [appToast, setAppToast] = useState<string | null>(null);
+
+  const [iosInAppBannerOpen, setIosInAppBannerOpen] = useState<boolean>(() => isIOSInAppBrowser());
+  const [iosLinkCopied, setIosLinkCopied] = useState(false);
+  const { isInstalled: isPWAInstalled } = usePWAInstall();
+  const [isStartupInstallOpen, setIsStartupInstallOpen] = useState(false);
+
+  const handleDismissStartupInstall = () => {
+    setIsStartupInstallOpen(false);
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        window.sessionStorage.setItem(STARTUP_INSTALL_DISMISSED_KEY, '1');
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  useEffect(() => {
+    if (isPWAInstalled) {
+      setIsStartupInstallOpen(false);
+      return;
+    }
+
+    try {
+      if (
+        typeof window !== 'undefined' &&
+        window.sessionStorage &&
+        window.sessionStorage.getItem(STARTUP_INSTALL_DISMISSED_KEY) === '1'
+      ) {
+        return;
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const hasOtherModalOpen =
+      Boolean(initialAuthLink) ||
+      isPublicPromoOpen ||
+      isIconSelectorOpen ||
+      isCustomerAuthOpen ||
+      isProviderAuthOpen ||
+      isSecretAdminModalOpen ||
+      isNewOrderOpen ||
+      isUserGuideOpen ||
+      isShareQROpen;
+
+    if (hasOtherModalOpen) return;
+
+    const timer = window.setTimeout(() => {
+      setIsStartupInstallOpen(true);
+    }, 900);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    isPWAInstalled,
+    initialAuthLink,
+    isPublicPromoOpen,
+    isIconSelectorOpen,
+    isCustomerAuthOpen,
+    isProviderAuthOpen,
+    isSecretAdminModalOpen,
+    isNewOrderOpen,
+    isUserGuideOpen,
+    isShareQROpen,
+  ]);
 
   const showAppToast = (msg: string) => {
     setAppToast(msg);
@@ -577,7 +646,58 @@ export default function App() {
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full min-w-0 mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="flex-1 max-w-7xl w-full min-w-0 mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+        {iosInAppBannerOpen && (
+          <div className="mb-5 bg-sky-900 text-white px-4 py-3.5 rounded-2xl shadow-lg border border-sky-400/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+            <div className="flex items-start gap-2.5 text-xs leading-relaxed">
+              <Compass className="w-5 h-5 text-amber-300 flex-shrink-0 mt-0.5" />
+              <div>
+                <span className="font-extrabold block text-amber-200">
+                  {language === 'ar'
+                    ? 'لأفضل أداء على الآيفون (iPhone):'
+                    : 'Pour une expérience optimale sur iPhone :'}
+                </span>
+                <span>
+                  {language === 'ar'
+                    ? 'اضغط على زر البوصلة (Safari) أو ⋯ بالأعلى ثم «فتح في Safari» لتشغيل جميع المزايا والتثبيت بسهولة.'
+                    : 'Appuyez sur l’icône Safari ou « Ouvrir dans Safari » dans le menu ⋯ pour tout activer.'}
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 self-end sm:self-center flex-shrink-0">
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await copyTextSafe(window.location.href);
+                  if (ok) {
+                    setIosLinkCopied(true);
+                    setTimeout(() => setIosLinkCopied(false), 2500);
+                  }
+                }}
+                className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                {iosLinkCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>
+                  {iosLinkCopied
+                    ? language === 'ar'
+                      ? 'تم نسخ الرابط'
+                      : 'Copié'
+                    : language === 'ar'
+                      ? 'نسخ الرابط'
+                      : 'Copier'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIosInAppBannerOpen(false)}
+                className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center justify-center cursor-pointer"
+                aria-label={t.close}
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
         {appToast && (
           <div className="mb-5 bg-emerald-50 border border-emerald-200 text-emerald-900 px-5 py-3.5 rounded-2xl shadow-md flex items-center justify-between gap-3 animate-fade-in">
             <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold">
@@ -848,6 +968,22 @@ export default function App() {
             );
           }}
           onClose={() => setIsIconSelectorOpen(false)}
+        />
+      )}
+
+      {/* Optional Startup PWA Install Invitation */}
+      {isStartupInstallOpen && !isPWAInstalled && (
+        <StartupInstallModal
+          language={language}
+          brandIconUrl={activeBrandIconUrl}
+          onDismiss={handleDismissStartupInstall}
+          onInstallAccepted={() =>
+            showAppToast(
+              language === 'ar'
+                ? 'تم تثبيت تطبيق داركم بنجاح!'
+                : 'Application DARCOM installée avec succès !'
+            )
+          }
         />
       )}
 

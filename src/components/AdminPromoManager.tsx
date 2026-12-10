@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 
 import { getPublicShareUrl } from '../utils/platformSettings';
+import { copyTextSafe } from '../utils/iosCompat';
 
 export { loadComprehensivePromo, saveComprehensivePromo };
 
@@ -246,17 +247,17 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
 
   const handleCopyShareLink = (id: string) => {
     const shareLink = getPublicShareUrl(`/?promo=${id}`);
-    try {
-      navigator.clipboard.writeText(shareLink);
-    } catch {
-      // ignore clipboard errors
-    }
+    void copyTextSafe(shareLink);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
 
   const toggleVoicePreview = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    if (
+      typeof window === 'undefined' ||
+      !('speechSynthesis' in window) ||
+      typeof SpeechSynthesisUtterance === 'undefined'
+    ) {
       showToast(
         language === 'ar' ? 'المتصفح لا يدعم القراءة الصوتية المباشرة.' : 'Synthèse vocale non prise en charge.',
         'error'
@@ -264,21 +265,25 @@ export const AdminPromoManager: React.FC<AdminPromoManagerProps> = ({
       return;
     }
 
-    if (isSpeakingPreview) {
-      window.speechSynthesis.cancel();
-      setIsSpeakingPreview(false);
-      return;
-    }
+    try {
+      if (isSpeakingPreview) {
+        window.speechSynthesis.cancel();
+        setIsSpeakingPreview(false);
+        return;
+      }
 
-    window.speechSynthesis.cancel();
-    const scriptText = language === 'ar' ? voiceScriptAr : voiceScriptFr;
-    const utterance = new SpeechSynthesisUtterance(scriptText);
-    utterance.lang = language === 'ar' ? 'ar-TN' : 'fr-FR';
-    utterance.rate = 0.96;
-    utterance.onend = () => setIsSpeakingPreview(false);
-    utterance.onerror = () => setIsSpeakingPreview(false);
-    setIsSpeakingPreview(true);
-    window.speechSynthesis.speak(utterance);
+      window.speechSynthesis.cancel();
+      const scriptText = language === 'ar' ? voiceScriptAr : voiceScriptFr;
+      const utterance = new SpeechSynthesisUtterance(scriptText);
+      utterance.lang = language === 'ar' ? 'ar-TN' : 'fr-FR';
+      utterance.rate = 0.96;
+      utterance.onend = () => setIsSpeakingPreview(false);
+      utterance.onerror = () => setIsSpeakingPreview(false);
+      setIsSpeakingPreview(true);
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      setIsSpeakingPreview(false);
+    }
   };
 
   const imageCount = promoState.mediaItems.filter((m) => m.type === 'image' || m.type === 'flyer').length;

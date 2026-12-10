@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Language } from '../types/marketplace';
 import { BackButton } from './BackButton';
+import { copyTextSafe } from '../utils/iosCompat';
 import {
   X,
   BookOpen,
@@ -33,11 +34,7 @@ export const AdminAdGuideModal: React.FC<AdminAdGuideModalProps> = ({
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const handleCopy = (id: string, text: string) => {
-    try {
-      navigator.clipboard.writeText(text);
-    } catch {
-      // Ignore clipboard failure
-    }
+    void copyTextSafe(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2200);
   };

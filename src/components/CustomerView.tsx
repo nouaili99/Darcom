@@ -697,7 +697,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label={language === 'ar' ? 'العودة إلى الأعلى' : 'Haut de page'}
           title={language === 'ar' ? 'العودة إلى الأعلى' : 'Haut de page'}
-          className={`fixed z-30 bottom-20 sm:bottom-24 ${
+          className={`fixed z-30 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] sm:bottom-24 ${
             isRtl ? 'right-5 sm:right-6' : 'left-5 sm:left-6'
           } w-11 h-11 rounded-full bg-[#0284C7] hover:bg-orange-600 text-white shadow-xl border border-sky-400/30 flex items-center justify-center transition-colors cursor-pointer`}
         >

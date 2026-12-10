@@ -15,6 +15,7 @@ import {
   getPublicShareUrl,
   replaceLegacyPlatformUrls,
 } from '../utils/platformSettings';
+import { copyTextSafe } from '../utils/iosCompat';
 
 interface SocialPublishBarProps {
   language: Language;
@@ -47,20 +48,7 @@ export const SocialPublishBar: React.FC<SocialPublishBarProps> = ({
   const activeImage = customImageUrl?.trim() || getActiveAdImageUrl();
 
   const copyTextToClipboard = async (text: string, key: 'post' | 'instagram' | 'tiktok') => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      try {
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-      } catch {
-        // Ignore clipboard failure
-      }
-    }
+    await copyTextSafe(text);
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 2500);
   };

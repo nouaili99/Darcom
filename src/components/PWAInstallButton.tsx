@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Language } from '../types/marketplace';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { copyTextSafe } from '../utils/iosCompat';
 import {
   Smartphone,
   Share,
@@ -45,12 +47,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   };
 
   const handleCopyUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(appUrl);
+    const ok = await copyTextSafe(appUrl);
+    if (ok) {
       setCopiedUrl(true);
       setTimeout(() => setCopiedUrl(false), 2500);
-    } catch {
-      // Ignore clipboard errors
     }
   };
 
@@ -84,7 +84,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         </span>
       </button>
 
-      {showGuideModal && (
+      {showGuideModal && typeof document !== 'undefined' && createPortal(
         <div
           className="fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
           onClick={(e) => {
@@ -220,7 +220,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

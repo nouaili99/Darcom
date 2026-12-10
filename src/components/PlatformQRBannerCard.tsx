@@ -3,6 +3,7 @@ import { Language } from '../types/marketplace';
 import { QRCodeSVG } from 'qrcode.react';
 import { QrCode, Copy, Check, Download, Link2, Maximize2 } from 'lucide-react';
 import { DEFAULT_AD_POSTER_URL, OFFICIAL_PROMO_SHARE_URL } from '../utils/platformSettings';
+import { copyTextSafe } from '../utils/iosCompat';
 import { SafeImage } from './SafeImage';
 
 interface PlatformQRBannerCardProps {
@@ -30,12 +31,10 @@ export const PlatformQRBannerCard: React.FC<PlatformQRBannerCardProps> = ({
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(safeUrl);
+    const ok = await copyTextSafe(safeUrl);
+    if (ok) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // Ignore clipboard error
     }
   };
 

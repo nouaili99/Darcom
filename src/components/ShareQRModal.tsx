@@ -11,6 +11,7 @@ import {
   buildWhatsAppHref,
   getPublicShareUrl,
 } from '../utils/platformSettings';
+import { copyTextSafe } from '../utils/iosCompat';
 
 interface ShareQRModalProps {
   language: Language;
@@ -40,7 +41,7 @@ export const ShareQRModal: React.FC<ShareQRModalProps> = ({
   const [viewMode, setViewMode] = useState<'poster' | 'qr' | 'flyer'>('poster');
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(platformUrl);
+    void copyTextSafe(platformUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };

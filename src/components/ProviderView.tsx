@@ -7,6 +7,7 @@ import { ProviderAuthModal } from './ProviderAuthModal';
 import { PlatformSettings, getPublicShareUrl } from '../utils/platformSettings';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
 import { maskPhoneNumber } from '../utils/providerAuth';
+import { copyTextSafe } from '../utils/iosCompat';
 import { SafeImage } from './SafeImage';
 import { PlatformQRBannerCard } from './PlatformQRBannerCard';
 import { BackButton } from './BackButton';
@@ -685,7 +686,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText(translatedQuote);
+                  void copyTextSafe(translatedQuote);
                   setProviderToast(language === 'ar' ? 'تم نسخ نص عرض السعر!' : 'Devis copié !');
                   setTimeout(() => setProviderToast(null), 3000);
                 }}
