@@ -26,6 +26,14 @@ import {
   RotateCcw,
   PlayCircle,
   MessageCircle,
+  Zap,
+  AirVent,
+  Paintbrush,
+  Home,
+  Hammer,
+  Sparkles,
+  Trees,
+  Flame,
 } from 'lucide-react';
 
 import {
@@ -99,6 +107,36 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   const governorates: TunisianGovernorate[] = [
     'Tunis', 'Ariana', 'Ben Arous', 'Manouba', 'Nabeul', 'Sousse', 'Sfax', 'Bizerte', 'Monastir', 'Mahdia', 'Gabes'
   ];
+
+  const renderCategoryIcon = (catId: CategoryId) => {
+    switch (catId) {
+      case 'electricity':
+        return <Zap className="w-6 h-6" />;
+      case 'hvac':
+        return <AirVent className="w-6 h-6" />;
+      case 'tiling_painting':
+        return <Paintbrush className="w-6 h-6" />;
+      case 'waterproofing':
+        return <ShieldCheck className="w-6 h-6" />;
+      case 'carpentry':
+        return <Hammer className="w-6 h-6" />;
+      case 'metalwork':
+        return <Flame className="w-6 h-6" />;
+      case 'landscaping':
+        return <Trees className="w-6 h-6" />;
+      case 'gros_oeuvre':
+        return <Building2 className="w-6 h-6" />;
+      case 'finition':
+        return <Home className="w-6 h-6" />;
+      case 'renovation_complete':
+        return <Hammer className="w-6 h-6" />;
+      case 'interior_design':
+        return <Sparkles className="w-6 h-6" />;
+      case 'plumbing':
+      default:
+        return <Wrench className="w-6 h-6" />;
+    }
+  };
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -549,7 +587,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             >
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-orange-50 group-hover:bg-orange-600 text-orange-600 group-hover:text-white flex items-center justify-center transition-all mb-4 shadow-sm">
-                  {cat.track === 'estimated_range' ? <Wrench className="w-6 h-6" /> : <Building2 className="w-6 h-6" />}
+                  {renderCategoryIcon(cat.id)}
                 </div>
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="font-bold text-base text-slate-900">{cat.name[language]}</h3>

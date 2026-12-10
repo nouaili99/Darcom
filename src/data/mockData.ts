@@ -47,6 +47,42 @@ export const MOCK_CATEGORIES: ServiceCategory[] = [
     description: { ar: 'عزل الأسطح ضد الرطوبة وتسرب المياه بمواد عالية الجودة', fr: 'Étanchéité toitures et terrasses contre les infiltrations d’eau' }
   },
   {
+    id: 'carpentry',
+    name: { ar: 'نجارة', fr: 'Menuiserie & Bois' },
+    icon: 'Hammer',
+    track: 'estimated_range',
+    estimatedBasePriceTND: { min: 60, max: 350 },
+    acceptanceFeeTND: 5.00,
+    description: {
+      ar: 'تركيب وإصلاح الأبواب والنوافذ الخشبية، خزائن المطابخ، والأثاث المنزلي',
+      fr: 'Pose et réparation de portes, fenêtres en bois, cuisines et mobilier'
+    }
+  },
+  {
+    id: 'metalwork',
+    name: { ar: 'حدادة', fr: 'Ferronnerie & Soudure' },
+    icon: 'Flame',
+    track: 'estimated_range',
+    estimatedBasePriceTND: { min: 70, max: 450 },
+    acceptanceFeeTND: 5.00,
+    description: {
+      ar: 'تفصيل ولحام الأبواب الحديدية، الشبابيك الواقية، الدرابزين والهياكل المعدنية',
+      fr: 'Fabrication et soudure de portails, grilles de sécurité, rampes et structures métalliques'
+    }
+  },
+  {
+    id: 'landscaping',
+    name: { ar: 'تهيئة حدائق', fr: 'Aménagement de Jardins' },
+    icon: 'Trees',
+    track: 'estimated_range',
+    estimatedBasePriceTND: { min: 80, max: 500 },
+    acceptanceFeeTND: 5.00,
+    description: {
+      ar: 'تهيئة وتنسيق الحدائق المنزلية، زراعة العشب، تقليم الأشجار وشبكات الري',
+      fr: 'Création et entretien de jardins, gazon, élagage et arrosage automatique'
+    }
+  },
+  {
     id: 'gros_oeuvre',
     name: { ar: 'بناء عظم وهياكل', fr: 'Gros œuvre & Maçonnerie' },
     icon: 'Building2',

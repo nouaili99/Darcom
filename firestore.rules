@@ -39,7 +39,7 @@ service cloud.firestore {
     function isValidCategory(cat) {
       return cat is string &&
         cat.size() <= 32 &&
-        cat in ['plumbing', 'electricity', 'hvac', 'tiling_painting', 'waterproofing', 'gros_oeuvre', 'finition', 'renovation_complete', 'interior_design'];
+        cat in ['plumbing', 'electricity', 'hvac', 'tiling_painting', 'waterproofing', 'carpentry', 'metalwork', 'landscaping', 'gros_oeuvre', 'finition', 'renovation_complete', 'interior_design'];
     }
 
     function isValidTrack(track) {
