@@ -4,7 +4,8 @@ import { translations } from '../i18n/translations';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
 import { SafeImage } from './SafeImage';
 import { BackButton } from './BackButton';
-import { X, CheckCircle2, Clock, Phone, Star, ShieldCheck, AlertCircle, Lock } from 'lucide-react';
+import { OrderChatPanel } from './OrderChatPanel';
+import { X, CheckCircle2, Clock, Phone, Star, ShieldCheck, AlertCircle, Lock, MessageSquare } from 'lucide-react';
 
 interface LiveOrderTrackerModalProps {
   language: Language;
@@ -49,7 +50,7 @@ export const LiveOrderTrackerModal: React.FC<LiveOrderTrackerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border border-slate-100 my-8">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border border-slate-100 my-8 max-h-[92vh] overflow-y-auto">
         
         {/* Header */}
         <div className="bg-[#0284C7] text-white px-6 py-4 flex items-center justify-between">
@@ -161,7 +162,7 @@ export const LiveOrderTrackerModal: React.FC<LiveOrderTrackerModalProps> = ({
                         <Phone className="w-3.5 h-3.5" />
                         <span>{order.assignedProviderPhone}</span>
                       </a>
-                    ) : (
+                    ) : order.assignedProviderPhone ? (
                       <div className="mt-1 flex flex-wrap items-center gap-2">
                         <span className="text-[11px] text-sky-100 flex items-center gap-1 font-tabular" dir="ltr">
                           <Lock className="w-3 h-3 text-amber-300" />
@@ -179,6 +180,15 @@ export const LiveOrderTrackerModal: React.FC<LiveOrderTrackerModalProps> = ({
                           </button>
                         )}
                       </div>
+                    ) : (
+                      <span className="text-[11px] text-emerald-200 flex items-center gap-1 mt-0.5 font-bold">
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        <span>
+                          {language === 'ar'
+                            ? 'التواصل عبر المراسلة الآمنة بالأسفل (بدون رقم هاتف)'
+                            : 'Contact via messagerie sécurisée ci-dessous'}
+                        </span>
+                      </span>
                     )}
                   </div>
                 </div>
@@ -210,10 +220,21 @@ export const LiveOrderTrackerModal: React.FC<LiveOrderTrackerModalProps> = ({
             <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex items-center space-x-3 rtl:space-x-reverse text-amber-800">
               <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0" />
               <p className="text-xs">
-                {language === 'ar' ? 'جاري مطابقة طلبك مع أقرب حرفي معتمد في منطقتك (رقم الهاتف سيعرض بعد القبول)...' : 'Recherche d’un artisan qualifié...'}
+                {language === 'ar'
+                  ? 'جاري مطابقة طلبك مع أقرب حرفي معتمد في منطقتك. يمكنك كتابة تفاصيل إضافية في المراسلة بالأسفل فوراً دون مشاركة رقم هاتفك.'
+                  : 'Recherche d’un artisan qualifié. Vous pouvez déjà laisser un message sécurisé ci-dessous.'}
               </p>
             </div>
           )}
+
+          {/* In-Platform Private Messaging (No Phone Number Needed) */}
+          <OrderChatPanel
+            language={language}
+            order={order}
+            currentRole="customer"
+            senderName={order.customerName}
+            compact
+          />
 
           {/* Completion & Review Button */}
           {order.status === 'in_progress' && !showReviewForm && (

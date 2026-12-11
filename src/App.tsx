@@ -507,6 +507,8 @@ export default function App() {
         name: newOrder.customerName,
         phone: newOrder.customerPhone,
         governorate: newOrder.governorate,
+        contactMethod: newOrder.customerContactMethod,
+        contactHandle: newOrder.customerContactHandle,
       };
       setCustomerSession(nextCustomer);
       saveActiveSession({ kind: 'customer', customer: nextCustomer });
@@ -808,6 +810,8 @@ export default function App() {
           initialGovernorate={customerSession?.governorate}
           initialCustomerName={customerSession?.name}
           initialCustomerPhone={customerSession?.phone}
+          initialCustomerContactMethod={customerSession?.contactMethod}
+          initialCustomerContactHandle={customerSession?.contactHandle}
           onClose={() => {
             setIsNewOrderOpen(false);
             setNewOrderDescription('');

@@ -1,9 +1,23 @@
 import React, { useState } from 'react';
-import { Language, CategoryId, TunisianGovernorate, ServiceTrack, UrgencyLevel, ServiceOrder } from '../types/marketplace';
+import { ContactMethod, Language, CategoryId, TunisianGovernorate, ServiceTrack, UrgencyLevel, ServiceOrder } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES } from '../data/mockData';
 import { BackButton } from './BackButton';
-import { X, BookOpen, MapPin, Wrench, Calendar, Clock, CheckCircle2, ArrowRight, ArrowLeft, ShieldCheck } from 'lucide-react';
+import {
+  X,
+  BookOpen,
+  MapPin,
+  Wrench,
+  Calendar,
+  Clock,
+  CheckCircle2,
+  ArrowRight,
+  ArrowLeft,
+  ShieldCheck,
+  MessageSquare,
+  Phone,
+  AtSign,
+} from 'lucide-react';
 
 interface NewOrderModalProps {
   language: Language;
@@ -15,6 +29,8 @@ interface NewOrderModalProps {
   initialGovernorate?: TunisianGovernorate;
   initialCustomerName?: string;
   initialCustomerPhone?: string;
+  initialCustomerContactMethod?: ContactMethod;
+  initialCustomerContactHandle?: string;
 }
 
 export const NewOrderModal: React.FC<NewOrderModalProps> = ({
@@ -27,6 +43,8 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
   initialGovernorate = 'Tunis',
   initialCustomerName = '',
   initialCustomerPhone = '',
+  initialCustomerContactMethod,
+  initialCustomerContactHandle = '',
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -41,8 +59,12 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
   const [scheduledDateTime, setScheduledDateTime] = useState('');
   const [customerName, setCustomerName] = useState(initialCustomerName);
   const [customerPhone, setCustomerPhone] = useState(initialCustomerPhone);
+  const [contactMethod, setContactMethod] = useState<ContactMethod>(
+    initialCustomerContactMethod || (initialCustomerPhone ? 'phone' : 'in_app_chat')
+  );
+  const [contactHandle, setContactHandle] = useState(initialCustomerContactHandle);
 
-  // OTP State
+  // OTP State (only used if user explicitly picks phone verification)
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
 
@@ -52,22 +74,19 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
 
   const selectedCategoryObj = MOCK_CATEGORIES.find((c) => c.id === categoryId);
 
-  const handleSendOTP = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customerName || !customerPhone || !address) return;
-    setOtpSent(true);
-  };
-
-  const handleVerifyOTP = (codeToVerify?: string | any) => {
+  const createAndSubmitOrder = () => {
     const fee = selectedCategoryObj ? selectedCategoryObj.acceptanceFeeTND : track === 'inspection_quote' ? 15.00 : 3.00;
 
     const newOrder: ServiceOrder = {
       id: 'ord-' + Math.floor(1000 + Math.random() * 9000),
       customerId: 'cust-current',
-      customerName,
-      customerPhone,
+      customerName: customerName.trim(),
+      customerPhone: contactMethod === 'phone' ? customerPhone.trim() : '',
+      customerContactMethod: contactMethod,
+      customerContactHandle:
+        contactMethod === 'telegram' || contactMethod === 'email' ? contactHandle.trim() : undefined,
       governorate,
-      address,
+      address: address.trim(),
       categoryId,
       track,
       urgency,
@@ -80,6 +99,24 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
     };
 
     onSubmitOrder(newOrder);
+  };
+
+  const handleSendOTP = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customerName.trim() || !address.trim()) return;
+    if (contactMethod === 'phone') {
+      if (!customerPhone.trim()) return;
+      setOtpSent(true);
+      return;
+    }
+    if ((contactMethod === 'telegram' || contactMethod === 'email') && !contactHandle.trim()) {
+      return;
+    }
+    createAndSubmitOrder();
+  };
+
+  const handleVerifyOTP = (_codeToVerify?: string | any) => {
+    createAndSubmitOrder();
   };
 
   return (
@@ -136,7 +173,7 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
           <div className="w-12 h-0.5 bg-slate-200"></div>
           <div className={`flex items-center space-x-2 rtl:space-x-reverse ${step >= 3 ? 'text-orange-600' : ''}`}>
             <span className={`w-6 h-6 rounded-full flex items-center justify-center text-white ${step >= 3 ? 'bg-orange-600' : 'bg-slate-300'}`}>3</span>
-            <span>{language === 'ar' ? 'تأكيد الهاتف (OTP)' : 'Validation SMS'}</span>
+            <span>{language === 'ar' ? 'وسيلة التواصل والتأكيد' : 'Contact & Confirmation'}</span>
           </div>
         </div>
 
@@ -355,54 +392,182 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
             </div>
           )}
 
-          {/* STEP 3: Contact Info & OTP SMS Confirmation */}
+          {/* STEP 3: Privacy-First Contact Channel & Confirmation */}
           {step === 3 && (
-            <form onSubmit={handleSendOTP} className="space-y-6">
-
+            <form onSubmit={handleSendOTP} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-1">
-                    {language === 'ar' ? 'الاسم الكامل' : 'Nom complet'}
+                    {language === 'ar' ? 'الاسم أو اللقب' : 'Nom ou Pseudo'}
                   </label>
                   <input
                     type="text"
                     required
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="مثال: محمد بن صالح"
+                    placeholder={language === 'ar' ? 'مثال: سليم الماجري' : 'Ex: Slim Mejri'}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-1">
-                    {language === 'ar' ? 'رقم الهاتف التونسي' : 'Numéro de téléphone'}
+                    {language === 'ar' ? 'المنطقة / الحي (العنوان التقريبي)' : 'Quartier / Adresse'}
                   </label>
                   <input
-                    type="tel"
+                    type="text"
                     required
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="+216 98 000 000"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm font-tabular"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder={language === 'ar' ? 'مثال: المنزه 5، أريانة' : 'Ex: El Menzah 5, Ariana'}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">
-                  {language === 'ar' ? 'العنوان التفصيلي (الشارع، الحي)' : 'Adresse détaillée'}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="مثال: نهج ابن خلدون، أريانة"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"
-                />
+              {/* Preferred Contact Channel Selector */}
+              <div className="bg-sky-50 border border-sky-200 rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                    <span>
+                      {language === 'ar'
+                        ? 'كيف تفضّل أن يتواصل معك الحرفي؟ (خصوصية مضمونة)'
+                        : 'Comment préférez-vous communiquer avec le pro ?'}
+                    </span>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setContactMethod('in_app_chat');
+                      setOtpSent(false);
+                    }}
+                    className={`p-3 rounded-xl border text-right rtl:text-right flex items-center gap-2 transition-all cursor-pointer ${
+                      contactMethod === 'in_app_chat'
+                        ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-md'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-sky-300'
+                    }`}
+                  >
+                    <MessageSquare className="w-4 h-4 flex-shrink-0" />
+                    <div>
+                      <span className="text-xs font-extrabold block">
+                        {language === 'ar' ? 'مراسلة داركم' : 'Chat DARCOM'}
+                      </span>
+                      <span className={`text-[10px] block ${contactMethod === 'in_app_chat' ? 'text-sky-100' : 'text-slate-500'}`}>
+                        {language === 'ar' ? 'بدون رقم هاتف' : 'Sans n° de tél.'}
+                      </span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setContactMethod('telegram');
+                      setOtpSent(false);
+                    }}
+                    className={`p-3 rounded-xl border text-right rtl:text-right flex items-center gap-2 transition-all cursor-pointer ${
+                      contactMethod === 'telegram' || contactMethod === 'email'
+                        ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-md'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-sky-300'
+                    }`}
+                  >
+                    <AtSign className="w-4 h-4 flex-shrink-0" />
+                    <div>
+                      <span className="text-xs font-extrabold block">
+                        {language === 'ar' ? 'تيليغرام / بريد' : 'Telegram / E-mail'}
+                      </span>
+                      <span className={`text-[10px] block ${contactMethod === 'telegram' || contactMethod === 'email' ? 'text-sky-100' : 'text-slate-500'}`}>
+                        {language === 'ar' ? 'معرّف خاص' : 'Contact privé'}
+                      </span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setContactMethod('phone');
+                      setOtpSent(false);
+                    }}
+                    className={`p-3 rounded-xl border text-right rtl:text-right flex items-center gap-2 transition-all cursor-pointer ${
+                      contactMethod === 'phone'
+                        ? 'bg-orange-600 text-white border-orange-600 shadow-md'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-orange-300'
+                    }`}
+                  >
+                    <Phone className="w-4 h-4 flex-shrink-0" />
+                    <div>
+                      <span className="text-xs font-extrabold block">
+                        {language === 'ar' ? 'رقم هاتف' : 'Téléphone'}
+                      </span>
+                      <span className={`text-[10px] block ${contactMethod === 'phone' ? 'text-orange-100' : 'text-slate-500'}`}>
+                        {language === 'ar' ? 'اختياري' : 'Optionnel'}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+
+                {contactMethod === 'in_app_chat' && (
+                  <p className="text-xs text-sky-900 bg-white/90 border border-sky-100 rounded-xl p-3 leading-relaxed">
+                    {language === 'ar'
+                      ? 'سيتم فتح محادثة خاصة ومباشرة بينك وبين الحرفي داخل المنصة فور إرسال الطلب دون الحاجة لمشاركة رقم هاتفك.'
+                      : 'Une messagerie sécurisée sera ouverte avec le professionnel dès l’envoi de votre demande, sans partager votre numéro.'}
+                  </p>
+                )}
+
+                {(contactMethod === 'telegram' || contactMethod === 'email') && (
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setContactMethod('telegram')}
+                        className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                          contactMethod === 'telegram' ? 'bg-sky-700 text-white' : 'bg-white text-slate-600 border border-slate-200'
+                        }`}
+                      >
+                        Telegram (@username)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setContactMethod('email')}
+                        className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                          contactMethod === 'email' ? 'bg-sky-700 text-white' : 'bg-white text-slate-600 border border-slate-200'
+                        }`}
+                      >
+                        {language === 'ar' ? 'بريد إلكتروني' : 'E-mail'}
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      dir="ltr"
+                      value={contactHandle}
+                      onChange={(e) => setContactHandle(e.target.value)}
+                      placeholder={contactMethod === 'telegram' ? '@salim_tn' : 'salim@mail.com'}
+                      className="w-full px-4 py-2.5 rounded-xl border border-sky-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0284C7] text-sm"
+                    />
+                  </div>
+                )}
+
+                {contactMethod === 'phone' && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      {language === 'ar' ? 'رقم الهاتف التونسي' : 'Numéro de téléphone'}
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="+216 98 000 000"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm font-tabular"
+                    />
+                  </div>
+                )}
               </div>
 
-              {otpSent ? (
+              {otpSent && contactMethod === 'phone' ? (
                 <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 space-y-3">
                   <div className="flex items-center space-x-2 rtl:space-x-reverse text-orange-800">
                     <ShieldCheck className="w-5 h-5 text-orange-600" />
@@ -448,12 +613,17 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                     type="submit"
                     className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm flex items-center space-x-2 rtl:space-x-reverse shadow-lg shadow-orange-600/30 cursor-pointer"
                   >
-                    <span>{t.submitOrder}</span>
+                    <span>
+                      {contactMethod === 'phone'
+                        ? t.submitOrder
+                        : language === 'ar'
+                          ? 'تأكيد وإرسال الطلب وفتح المراسلة'
+                          : 'Confirmer & Ouvrir la messagerie'}
+                    </span>
                     <CheckCircle2 className="w-4 h-4" />
                   </button>
                 </div>
               )}
-
             </form>
           )}
 

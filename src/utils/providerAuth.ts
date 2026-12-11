@@ -91,20 +91,30 @@ function saveAccount(acc: StoredProviderAccount): void {
   }
 }
 
+export function normalizeProviderAuthKey(rawIdentifier: string): string {
+  const trimmed = (rawIdentifier || '').trim();
+  const digits = trimmed.replace(/\D/g, '');
+  if (/^\d{8}$/.test(digits) && !trimmed.includes('@') && !/[a-zA-Z]/.test(trimmed)) {
+    return digits;
+  }
+  return `id:${trimmed.toLowerCase()}`;
+}
+
 export async function registerLocalProvider(
-  phoneDigits: string,
+  identifier: string,
   password: string,
   provider: Provider
 ): Promise<{ ok: true; provider: Provider } | { ok: false; reason: 'already_exists' }> {
+  const key = normalizeProviderAuthKey(identifier);
   const accounts = loadAccounts();
-  if (accounts[phoneDigits]) {
+  if (accounts[key]) {
     return { ok: false, reason: 'already_exists' };
   }
   const salt = generateSaltHex();
   const passwordHash = await computePasswordHash(password, salt);
   const { password: _omitted, ...safeProfile } = provider;
   saveAccount({
-    phoneDigits,
+    phoneDigits: key,
     salt,
     passwordHash,
     provider: safeProfile,
@@ -113,11 +123,12 @@ export async function registerLocalProvider(
 }
 
 export async function authenticateLocalProvider(
-  phoneDigits: string,
+  identifier: string,
   password: string
 ): Promise<{ ok: true; provider: Provider } | { ok: false; reason: 'not_found' | 'invalid_password' }> {
+  const key = normalizeProviderAuthKey(identifier);
   const accounts = loadAccounts();
-  const record = accounts[phoneDigits];
+  const record = accounts[key];
   if (!record) {
     return { ok: false, reason: 'not_found' };
   }

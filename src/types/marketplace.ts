@@ -60,11 +60,24 @@ export interface WalletTransaction {
   createdAt: string;
 }
 
+export type ContactMethod = 'in_app_chat' | 'telegram' | 'email' | 'phone';
+
+export interface OrderChatMessage {
+  id: string;
+  orderId: string;
+  senderRole: 'customer' | 'provider';
+  senderName: string;
+  text: string;
+  createdAt: string;
+}
+
 export interface Provider {
   id: string;
   name: string;
   avatar: string;
   phone: string;
+  contactMethod?: ContactMethod;
+  contactHandle?: string;
   password?: string;
   governorate: TunisianGovernorate;
   categories: CategoryId[];
@@ -96,6 +109,8 @@ export interface ServiceOrder {
   customerId: string;
   customerName: string;
   customerPhone: string;
+  customerContactMethod?: ContactMethod;
+  customerContactHandle?: string;
   governorate: TunisianGovernorate;
   address: string;
   categoryId: CategoryId;

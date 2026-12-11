@@ -7,11 +7,13 @@ import { ProviderAuthModal } from './ProviderAuthModal';
 import { PlatformSettings, getPublicShareUrl } from '../utils/platformSettings';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
 import { maskPhoneNumber } from '../utils/providerAuth';
+import { ORDER_MESSAGES_UPDATED_EVENT, getContactMethodLabel, getOrderMessageCount } from '../utils/orderMessages';
 import { copyTextSafe } from '../utils/iosCompat';
 import { SafeImage } from './SafeImage';
 import { PlatformQRBannerCard } from './PlatformQRBannerCard';
 import { BackButton } from './BackButton';
-import { Briefcase, CheckCircle2, Clock, MapPin, Phone, FileText, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Plus, X, Edit3, Copy, Lock, Eye, EyeOff } from 'lucide-react';
+import { OrderChatPanel } from './OrderChatPanel';
+import { Briefcase, CheckCircle2, Clock, MapPin, Phone, FileText, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Plus, X, Edit3, Copy, Lock, Eye, EyeOff, MessageSquare } from 'lucide-react';
 
 interface ProviderViewProps {
   language: Language;
@@ -72,13 +74,25 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
   const [showOwnPhone, setShowOwnPhone] = useState(false);
   const [phoneDraft, setPhoneDraft] = useState(currentProvider.phone);
   const [hasPaidRecharge, setHasPaidRecharge] = useState(false);
+  const [openChatOrderId, setOpenChatOrderId] = useState<string | null>(null);
+  const [msgRefreshTick, setMsgRefreshTick] = useState(0);
+
+  React.useEffect(() => {
+    const sync = () => setMsgRefreshTick((t) => t + 1);
+    window.addEventListener(ORDER_MESSAGES_UPDATED_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(ORDER_MESSAGES_UPDATED_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   const incomingLeads = orders.filter(o => o.governorate === currentProvider.governorate && o.status === 'pending_dispatch');
   
   const myAcceptedJobs = isProviderAuthenticated
     ? orders.filter(o => 
         o.assignedProviderId === currentProvider.id || 
-        (o.status !== 'pending_dispatch' && o.status !== 'cancelled' && (o.assignedProviderPhone === currentProvider.phone || o.assignedProviderName === currentProvider.name))
+        (o.status !== 'pending_dispatch' && o.status !== 'cancelled' && ((Boolean(currentProvider.phone) && o.assignedProviderPhone === currentProvider.phone) || o.assignedProviderName === currentProvider.name))
       )
     : [];
 
@@ -277,8 +291,8 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                     ✕
                   </button>
                 </form>
-              ) : (
-                <div className="flex items-center gap-2 mt-1">
+              ) : currentProvider.phone ? (
+                <div className="flex items-center gap-2 mt-1 flex-wrap">
                   <p className="text-xs text-amber-200 font-tabular" dir="ltr">
                     {showOwnPhone ? currentProvider.phone : maskPhoneNumber(currentProvider.phone)}
                   </p>
@@ -300,6 +314,24 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                   >
                     <Edit3 className="w-3 h-3" />
                     <span>{language === 'ar' ? 'تغيير الهاتف' : 'Modifier'}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 mt-1 flex-wrap">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-white/15 text-emerald-200 text-xs font-bold">
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>{getContactMethodLabel(currentProvider.contactMethod, language)}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhoneDraft('');
+                      setIsEditingPhone(true);
+                    }}
+                    className="text-[11px] text-sky-100 hover:text-white inline-flex items-center gap-1 underline cursor-pointer"
+                  >
+                    <Edit3 className="w-3 h-3" />
+                    <span>{language === 'ar' ? 'إضافة هاتف (اختياري)' : 'Ajouter tél. (optionnel)'}</span>
                   </button>
                 </div>
               )
@@ -469,40 +501,82 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                 <div className="space-y-1.5 text-sm">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="font-bold text-slate-900 text-base">{job.customerName}</span>
-                    {/* Phone Reveal Gate: Only revealed when authenticated AND paid (top-up or escrowPaid) */}
-                    {canRevealCustomerPhone ? (
-                      <a
-                        href={`tel:${job.customerPhone}`}
-                        className="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-emerald-700 transition-all font-tabular"
-                      >
-                        <Phone className="w-3.5 h-3.5" />
-                        <span>{job.customerPhone}</span>
-                      </a>
-                    ) : (
+                    <div className="flex items-center gap-2 flex-wrap">
                       <button
                         type="button"
-                        onClick={() => setIsTopUpOpen(true)}
-                        className="px-3 py-1.5 bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-800 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        onClick={() =>
+                          setOpenChatOrderId((prev) => (prev === job.id ? null : job.id))
+                        }
+                        className="px-3 py-1.5 bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
                       >
-                        <Lock className="w-3.5 h-3.5 text-orange-600" />
+                        <MessageSquare className="w-3.5 h-3.5" />
                         <span>
-                          {language === 'ar'
-                            ? 'رقم محمي — اشحن المحفظة / فعّل الدفع للكشف'
-                            : 'N° masqué — Recharger / payer pour débloquer'}
+                          {openChatOrderId === job.id
+                            ? language === 'ar'
+                              ? 'إخفاء المحادثة'
+                              : 'Masquer le chat'
+                            : language === 'ar'
+                              ? 'المراسلة الآمنة مع الحريف'
+                              : 'Chat sécurisé client'}
                         </span>
+                        {msgRefreshTick >= 0 && getOrderMessageCount(job.id) > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-white/25 text-[10px] font-tabular">
+                            {getOrderMessageCount(job.id)}
+                          </span>
+                        )}
                       </button>
-                    )}
+
+                      {/* Optional Phone Reveal Gate if customer provided phone */}
+                      {job.customerPhone ? (
+                        canRevealCustomerPhone ? (
+                          <a
+                            href={`tel:${job.customerPhone}`}
+                            className="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-emerald-700 transition-all font-tabular"
+                          >
+                            <Phone className="w-3.5 h-3.5" />
+                            <span>{job.customerPhone}</span>
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setIsTopUpOpen(true)}
+                            className="px-3 py-1.5 bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-800 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Lock className="w-3.5 h-3.5 text-orange-600" />
+                            <span>
+                              {language === 'ar'
+                                ? 'رقم محمي — اشحن للكشف'
+                                : 'N° masqué'}
+                            </span>
+                          </button>
+                        )
+                      ) : (
+                        <span className="px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-[11px] font-bold">
+                          {getContactMethodLabel(job.customerContactMethod, language)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <p className="text-slate-500 text-xs flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-orange-600" />
                     <span>
-                      {canRevealCustomerPhone
+                      {canRevealCustomerPhone || !job.customerPhone
                         ? `${job.address} (${t.governorates[job.governorate]})`
                         : t.governorates[job.governorate]}
                     </span>
                   </p>
                   <p className="text-xs text-slate-700 bg-white p-3 rounded-xl border border-slate-200">{job.description}</p>
                 </div>
+
+                {openChatOrderId === job.id && (
+                  <OrderChatPanel
+                    language={language}
+                    order={job}
+                    currentRole="provider"
+                    senderName={currentProvider.name}
+                    compact
+                  />
+                )}
 
                 {/* Anti-Fraud 2-Hour Report Button & Status Progression */}
                 <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
@@ -578,12 +652,20 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                   </p>
                   <p className="text-slate-700 mt-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100">{lead.description}</p>
                   
-                  {/* Acceptance Fee & Phone Reveal Notice */}
-                  <div className="pt-2 flex items-center justify-between text-xs font-bold text-slate-600">
+                  {/* Acceptance Fee & Private Messaging Notice */}
+                  <div className="pt-2 flex items-center justify-between gap-2 flex-wrap text-xs font-bold text-slate-600">
                     <span>{t.acceptanceFeeLabel} <strong className="text-orange-600 font-tabular">{lead.acceptanceFeeTND || 3.00} {t.tndCurrency}</strong></span>
-                    <span className="text-slate-500 font-normal flex items-center gap-1">
-                      <Lock className="w-3 h-3 text-orange-600" />
-                      <span>{language === 'ar' ? 'رقم الهاتف مخفي حتى القبول والدفع' : 'Téléphone masqué avant acceptation'}</span>
+                    <span className="text-sky-700 font-bold flex items-center gap-1">
+                      <MessageSquare className="w-3.5 h-3.5 text-[#0284C7]" />
+                      <span>
+                        {lead.customerPhone
+                          ? language === 'ar'
+                            ? 'مراسلة آمنة + كشف الهاتف بعد القبول'
+                            : 'Chat sécurisé + n° après acceptation'
+                          : language === 'ar'
+                            ? 'تواصل عبر المراسلة الآمنة (بدون رقم هاتف)'
+                            : 'Contact via messagerie sécurisée (sans tél.)'}
+                      </span>
                     </span>
                   </div>
                 </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Language, Provider, TunisianGovernorate, CategoryId } from '../types/marketplace';
+import { ContactMethod, Language, Provider, TunisianGovernorate, CategoryId } from '../types/marketplace';
 import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES } from '../data/mockData';
 import { supabase } from '../services/supabaseClient';
@@ -22,6 +22,9 @@ import {
   AlertCircle,
   ArrowRight,
   ArrowLeft,
+  MessageSquare,
+  AtSign,
+  Mail,
 } from 'lucide-react';
 
 import { DEFAULT_BRAND_ICON_URL } from '../utils/platformSettings';
@@ -53,7 +56,11 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
   const isRtl = language === 'ar';
 
   const [isSignup, setIsSignup] = useState(initialMode === 'signup');
+  const [authIdentifierMode, setAuthIdentifierMode] = useState<'handle' | 'phone'>('handle');
+  const [accountHandle, setAccountHandle] = useState('');
   const [phoneDigits, setPhoneDigits] = useState('');
+  const [contactMethod, setContactMethod] = useState<ContactMethod>('in_app_chat');
+  const [contactHandle, setContactHandle] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -97,15 +104,28 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
     setPhoneDigits(digits.slice(0, 8));
   };
 
-  const formattedFullPhone = `+216 ${phoneDigits.slice(0, 2)} ${phoneDigits.slice(2, 5)} ${phoneDigits.slice(5, 8)}`.trim();
-  const normalizedPhoneE164 = `+216${phoneDigits}`;
+  const formattedFullPhone =
+    phoneDigits.length === 8
+      ? `+216 ${phoneDigits.slice(0, 2)} ${phoneDigits.slice(2, 5)} ${phoneDigits.slice(5, 8)}`
+      : '';
+  const normalizedPhoneE164 = phoneDigits.length === 8 ? `+216${phoneDigits}` : '';
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (phoneDigits.length < 8) {
-      setErrorMsg(t.invalidPhone);
+    const cleanHandle = accountHandle.trim();
+    if (authIdentifierMode === 'phone') {
+      if (phoneDigits.length < 8) {
+        setErrorMsg(t.invalidPhone);
+        return;
+      }
+    } else if (cleanHandle.length < 3) {
+      setErrorMsg(
+        isRtl
+          ? 'يرجى إدخال اسم مستخدم أو بريد إلكتروني من 3 أحرف على الأقل.'
+          : 'Veuillez saisir un identifiant ou e-mail d’au moins 3 caractères.'
+      );
       return;
     }
 
@@ -119,6 +139,8 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
       return;
     }
 
+    const authIdentifier = authIdentifierMode === 'phone' ? phoneDigits : cleanHandle;
+
     setIsLoading(true);
 
     try {
@@ -126,7 +148,7 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
       const selectedTrack = selectedCategory?.track || 'estimated_range';
 
       if (isSignup) {
-        if (supabase) {
+        if (supabase && authIdentifierMode === 'phone') {
           const { error } = await supabase.auth.signUp({
             email: `216${phoneDigits}@darcom.tn`,
             password,
@@ -134,10 +156,24 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
           if (error) throw error;
         }
 
+        const resolvedContactMethod: ContactMethod =
+          authIdentifierMode === 'phone' && contactMethod === 'in_app_chat'
+            ? 'phone'
+            : contactMethod;
+
+        const resolvedHandle =
+          resolvedContactMethod === 'email'
+            ? contactHandle.trim() || (cleanHandle.includes('@') ? cleanHandle : '')
+            : resolvedContactMethod === 'telegram'
+              ? contactHandle.trim()
+              : '';
+
         const newProvider: Provider = {
           id: 'prov-' + Date.now(),
-          name: fullName.trim() || (isRtl ? 'حرفي معتمد' : 'Artisan Vérifié'),
+          name: fullName.trim() || cleanHandle || (isRtl ? 'حرفي معتمد' : 'Artisan Vérifié'),
           phone: formattedFullPhone,
+          contactMethod: resolvedContactMethod,
+          contactHandle: resolvedHandle || undefined,
           avatar: LOCAL_PROMO_ASSETS.avatar,
           governorate,
           categories: [categoryId],
@@ -152,8 +188,8 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
             rating: 5.0,
           },
           bio: {
-            ar: 'حرفي معتمد ومسجل حديثاً في شبكة داركم.',
-            fr: 'Professionnel qualifié inscrit sur DARCOM.',
+            ar: 'حرفي معتمد ومسجل حديثاً في شبكة داركم — التواصل متاح عبر المراسلة الآمنة داخل المنصة.',
+            fr: 'Professionnel qualifié DARCOM — Joignable via la messagerie sécurisée.',
           },
           portfolio: [],
           leadCredits: 10,
@@ -162,19 +198,19 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
           falseCancellationFlagsCount: 0,
         };
 
-        const regResult = await registerLocalProvider(phoneDigits, password, newProvider);
+        const regResult = await registerLocalProvider(authIdentifier, password, newProvider);
         if (!regResult.ok) {
           setErrorMsg(
             isRtl
-              ? 'هذا الرقم مسجل بالفعل، يرجى تسجيل الدخول باستخدام كلمة السر الخاصة بك.'
-              : 'Ce numéro est déjà inscrit. Veuillez vous connecter.'
+              ? 'هذا الحساب مسجل بالفعل، يرجى تسجيل الدخول باستخدام كلمة السر الخاصة بك.'
+              : 'Ce compte est déjà inscrit. Veuillez vous connecter.'
           );
           return;
         }
 
         onLoginSuccess(regResult.provider);
       } else {
-        if (supabase) {
+        if (supabase && authIdentifierMode === 'phone') {
           const { error } = await supabase.auth.signInWithPassword({
             email: `216${phoneDigits}@darcom.tn`,
             password,
@@ -212,13 +248,13 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
           return;
         }
 
-        const authResult = await authenticateLocalProvider(phoneDigits, password);
+        const authResult = await authenticateLocalProvider(authIdentifier, password);
         if (!authResult.ok) {
           setErrorMsg(
             authResult.reason === 'not_found'
               ? isRtl
-                ? 'لا يوجد حساب مسجل بهذا الرقم. يرجى إنشاء حساب مهني جديد أولاً.'
-                : 'Aucun compte enregistré pour ce numéro. Veuillez créer un compte pro.'
+                ? 'لا يوجد حساب مسجل بهذه البيانات. يرجى إنشاء حساب مهني جديد أولاً.'
+                : 'Aucun compte enregistré. Veuillez créer un compte pro.'
               : isRtl
                 ? 'كلمة السر غير صحيحة، يرجى المحاولة مرة أخرى.'
                 : 'Mot de passe incorrect.'
@@ -361,35 +397,156 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
             </div>
           )}
 
-          {/* Phone Number (Label strictly ON TOP, clean LTR +216 badge inside) */}
-          <div className="space-y-1.5">
-            <label className="flex items-center justify-between text-xs font-bold text-slate-800">
-              <span className="flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-orange-600" />
-                <span>{t.phoneLabel}</span>
+          {/* Privacy Identifier Switcher (Username/Email without phone OR optional phone) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <span>
+                  {isRtl ? 'التسجيل والدخول بخصوصية (بدون رقم هاتف)' : 'Inscription confidentielle (sans n° requis)'}
+                </span>
               </span>
-              <span className="text-[11px] font-medium text-slate-400 font-tabular">
-                +216 XX XXX XXX ({t.phoneHint})
-              </span>
-            </label>
-            <div dir="ltr" className="flex items-center rounded-2xl border border-slate-200 bg-slate-50/70 focus-within:bg-white focus-within:ring-2 focus-within:ring-orange-500/30 focus-within:border-orange-500 overflow-hidden transition-all">
-              <span className="px-3.5 py-3 bg-slate-100 text-slate-700 font-extrabold text-sm border-r border-slate-200 font-tabular select-none">
-                🇹🇳 +216
-              </span>
-              <input
-                type="tel"
-                inputMode="numeric"
-                required
-                value={phoneDigits}
-                onChange={(e) => handlePhoneChange(e.target.value)}
-                placeholder="98 123 456"
-                className="flex-1 px-4 py-3 bg-transparent text-sm font-tabular font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none tracking-wider"
-              />
-              {phoneDigits.length === 8 && (
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 mr-3 flex-shrink-0" />
-              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthIdentifierMode('handle');
+                  setErrorMsg(null);
+                }}
+                className={`py-2 px-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  authIdentifierMode === 'handle'
+                    ? 'bg-white text-[#0284C7] shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <AtSign className="w-3.5 h-3.5" />
+                <span>{isRtl ? 'اسم مستخدم / بريد' : 'Pseudo / E-mail'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthIdentifierMode('phone');
+                  setErrorMsg(null);
+                }}
+                className={`py-2 px-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  authIdentifierMode === 'phone'
+                    ? 'bg-white text-orange-600 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Phone className="w-3.5 h-3.5" />
+                <span>{isRtl ? 'رقم الهاتف (اختياري)' : 'Téléphone (optionnel)'}</span>
+              </button>
             </div>
           </div>
+
+          {authIdentifierMode === 'handle' ? (
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                <AtSign className="w-3.5 h-3.5 text-[#0284C7]" />
+                <span>
+                  {isRtl ? 'اسم المستخدم المهني أو البريد الإلكتروني' : 'Identifiant pro ou E-mail'}
+                </span>
+              </label>
+              <input
+                type="text"
+                required
+                dir="ltr"
+                value={accountHandle}
+                onChange={(e) => setAccountHandle(e.target.value)}
+                placeholder="sabri_pro / sabri@mail.com"
+                className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/30 focus:border-[#0284C7] transition-all"
+              />
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <label className="flex items-center justify-between text-xs font-bold text-slate-800">
+                <span className="flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-orange-600" />
+                  <span>{t.phoneLabel}</span>
+                </span>
+                <span className="text-[11px] font-medium text-slate-400 font-tabular">
+                  +216 XX XXX XXX ({t.phoneHint})
+                </span>
+              </label>
+              <div dir="ltr" className="flex items-center rounded-2xl border border-slate-200 bg-slate-50/70 focus-within:bg-white focus-within:ring-2 focus-within:ring-orange-500/30 focus-within:border-orange-500 overflow-hidden transition-all">
+                <span className="px-3.5 py-3 bg-slate-100 text-slate-700 font-extrabold text-sm border-r border-slate-200 font-tabular select-none">
+                  🇹🇳 +216
+                </span>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  required
+                  value={phoneDigits}
+                  onChange={(e) => handlePhoneChange(e.target.value)}
+                  placeholder="98 123 456"
+                  className="flex-1 px-4 py-3 bg-transparent text-sm font-tabular font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none tracking-wider"
+                />
+                {phoneDigits.length === 8 && (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 mr-3 flex-shrink-0" />
+                )}
+              </div>
+            </div>
+          )}
+
+          {isSignup && (
+            <div className="bg-sky-50/80 border border-sky-200 rounded-2xl p-3.5 space-y-2">
+              <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                <MessageSquare className="w-3.5 h-3.5 text-[#0284C7]" />
+                <span>{isRtl ? 'وسيلة التواصل المفضلة مع الحرفاء:' : 'Canal de contact préféré :'}</span>
+              </label>
+              <div className="grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setContactMethod('in_app_chat')}
+                  className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                    contactMethod === 'in_app_chat'
+                      ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-sm'
+                      : 'bg-white text-slate-700 border-slate-200'
+                  }`}
+                >
+                  {isRtl ? 'مراسلة داخلية' : 'Chat DARCOM'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setContactMethod('telegram')}
+                  className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                    contactMethod === 'telegram'
+                      ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-sm'
+                      : 'bg-white text-slate-700 border-slate-200'
+                  }`}
+                >
+                  {isRtl ? 'تيليغرام @' : 'Telegram @'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setContactMethod('email')}
+                  className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                    contactMethod === 'email'
+                      ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-sm'
+                      : 'bg-white text-slate-700 border-slate-200'
+                  }`}
+                >
+                  {isRtl ? 'بريد إلكتروني' : 'E-mail'}
+                </button>
+              </div>
+              {(contactMethod === 'telegram' || contactMethod === 'email') && (
+                <div className="relative">
+                  <Mail className={`w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 ${isRtl ? 'right-3' : 'left-3'}`} />
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={contactHandle}
+                    onChange={(e) => setContactHandle(e.target.value)}
+                    placeholder={contactMethod === 'telegram' ? '@username_pro' : 'pro@mail.com'}
+                    className={`w-full py-2 ${isRtl ? 'pr-9 pl-3' : 'pl-9 pr-3'} rounded-xl border border-sky-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0284C7]`}
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Password & Confirm Password (Labels strictly ON TOP) */}
           <div className={`grid gap-4 ${isSignup ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>

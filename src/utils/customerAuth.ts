@@ -1,10 +1,13 @@
-import { TunisianGovernorate } from '../types/marketplace';
+import { ContactMethod, TunisianGovernorate } from '../types/marketplace';
 
 export interface CustomerProfile {
   id: string;
   name: string;
   phone: string;
   governorate: TunisianGovernorate;
+  username?: string;
+  contactMethod?: ContactMethod;
+  contactHandle?: string;
 }
 
 const CUSTOMER_ACCOUNTS_KEY = 'darcom_customer_accounts_v1';
@@ -94,19 +97,29 @@ function saveCustomerAccount(acc: StoredCustomerAccount): void {
   }
 }
 
+export function normalizeCustomerAuthKey(rawIdentifier: string): string {
+  const trimmed = (rawIdentifier || '').trim();
+  const digits = trimmed.replace(/\D/g, '');
+  if (/^\d{8}$/.test(digits) && !trimmed.includes('@') && !/[a-zA-Z]/.test(trimmed)) {
+    return digits;
+  }
+  return `id:${trimmed.toLowerCase()}`;
+}
+
 export async function registerLocalCustomer(
-  phoneDigits: string,
+  identifier: string,
   password: string,
   customer: CustomerProfile
 ): Promise<{ ok: true; customer: CustomerProfile } | { ok: false; reason: 'already_exists' }> {
+  const key = normalizeCustomerAuthKey(identifier);
   const accounts = loadCustomerAccounts();
-  if (accounts[phoneDigits]) {
+  if (accounts[key]) {
     return { ok: false, reason: 'already_exists' };
   }
   const salt = generateSaltHex();
   const passwordHash = await computeCustomerPasswordHash(password, salt);
   saveCustomerAccount({
-    phoneDigits,
+    phoneDigits: key,
     salt,
     passwordHash,
     customer,
@@ -115,11 +128,12 @@ export async function registerLocalCustomer(
 }
 
 export async function authenticateLocalCustomer(
-  phoneDigits: string,
+  identifier: string,
   password: string
 ): Promise<{ ok: true; customer: CustomerProfile } | { ok: false; reason: 'not_found' | 'invalid_password' }> {
+  const key = normalizeCustomerAuthKey(identifier);
   const accounts = loadCustomerAccounts();
-  const record = accounts[phoneDigits];
+  const record = accounts[key];
   if (!record) {
     return { ok: false, reason: 'not_found' };
   }
