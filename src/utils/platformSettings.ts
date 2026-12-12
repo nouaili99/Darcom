@@ -134,7 +134,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   bankRIB: '14 050 0000000000123 45',
   d17Number: '+216 98 000 123',
   supportPhone: '+216 98 000 123',
-  whatsappPhone: '+216 98 000 123',
+  whatsappPhone: '+216 23 647 512',
   whatsappShortUrl: '',
   whatsappWelcomeMessage: DEFAULT_WHATSAPP_WELCOME_AR,
   promoShareUrl: OFFICIAL_PROMO_SHARE_URL,
@@ -193,7 +193,7 @@ export function normalizeWhatsAppDigits(phone: string): string {
   if (digits.length === 8) {
     digits = `216${digits}`;
   }
-  return digits || '21698000123';
+  return digits || '21623647512';
 }
 
 export function buildShortWhatsAppHref(phone: string): string {
@@ -310,10 +310,16 @@ export function loadPlatformSettings(): PlatformSettings {
         const resolvedWelcome = replaceLegacyPlatformUrls(
           parsed.whatsappWelcomeMessage?.trim() || DEFAULT_WHATSAPP_WELCOME_AR
         );
+        const legacyWhatsappDigits = normalizeWhatsAppDigits(parsed.whatsappPhone || '');
+        const resolvedWhatsappPhone =
+          !parsed.whatsappPhone?.trim() || legacyWhatsappDigits === '21698000123'
+            ? DEFAULT_PLATFORM_SETTINGS.whatsappPhone
+            : parsed.whatsappPhone.trim();
         const resolvedAdImage = parsed.customAdImageUrl?.trim() || DEFAULT_AD_POSTER_URL;
-        const resolvedAdText = parsed.customAdText
+        const rawAdText = parsed.customAdText
           ? replaceLegacyPlatformUrls(parsed.customAdText, resolvedShareUrl)
           : '';
+        const resolvedAdText = rawAdText.replace(/wa\.me\/21698000123/gi, 'wa.me/21623647512');
         const resolvedWhatsappShortUrl =
           parsed.whatsappShortUrl && parsed.whatsappShortUrl.toLowerCase().includes('bit.ly')
             ? ''
@@ -321,6 +327,7 @@ export function loadPlatformSettings(): PlatformSettings {
         const migrated: PlatformSettings = {
           ...DEFAULT_PLATFORM_SETTINGS,
           ...parsed,
+          whatsappPhone: resolvedWhatsappPhone,
           whatsappShortUrl: resolvedWhatsappShortUrl,
           whatsappWelcomeMessage: resolvedWelcome,
           promoShareUrl: resolvedShareUrl,
@@ -330,6 +337,7 @@ export function loadPlatformSettings(): PlatformSettings {
         };
         memorySettings = migrated;
         if (
+          parsed.whatsappPhone !== resolvedWhatsappPhone ||
           parsed.promoShareUrl !== resolvedShareUrl ||
           parsed.whatsappWelcomeMessage !== resolvedWelcome ||
           parsed.whatsappShortUrl !== resolvedWhatsappShortUrl ||

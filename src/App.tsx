@@ -40,9 +40,10 @@ import {
   sanitizeGovernorate,
 } from './utils/adminDirectory';
 import { copyTextSafe, isIOSInAppBrowser } from './utils/iosCompat';
+import { APP_UPDATE_READY_EVENT, reloadToLatestVersion } from './utils/appUpdater';
 import { auth, signOut } from './firebase';
 import { SafeImage } from './components/SafeImage';
-import { ShieldCheck, QrCode, Lock, Megaphone, CheckCircle2, MessageCircle, Compass, Copy, Check } from 'lucide-react';
+import { ShieldCheck, QrCode, Lock, Megaphone, CheckCircle2, MessageCircle, Compass, Copy, Check, RefreshCw } from 'lucide-react';
 
 interface ParsedAuthLink {
   role: 'provider' | 'customer';
@@ -283,6 +284,13 @@ export default function App() {
   const [iosLinkCopied, setIosLinkCopied] = useState(false);
   const { isInstalled: isPWAInstalled } = usePWAInstall();
   const [isStartupInstallOpen, setIsStartupInstallOpen] = useState(false);
+  const [isAppUpdatePending, setIsAppUpdatePending] = useState(false);
+
+  useEffect(() => {
+    const onUpdateReady = () => setIsAppUpdatePending(true);
+    window.addEventListener(APP_UPDATE_READY_EVENT, onUpdateReady);
+    return () => window.removeEventListener(APP_UPDATE_READY_EVENT, onUpdateReady);
+  }, []);
 
   const handleDismissStartupInstall = () => {
     setIsStartupInstallOpen(false);
@@ -759,6 +767,25 @@ export default function App() {
                 ✕
               </button>
             </div>
+          </div>
+        )}
+        {isAppUpdatePending && (
+          <div className="mb-5 bg-emerald-600 text-white px-4 py-3 rounded-2xl shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
+              <RefreshCw className="w-4 h-4 flex-shrink-0 animate-spin" />
+              <span>
+                {language === 'ar'
+                  ? 'تتوفر نسخة جديدة محدثة من داركم — يمكنك التحديث الآن دون فقدان بياناتك.'
+                  : 'Une nouvelle version de DARCOM est prête — actualisez en un clic.'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={reloadToLatestVersion}
+              className="px-4 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-extrabold cursor-pointer self-end sm:self-center shadow-sm"
+            >
+              {language === 'ar' ? 'تحديث الآن' : 'Mettre à jour'}
+            </button>
           </div>
         )}
         {appToast && (
