@@ -108,8 +108,16 @@
         },
         "phone": {
           "type": "string",
-          "minLength": 8,
+          "maxLength": 32
+        },
+        "contactMethod": {
+          "type": "string",
+          "enum": ["in_app_chat", "telegram", "email", "phone"],
           "maxLength": 24
+        },
+        "contactHandle": {
+          "type": "string",
+          "maxLength": 120
         },
         "governorate": {
           "type": "string",
@@ -191,7 +199,7 @@
     },
     "PublicProvider": {
       "title": "PublicProvider",
-      "description": "Public non-PII provider showcase card synchronized by Admin for marketplace discovery.",
+      "description": "Public non-PII provider showcase card for marketplace discovery.",
       "type": "object",
       "properties": {
         "id": {
@@ -259,6 +267,16 @@
           "type": "string",
           "maxLength": 240
         },
+        "contactMethod": {
+          "type": "string",
+          "enum": ["in_app_chat", "telegram", "email", "phone"],
+          "maxLength": 24
+        },
+        "source": {
+          "type": "string",
+          "enum": ["admin", "self"],
+          "maxLength": 16
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -279,7 +297,7 @@
     },
     "AdminCustomer": {
       "title": "AdminCustomer",
-      "description": "Admin-onboarded customer record containing contact PII, accessible exclusively by the verified Admin.",
+      "description": "Admin-onboarded customer record containing contact info, accessible exclusively by the verified Admin.",
       "type": "object",
       "properties": {
         "id": {
@@ -295,8 +313,16 @@
         },
         "phone": {
           "type": "string",
-          "minLength": 8,
+          "maxLength": 32
+        },
+        "contactMethod": {
+          "type": "string",
+          "enum": ["in_app_chat", "telegram", "email", "phone"],
           "maxLength": 24
+        },
+        "contactHandle": {
+          "type": "string",
+          "maxLength": 120
         },
         "governorate": {
           "type": "string",
@@ -338,6 +364,94 @@
         "registeredByAdminEmail",
         "createdAt"
       ]
+    },
+    "SelfRegistration": {
+      "title": "SelfRegistration",
+      "description": "Self-registered provider or customer intake record readable exclusively by verified Admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["provider", "customer"],
+          "maxLength": 16
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "governorate": {
+          "type": "string",
+          "enum": [
+            "Tunis",
+            "Ariana",
+            "Ben Arous",
+            "Manouba",
+            "Nabeul",
+            "Sousse",
+            "Sfax",
+            "Bizerte",
+            "Monastir",
+            "Mahdia",
+            "Gabes"
+          ],
+          "maxLength": 32
+        },
+        "categoryId": {
+          "type": "string",
+          "enum": [
+            "plumbing",
+            "electricity",
+            "hvac",
+            "tiling_painting",
+            "waterproofing",
+            "carpentry",
+            "metalwork",
+            "landscaping",
+            "gros_oeuvre",
+            "finition",
+            "renovation_complete",
+            "interior_design"
+          ],
+          "maxLength": 32
+        },
+        "track": {
+          "type": "string",
+          "enum": ["estimated_range", "inspection_quote"],
+          "maxLength": 32
+        },
+        "contactMethod": {
+          "type": "string",
+          "enum": ["in_app_chat", "telegram", "email", "phone"],
+          "maxLength": 24
+        },
+        "contactInfo": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "welcomeBonusTND": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "name",
+        "governorate",
+        "contactMethod",
+        "contactInfo",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -357,19 +471,25 @@
       "schema": {
         "$ref": "#/entities/AdminProvider"
       },
-      "description": "Admin-registered provider directory including phone numbers (strictly admin-only)."
+      "description": "Admin-registered provider directory (strictly admin-only)."
     },
     "/public_providers/{providerId}": {
       "schema": {
         "$ref": "#/entities/PublicProvider"
       },
-      "description": "Public non-PII provider showcase entries derived from Admin onboarding."
+      "description": "Public non-PII provider showcase entries."
     },
     "/admin_customers/{customerId}": {
       "schema": {
         "$ref": "#/entities/AdminCustomer"
       },
-      "description": "Admin-registered customer directory including phone numbers (strictly admin-only)."
+      "description": "Admin-registered customer directory (strictly admin-only)."
+    },
+    "/self_registrations/{regId}": {
+      "schema": {
+        "$ref": "#/entities/SelfRegistration"
+      },
+      "description": "Self-registered provider and customer intake records readable exclusively by verified admins."
     }
   }
 }

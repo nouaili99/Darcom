@@ -6,6 +6,7 @@ import {
   authenticateLocalCustomer,
   registerLocalCustomer,
 } from '../utils/customerAuth';
+import { saveSelfRegisteredCustomerToCloud } from '../utils/adminDirectory';
 import { SafeImage } from './SafeImage';
 import { BackButton } from './BackButton';
 import {
@@ -146,7 +147,7 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
               : '';
 
         const profile: CustomerProfile = {
-          id: 'cust-' + Date.now(),
+          id: `cust_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
           name: fullName.trim() || cleanHandle || (isRtl ? 'حريف داركم' : 'Client DARCOM'),
           phone: formattedFullPhone,
           governorate,
@@ -163,6 +164,7 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
           );
           return;
         }
+        await saveSelfRegisteredCustomerToCloud(reg.customer, authIdentifier);
         onLoginSuccess(reg.customer);
       } else {
         const auth = await authenticateLocalCustomer(authIdentifier, password);

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   CategoryId,
+  ContactMethod,
   Language,
   Provider,
   TunisianGovernorate,
@@ -28,9 +29,11 @@ import {
   buildDirectRegistrationUrl,
   buildWhatsAppInviteHref,
   fetchAdminDirectory,
+  fetchPublicAndLocalDirectoryProviders,
   generateSimpleNumericPin,
   mapRecordToMarketplaceProvider,
   normalizeTunisianDigits,
+  syncLocalRecordsToCloud,
 } from '../utils/adminDirectory';
 import {
   Users,
@@ -52,6 +55,9 @@ import {
   CheckCircle2,
   AlertTriangle,
   X,
+  CloudUpload,
+  Cloud,
+  Smartphone,
 } from 'lucide-react';
 
 interface AdminDirectorySectionProps {
@@ -102,7 +108,10 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
   const [formOpen, setFormOpen] = useState(false);
   const [formRole, setFormRole] = useState<'provider' | 'customer'>('provider');
   const [formName, setFormName] = useState('');
+  const [formContactMode, setFormContactMode] = useState<'phone' | 'handle'>('phone');
   const [formPhoneDigits, setFormPhoneDigits] = useState('');
+  const [formContactMethod, setFormContactMethod] = useState<ContactMethod>('in_app_chat');
+  const [formContactHandle, setFormContactHandle] = useState('');
   const [formGov, setFormGov] = useState<TunisianGovernorate>('Tunis');
   const [formCategory, setFormCategory] = useState<CategoryId>('plumbing');
   const [formBonus, setFormBonus] = useState<number>(defaultWelcomeBonus);
@@ -111,6 +120,8 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
   const [showFormPin, setShowFormPin] = useState(true);
   const [formNotes, setFormNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -142,27 +153,35 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
   );
 
   const loadDirectory = useCallback(async () => {
-    if (!authReady || !isAuthorized) return;
     setIsLoading(true);
     setErrorMsg(null);
     try {
-      const data = await fetchAdminDirectory();
+      const data = isAuthorized
+        ? await fetchAdminDirectory()
+        : await fetchPublicAndLocalDirectoryProviders();
       setProviders(data.providers);
       setCustomers(data.customers);
       notifyMarketplaceProviders(data.providers);
     } catch {
-      setErrorMsg(
-        isRtl
-          ? 'تعذر تحميل سجل الحرفيين والحرفاء. تأكد من الاتصال وصلاحية حساب الإدارة.'
-          : 'Impossible de charger l’annuaire pour le moment.'
-      );
+      try {
+        const fallback = await fetchPublicAndLocalDirectoryProviders();
+        setProviders(fallback.providers);
+        setCustomers(fallback.customers);
+        notifyMarketplaceProviders(fallback.providers);
+      } catch {
+        setErrorMsg(
+          isRtl
+            ? 'تعذر تحميل سجل الحرفيين والحرفاء. تأكد من الاتصال وصلاحية حساب الإدارة.'
+            : 'Impossible de charger l’annuaire pour le moment.'
+        );
+      }
     } finally {
       setIsLoading(false);
     }
-  }, [authReady, isAuthorized, isRtl, notifyMarketplaceProviders]);
+  }, [isAuthorized, isRtl, notifyMarketplaceProviders]);
 
   useEffect(() => {
-    if (authReady && isAuthorized) {
+    if (authReady) {
       void loadDirectory();
     }
   }, [authReady, isAuthorized, loadDirectory]);
@@ -208,11 +227,40 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
     }
   };
 
+  const handleSyncLocalToCloud = async () => {
+    if (!isAuthorized) return;
+    setIsSyncing(true);
+    setErrorMsg(null);
+    setSyncNotice(null);
+    try {
+      const { syncedCount } = await syncLocalRecordsToCloud(providers, customers);
+      await loadDirectory();
+      setSyncNotice(
+        syncedCount > 0
+          ? isRtl
+            ? `تم رفع وحفظ ${syncedCount} حساب محلي في السحابة بنجاح.`
+            : `${syncedCount} compte(s) local(aux) synchronisé(s) sur le cloud.`
+          : isRtl
+            ? 'جميع الحسابات محفوظة ومتزامنة بالفعل مع السحابة.'
+            : 'Tous les comptes sont déjà synchronisés.'
+      );
+    } catch {
+      setErrorMsg(
+        isRtl ? 'تعذر مزامنة السجلات مع السحابة الآن.' : 'Échec de synchronisation cloud.'
+      );
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
   const openRegistrationForm = (role: 'provider' | 'customer') => {
     setFormRole(role);
     setActiveTab(role === 'provider' ? 'providers' : 'customers');
     setFormName('');
+    setFormContactMode('phone');
     setFormPhoneDigits('');
+    setFormContactMethod('in_app_chat');
+    setFormContactHandle('');
     setFormPin(generateSimpleNumericPin(6));
     setFormNotes('');
     setErrorMsg(null);
@@ -225,15 +273,24 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
 
     const cleanName = formName.trim();
     const digits = normalizeTunisianDigits(formPhoneDigits);
+    const cleanHandle = formContactHandle.trim();
     if (cleanName.length < 2) {
       setErrorMsg(isRtl ? 'يرجى إدخال الاسم الكامل.' : 'Veuillez saisir le nom complet.');
       return;
     }
-    if (digits.length !== 8) {
+    if (formContactMode === 'phone' && digits.length !== 8) {
       setErrorMsg(
         isRtl
-          ? 'يرجى إدخال رقم هاتف تونسي صحيح من 8 أرقام.'
-          : 'Veuillez saisir un numéro tunisien à 8 chiffres.'
+          ? 'يرجى إدخال رقم هاتف تونسي صحيح من 8 أرقام (أو اختر التواصل بدون هاتف).'
+          : 'Veuillez saisir un numéro tunisien à 8 chiffres (ou choisissez sans téléphone).'
+      );
+      return;
+    }
+    if (formContactMode === 'handle' && cleanHandle.length < 3) {
+      setErrorMsg(
+        isRtl
+          ? 'يرجى إدخال اسم المستخدم أو البريد أو تيليغرام من 3 أحرف على الأقل.'
+          : 'Veuillez saisir un identifiant ou contact d’au moins 3 caractères.'
       );
       return;
     }
@@ -251,7 +308,9 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
       if (formRole === 'provider') {
         const created = await adminRegisterProvider({
           name: cleanName,
-          phoneDigits: digits,
+          phoneDigits: formContactMode === 'phone' ? digits : undefined,
+          contactMethod: formContactMode === 'phone' ? 'phone' : formContactMethod,
+          contactHandle: formContactMode === 'handle' ? cleanHandle : undefined,
           governorate: formGov,
           categoryId: formCategory,
           welcomeBonusTND: formBonus,
@@ -259,7 +318,7 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
           notes: formNotes,
           password: formPin.trim(),
         });
-        const nextProviders = [created, ...providers];
+        const nextProviders = [created, ...providers.filter((p) => p.id !== created.id)];
         setProviders(nextProviders);
         notifyMarketplaceProviders(nextProviders);
         setActiveTab('providers');
@@ -279,12 +338,14 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
       } else {
         const created = await adminRegisterCustomer({
           name: cleanName,
-          phoneDigits: digits,
+          phoneDigits: formContactMode === 'phone' ? digits : undefined,
+          contactMethod: formContactMode === 'phone' ? 'phone' : formContactMethod,
+          contactHandle: formContactMode === 'handle' ? cleanHandle : undefined,
           governorate: formGov,
           notes: formNotes,
           password: formPin.trim(),
         });
-        setCustomers((prev) => [created, ...prev]);
+        setCustomers((prev) => [created, ...prev.filter((c) => c.id !== created.id)]);
         setActiveTab('customers');
 
         const inviteUrl = buildDirectRegistrationUrl('customer', {
@@ -304,7 +365,7 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
     } catch {
       setErrorMsg(
         isRtl
-          ? 'تعذر حفظ التسجيل. تأكد من دخولك بحساب الإدارة وصحة المعطيات.'
+          ? 'تعذر حفظ التسجيل. تأكد من صحة المعطيات.'
           : 'Impossible d’enregistrer cet utilisateur.'
       );
     } finally {
@@ -435,17 +496,15 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
             <span>{isRtl ? 'تسجيل حريف جديد' : 'Inscrire un client'}</span>
           </button>
 
-          {isAuthorized && (
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={() => void loadDirectory()}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              <span>{isRtl ? 'تحديث' : 'Actualiser'}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => void loadDirectory()}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>{isRtl ? 'تحديث' : 'Actualiser'}</span>
+          </button>
         </div>
       </div>
 
@@ -784,26 +843,78 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                {isRtl ? 'رقم الهاتف (8 أرقام)' : 'Téléphone tunisien (8 chiffres)'}
-              </label>
-              <div
-                dir="ltr"
-                className="flex items-center rounded-xl bg-white border border-slate-300 overflow-hidden focus-within:ring-2 focus-within:ring-[#0284C7]"
-              >
-                <span className="px-3 py-2.5 bg-slate-100 border-r border-slate-300 text-xs font-extrabold text-slate-700 font-tabular">
-                  +216
-                </span>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  required
-                  value={formPhoneDigits}
-                  onChange={(e) => setFormPhoneDigits(normalizeTunisianDigits(e.target.value))}
-                  placeholder="98 123 456"
-                  className="flex-1 px-3 py-2.5 text-sm font-tabular text-slate-900 focus:outline-none"
-                />
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-bold text-slate-700">
+                  {formContactMode === 'phone'
+                    ? isRtl
+                      ? 'رقم الهاتف (8 أرقام)'
+                      : 'Téléphone (8 chiffres)'
+                    : isRtl
+                      ? 'وسيلة التواصل (بدون هاتف)'
+                      : 'Contact (sans téléphone)'}
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFormContactMode((prev) => (prev === 'phone' ? 'handle' : 'phone'))
+                  }
+                  className="text-[11px] font-bold text-[#0284C7] hover:underline cursor-pointer"
+                >
+                  {formContactMode === 'phone'
+                    ? isRtl
+                      ? 'استعمال معرّف خاص بدون هاتف'
+                      : 'Sans téléphone'
+                    : isRtl
+                      ? 'استعمال رقم الهاتف'
+                      : 'Utiliser téléphone'}
+                </button>
               </div>
+              {formContactMode === 'phone' ? (
+                <div
+                  dir="ltr"
+                  className="flex items-center rounded-xl bg-white border border-slate-300 overflow-hidden focus-within:ring-2 focus-within:ring-[#0284C7]"
+                >
+                  <span className="px-3 py-2.5 bg-slate-100 border-r border-slate-300 text-xs font-extrabold text-slate-700 font-tabular">
+                    +216
+                  </span>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    value={formPhoneDigits}
+                    onChange={(e) => setFormPhoneDigits(normalizeTunisianDigits(e.target.value))}
+                    placeholder="98 123 456"
+                    className="flex-1 px-3 py-2.5 text-sm font-tabular text-slate-900 focus:outline-none"
+                  />
+                </div>
+              ) : (
+                <div className="flex gap-1.5">
+                  <select
+                    value={formContactMethod}
+                    onChange={(e) => setFormContactMethod(e.target.value as ContactMethod)}
+                    className="px-2.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-800 focus:outline-none"
+                  >
+                    <option value="in_app_chat">{isRtl ? 'مراسلة' : 'Chat'}</option>
+                    <option value="telegram">{isRtl ? 'تيليغرام' : 'Telegram'}</option>
+                    <option value="email">{isRtl ? 'بريد' : 'E-mail'}</option>
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    dir="ltr"
+                    value={formContactHandle}
+                    onChange={(e) => setFormContactHandle(e.target.value)}
+                    placeholder={
+                      formContactMethod === 'telegram'
+                        ? '@username'
+                        : formContactMethod === 'email'
+                          ? 'name@mail.com'
+                          : 'pseudo_pro'
+                    }
+                    className="flex-1 px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                  />
+                </div>
+              )}
             </div>
 
             <div>
@@ -939,7 +1050,7 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || !isAuthorized}
+              disabled={isSubmitting}
               className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shadow-sm disabled:opacity-50"
             >
               {isSubmitting
@@ -954,24 +1065,33 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
         </form>
       )}
 
-      {/* Auth Gate for Persistent Cloud Directory */}
+      {/* Non-blocking Cloud Sync / Google Auth Status Strip */}
       {!authReady ? (
-        <div className="p-6 text-center text-xs text-slate-500">
+        <div className="p-4 text-center text-xs text-slate-500">
           {isRtl ? 'جاري التحقق من الجلسة...' : 'Vérification en cours...'}
         </div>
       ) : !isAuthorized ? (
-        <div className="bg-sky-50/70 border border-sky-200 rounded-2xl p-6 text-center space-y-3">
-          <ShieldCheck className="w-7 h-7 text-[#0284C7] mx-auto" />
-          <p className="text-xs sm:text-sm font-bold text-slate-800 max-w-lg mx-auto">
-            {isRtl
-              ? `لحفظ وعرض قائمة الحرفيين والحرفاء المسجلين بأمان من أي جهاز، يرجى تأكيد الدخول بحساب الإدارة (${AUTHORIZED_ADMIN_EMAIL}).`
-              : `Pour consulter et enregistrer l’annuaire sur le cloud, connectez-vous avec (${AUTHORIZED_ADMIN_EMAIL}).`}
-          </p>
+        <div className="bg-sky-50/80 border border-sky-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <ShieldCheck className="w-5 h-5 text-[#0284C7] flex-shrink-0 mt-0.5" />
+            <div className="text-xs text-slate-800 space-y-0.5">
+              <p className="font-extrabold">
+                {isRtl
+                  ? `لفتح السجل السحابي الكامل من أي جهاز ومزامنة المسجلين، أكّد دخول الإدارة (${AUTHORIZED_ADMIN_EMAIL}).`
+                  : `Connectez-vous avec (${AUTHORIZED_ADMIN_EMAIL}) pour voir et synchroniser l’annuaire cloud complet.`}
+              </p>
+              <p className="text-slate-600">
+                {isRtl
+                  ? 'تظهر أدناه حالياً كل الحسابات المحفوظة على هذا الجهاز وفي دليل السحابة العام.'
+                  : 'Les comptes locaux et le catalogue public restent visibles ci-dessous.'}
+              </p>
+            </div>
+          </div>
           <button
             type="button"
             disabled={authBusy}
             onClick={() => void handleGoogleSignIn()}
-            className="px-5 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-60"
+            className="px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-60 flex-shrink-0 self-start sm:self-center"
           >
             <LogIn className="w-4 h-4" />
             <span>
@@ -980,13 +1100,61 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
                   ? 'جاري الفتح...'
                   : 'Connexion...'
                 : isRtl
-                  ? 'تأكيد الدخول بحساب Google لعرض وتسجيل الأعضاء'
-                  : 'Se connecter avec Google'}
+                  ? 'تأكيد الدخول بـ Google'
+                  : 'Connexion Google'}
             </span>
           </button>
         </div>
       ) : (
-        <div className="space-y-4">
+        (providers.some((p) => !p.syncedToCloud) ||
+          customers.some((c) => !c.syncedToCloud)) && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs text-amber-950 font-bold">
+              {isRtl
+                ? `يوجد ${
+                    providers.filter((p) => !p.syncedToCloud).length +
+                    customers.filter((c) => !c.syncedToCloud).length
+                  } حسابات مسجلة محلياً على هذا الجهاز بانتظار رفعها للسحابة حتى لا تضيع عند غلق المتصفح.`
+                : `Comptes locaux en attente de synchronisation cloud.`}
+            </div>
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={() => void handleSyncLocalToCloud()}
+              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer flex-shrink-0 disabled:opacity-60"
+            >
+              <CloudUpload className="w-4 h-4" />
+              <span>
+                {isSyncing
+                  ? isRtl
+                    ? 'جاري المزامنة...'
+                    : 'Synchronisation...'
+                  : isRtl
+                    ? 'رفع ومزامنة الكل للسحابة'
+                    : 'Synchroniser vers le cloud'}
+              </span>
+            </button>
+          </div>
+        )
+      )}
+
+      {syncNotice && (
+        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+            <span>{syncNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSyncNotice(null)}
+            className="text-emerald-700 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      <div className="space-y-4">
           {/* Controls Row: Tabs + Search + Gov Filter */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200 self-start">
@@ -1090,8 +1258,28 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
                                   ? 'موثق'
                                   : 'Vérifié'
                                 : isRtl
-                                  ? 'قيد المراجعة'
-                                  : 'En attente'}
+                                  ? 'تسجيل جديد'
+                                  : 'Nouveau'}
+                            </span>
+                            <span aria-hidden="true" className="text-slate-300">
+                              ·
+                            </span>
+                            <span
+                              className={`text-xs font-semibold inline-flex items-center gap-1 ${
+                                prov.syncedToCloud ? 'text-emerald-700' : 'text-amber-700'
+                              }`}
+                            >
+                              {prov.syncedToCloud ? (
+                                <>
+                                  <Cloud className="w-3 h-3" />
+                                  <span>{isRtl ? 'محفوظ سحابياً' : 'Cloud'}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Smartphone className="w-3 h-3" />
+                                  <span>{isRtl ? 'محفوظ محلياً' : 'Local'}</span>
+                                </>
+                              )}
                             </span>
                             <span aria-hidden="true" className="text-slate-300">
                               ·
@@ -1113,7 +1301,9 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
 
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
                             <span dir="ltr" className="font-mono font-tabular text-slate-800">
-                              {prov.phone}
+                              {prov.phone ||
+                                prov.contactHandle ||
+                                (isRtl ? 'مراسلة داخل المنصة' : 'Chat DARCOM')}
                             </span>
                             <span aria-hidden="true">·</span>
                             <span>{t.governorates[prov.governorate]}</span>
@@ -1291,12 +1481,40 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-extrabold text-sm text-slate-900">{cust.name}</span>
                           <span className="text-xs font-semibold text-[#0284C7]">
-                            {isRtl ? 'مسجل من الإدارة' : 'Inscrit par Admin'}
+                            {cust.source === 'self'
+                              ? isRtl
+                                ? 'تسجيل ذاتي'
+                                : 'Auto-inscrit'
+                              : isRtl
+                                ? 'مسجل بالإدارة'
+                                : 'Inscrit par Admin'}
+                          </span>
+                          <span aria-hidden="true" className="text-slate-300">
+                            ·
+                          </span>
+                          <span
+                            className={`text-xs font-semibold inline-flex items-center gap-1 ${
+                              cust.syncedToCloud ? 'text-emerald-700' : 'text-amber-700'
+                            }`}
+                          >
+                            {cust.syncedToCloud ? (
+                              <>
+                                <Cloud className="w-3 h-3" />
+                                <span>{isRtl ? 'سحابي' : 'Cloud'}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Smartphone className="w-3 h-3" />
+                                <span>{isRtl ? 'محلي' : 'Local'}</span>
+                              </>
+                            )}
                           </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
                           <span dir="ltr" className="font-mono font-tabular text-slate-800">
-                            {cust.phone}
+                            {cust.phone ||
+                              cust.contactHandle ||
+                              (isRtl ? 'مراسلة داخل المنصة' : 'Chat DARCOM')}
                           </span>
                           <span aria-hidden="true">·</span>
                           <span>{t.governorates[cust.governorate]}</span>
@@ -1372,7 +1590,6 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
             </div>
           )}
         </div>
-      )}
     </section>
   );
 };

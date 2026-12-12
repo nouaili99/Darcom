@@ -138,3 +138,16 @@ export async function authenticateLocalProvider(
   }
   return { ok: true, provider: record.provider };
 }
+
+export function getAllLocalProviders(): Array<{
+  key: string;
+  provider: Omit<Provider, 'password'>;
+}> {
+  const accounts = loadAccounts();
+  return Object.entries(accounts)
+    .filter(([, entry]) => Boolean(entry?.provider?.id && entry?.provider?.name))
+    .map(([key, entry]) => ({
+      key,
+      provider: entry.provider,
+    }));
+}

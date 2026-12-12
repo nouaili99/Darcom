@@ -1,232 +1,87 @@
 rules_version = '2';
 service cloud.firestore {
+  function isAdmin() {
+    return request.auth != null &&
+      request.auth.token.email_verified == true &&
+      request.auth.token.email == 'nouailikamel99@gmail.com';
+  }
+
   match /databases/{database}/documents {
-    // Global Safety Net (Default Deny)
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Reusable Hardened Helpers
-    function isValidId(id) {
-      return id is string && id.size() >= 4 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
-    }
-
-    function incoming() {
-      return request.resource.data;
-    }
-
-    function existing() {
-      return resource.data;
-    }
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    // Strict Single-Owner Admin Gate (only verified nouailikamel99@gmail.com)
-    function isAdmin() {
-      return isSignedIn() &&
-        request.auth.token.email_verified == true &&
-        request.auth.token.email == 'nouailikamel99@gmail.com';
-    }
-
-    function isValidGovernorate(gov) {
-      return gov is string &&
-        gov.size() <= 32 &&
-        gov in ['Tunis', 'Ariana', 'Ben Arous', 'Manouba', 'Nabeul', 'Sousse', 'Sfax', 'Bizerte', 'Monastir', 'Mahdia', 'Gabes'];
-    }
-
-    function isValidCategory(cat) {
-      return cat is string &&
-        cat.size() <= 32 &&
-        cat in ['plumbing', 'electricity', 'hvac', 'tiling_painting', 'waterproofing', 'carpentry', 'metalwork', 'landscaping', 'gros_oeuvre', 'finition', 'renovation_complete', 'interior_design'];
-    }
-
-    function isValidTrack(track) {
-      return track is string &&
-        track.size() <= 32 &&
-        track in ['estimated_range', 'inspection_quote'];
-    }
-
-    function isValidPlatformVisit(data) {
-      return data.keys().hasAll(['visitorId', 'source', 'page', 'deviceType', 'language', 'dateKey', 'createdAt']) &&
-        data.keys().hasOnly(['visitorId', 'source', 'page', 'deviceType', 'language', 'dateKey', 'createdAt']) &&
-        data.visitorId is string &&
-        data.visitorId.size() >= 4 &&
-        data.visitorId.size() <= 64 &&
-        data.visitorId.matches('^[a-zA-Z0-9_\\-]+$') &&
-        data.source is string &&
-        data.source.size() <= 32 &&
-        data.source in ['facebook', 'whatsapp', 'telegram', 'instagram', 'tiktok', 'x', 'google', 'bitly', 'direct', 'other'] &&
-        data.page is string &&
-        data.page.size() <= 32 &&
-        data.page in ['home', 'promo', 'customer', 'provider'] &&
-        data.deviceType is string &&
-        data.deviceType.size() <= 16 &&
-        data.deviceType in ['mobile', 'tablet', 'desktop'] &&
-        data.language is string &&
-        data.language.size() <= 4 &&
-        data.language in ['ar', 'fr'] &&
-        data.dateKey is string &&
-        data.dateKey.size() == 10 &&
-        data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
-        data.createdAt is timestamp;
-    }
-
-    function isValidAdminUser(data) {
-      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
-        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
-        data.email is string &&
-        data.email.size() <= 160 &&
-        data.email == 'nouailikamel99@gmail.com' &&
-        data.role is string &&
-        data.role.size() <= 16 &&
-        data.role == 'admin' &&
-        data.createdAt is timestamp;
-    }
-
-    function isValidAdminProvider(data) {
-      return data.keys().hasAll(['id', 'name', 'phone', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'welcomeBonusTND', 'notes', 'registeredByAdminEmail', 'createdAt']) &&
-        data.keys().hasOnly(['id', 'name', 'phone', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'welcomeBonusTND', 'notes', 'registeredByAdminEmail', 'createdAt']) &&
-        isValidId(data.id) &&
-        data.name is string &&
-        data.name.size() >= 2 &&
-        data.name.size() <= 80 &&
-        data.phone is string &&
-        data.phone.size() >= 8 &&
-        data.phone.size() <= 24 &&
-        isValidGovernorate(data.governorate) &&
-        isValidCategory(data.categoryId) &&
-        isValidTrack(data.track) &&
-        data.isVerified is bool &&
-        data.isAvailableNow is bool &&
-        (data.welcomeBonusTND is int || data.welcomeBonusTND is float) &&
-        data.welcomeBonusTND >= 0 &&
-        data.welcomeBonusTND <= 10000 &&
-        data.notes is string &&
-        data.notes.size() <= 300 &&
-        data.registeredByAdminEmail is string &&
-        data.registeredByAdminEmail.size() <= 160 &&
-        data.registeredByAdminEmail == 'nouailikamel99@gmail.com' &&
-        data.createdAt is timestamp;
-    }
-
-    function isValidPublicProvider(data) {
-      return data.keys().hasAll(['id', 'name', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'bioAr', 'bioFr', 'createdAt']) &&
-        data.keys().hasOnly(['id', 'name', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'bioAr', 'bioFr', 'createdAt']) &&
-        isValidId(data.id) &&
-        data.name is string &&
-        data.name.size() >= 2 &&
-        data.name.size() <= 80 &&
-        isValidGovernorate(data.governorate) &&
-        isValidCategory(data.categoryId) &&
-        isValidTrack(data.track) &&
-        data.isVerified is bool &&
-        data.isAvailableNow is bool &&
-        data.bioAr is string &&
-        data.bioAr.size() <= 240 &&
-        data.bioFr is string &&
-        data.bioFr.size() <= 240 &&
-        data.createdAt is timestamp;
-    }
-
-    function isValidAdminCustomer(data) {
-      return data.keys().hasAll(['id', 'name', 'phone', 'governorate', 'notes', 'registeredByAdminEmail', 'createdAt']) &&
-        data.keys().hasOnly(['id', 'name', 'phone', 'governorate', 'notes', 'registeredByAdminEmail', 'createdAt']) &&
-        isValidId(data.id) &&
-        data.name is string &&
-        data.name.size() >= 2 &&
-        data.name.size() <= 80 &&
-        data.phone is string &&
-        data.phone.size() >= 8 &&
-        data.phone.size() <= 24 &&
-        isValidGovernorate(data.governorate) &&
-        data.notes is string &&
-        data.notes.size() <= 300 &&
-        data.registeredByAdminEmail is string &&
-        data.registeredByAdminEmail.size() <= 160 &&
-        data.registeredByAdminEmail == 'nouailikamel99@gmail.com' &&
-        data.createdAt is timestamp;
-    }
-
-    // Anonymized Platform Visits Collection (Append-only by guests, read/delete strictly by sole Admin)
     match /platform_visits/{visitId} {
-      allow get: if isAdmin() && isValidId(visitId);
-      allow list: if isAdmin();
-      allow create: if isValidId(visitId) &&
-        isValidPlatformVisit(incoming()) &&
-        incoming().createdAt == request.time;
+      allow get, list, delete: if isAdmin();
+      allow create: if visitId.size() >= 4 && visitId.size() <= 64 &&
+        request.resource.data.keys().hasAll(['visitorId', 'source', 'page', 'deviceType', 'language', 'dateKey', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['visitorId', 'source', 'page', 'deviceType', 'language', 'dateKey', 'createdAt']) &&
+        request.resource.data.visitorId is string &&
+        request.resource.data.dateKey is string &&
+        request.resource.data.createdAt == request.time;
       allow update: if false;
-      allow delete: if isAdmin() && isValidId(visitId);
     }
 
-    // Sole-Owner Admin RBAC Collection
     match /admins/{userId} {
-      allow get: if isAdmin() && request.auth.uid == userId && isValidId(userId);
-      allow list: if isAdmin();
+      allow get, list, delete: if isAdmin();
       allow create: if isAdmin() &&
         request.auth.uid == userId &&
-        isValidId(userId) &&
-        isValidAdminUser(incoming()) &&
-        incoming().createdAt == request.time;
+        request.resource.data.email == 'nouailikamel99@gmail.com' &&
+        request.resource.data.role == 'admin' &&
+        request.resource.data.createdAt == request.time;
       allow update: if false;
-      allow delete: if isAdmin() && isValidId(userId);
     }
 
-    // Admin-Onboarded Providers Directory (Contains PII phone -> Strictly Admin-only)
     match /admin_providers/{providerId} {
-      allow get: if isAdmin() && isValidId(providerId);
-      allow list: if isAdmin();
+      allow get, list, delete: if isAdmin();
       allow create: if isAdmin() &&
-        isValidId(providerId) &&
-        isValidAdminProvider(incoming()) &&
-        incoming().id == providerId &&
-        incoming().createdAt == request.time;
+        request.resource.data.id == providerId &&
+        request.resource.data.registeredByAdminEmail == 'nouailikamel99@gmail.com' &&
+        request.resource.data.createdAt == request.time;
       allow update: if isAdmin() &&
-        isValidId(providerId) &&
-        isValidAdminProvider(incoming()) &&
-        incoming().id == existing().id &&
-        incoming().registeredByAdminEmail == existing().registeredByAdminEmail &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'welcomeBonusTND', 'notes']);
-      allow delete: if isAdmin() && isValidId(providerId);
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.createdAt == resource.data.createdAt;
     }
 
-    // Public Non-PII Provider Showcase Catalog (Zero PII -> Readable by customers, managed by Admin)
     match /public_providers/{providerId} {
-      allow get: if isValidId(providerId);
-      allow list: if existing().isAvailableNow is bool;
-      allow create: if isAdmin() &&
-        isValidId(providerId) &&
-        isValidPublicProvider(incoming()) &&
-        incoming().id == providerId &&
-        incoming().createdAt == request.time;
-      allow update: if isAdmin() &&
-        isValidId(providerId) &&
-        isValidPublicProvider(incoming()) &&
-        incoming().id == existing().id &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'bioAr', 'bioFr']);
-      allow delete: if isAdmin() && isValidId(providerId);
+      allow get: if providerId.size() >= 4 && providerId.size() <= 64;
+      allow list: if resource.data.isAvailableNow is bool;
+      allow create: if providerId.size() >= 4 && providerId.size() <= 64 &&
+        request.resource.data.keys().hasAll(['id', 'name', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'bioAr', 'bioFr', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['id', 'name', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'bioAr', 'bioFr', 'createdAt', 'contactMethod', 'source']) &&
+        request.resource.data.id == providerId &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() >= 2 &&
+        request.resource.data.name.size() <= 80 &&
+        request.resource.data.isAvailableNow is bool &&
+        request.resource.data.createdAt == request.time &&
+        (isAdmin() || request.resource.data.isVerified == false);
+      allow update, delete: if isAdmin();
     }
 
-    // Admin-Onboarded Customers Directory (Contains PII phone -> Strictly Admin-only)
     match /admin_customers/{customerId} {
-      allow get: if isAdmin() && isValidId(customerId);
-      allow list: if isAdmin();
+      allow get, list, delete: if isAdmin();
       allow create: if isAdmin() &&
-        isValidId(customerId) &&
-        isValidAdminCustomer(incoming()) &&
-        incoming().id == customerId &&
-        incoming().createdAt == request.time;
+        request.resource.data.id == customerId &&
+        request.resource.data.registeredByAdminEmail == 'nouailikamel99@gmail.com' &&
+        request.resource.data.createdAt == request.time;
       allow update: if isAdmin() &&
-        isValidId(customerId) &&
-        isValidAdminCustomer(incoming()) &&
-        incoming().id == existing().id &&
-        incoming().registeredByAdminEmail == existing().registeredByAdminEmail &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'governorate', 'notes']);
-      allow delete: if isAdmin() && isValidId(customerId);
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    match /self_registrations/{regId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if regId.size() >= 4 && regId.size() <= 64 &&
+        request.resource.data.keys().hasAll(['id', 'role', 'name', 'governorate', 'contactMethod', 'contactInfo', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['id', 'role', 'name', 'governorate', 'categoryId', 'track', 'contactMethod', 'contactInfo', 'welcomeBonusTND', 'createdAt']) &&
+        request.resource.data.id == regId &&
+        request.resource.data.role in ['provider', 'customer'] &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() >= 2 &&
+        request.resource.data.name.size() <= 80 &&
+        request.resource.data.createdAt == request.time;
+      allow update: if false;
     }
   }
 }

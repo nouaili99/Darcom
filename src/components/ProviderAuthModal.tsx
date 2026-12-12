@@ -4,6 +4,7 @@ import { translations } from '../i18n/translations';
 import { MOCK_CATEGORIES } from '../data/mockData';
 import { supabase } from '../services/supabaseClient';
 import { authenticateLocalProvider, registerLocalProvider } from '../utils/providerAuth';
+import { saveSelfRegisteredProviderToCloud } from '../utils/adminDirectory';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
 import { SafeImage } from './SafeImage';
 import { BackButton } from './BackButton';
@@ -169,7 +170,7 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
               : '';
 
         const newProvider: Provider = {
-          id: 'prov-' + Date.now(),
+          id: `prov_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
           name: fullName.trim() || cleanHandle || (isRtl ? 'حرفي معتمد' : 'Artisan Vérifié'),
           phone: formattedFullPhone,
           contactMethod: resolvedContactMethod,
@@ -208,6 +209,7 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
           return;
         }
 
+        await saveSelfRegisteredProviderToCloud(regResult.provider, authIdentifier);
         onLoginSuccess(regResult.provider);
       } else {
         if (supabase && authIdentifierMode === 'phone') {

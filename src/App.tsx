@@ -24,6 +24,7 @@ import { StartupInstallModal } from './components/StartupInstallModal';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { isAdminSessionUnlocked, setAdminSessionUnlocked } from './utils/adminAuth';
 import { CustomerProfile } from './utils/customerAuth';
+import { getAllLocalProviders } from './utils/providerAuth';
 import {
   DEFAULT_BRAND_ICON_URL,
   PlatformSettings,
@@ -117,9 +118,14 @@ type StoredActiveSession =
 
 function loadActiveSession(): StoredActiveSession | null {
   try {
-    if (typeof window === 'undefined' || !window.sessionStorage) return null;
-    const raw = window.sessionStorage.getItem(ACTIVE_SESSION_STORAGE_KEY);
+    if (typeof window === 'undefined') return null;
+    const raw =
+      window.localStorage?.getItem(ACTIVE_SESSION_STORAGE_KEY) ||
+      window.sessionStorage?.getItem(ACTIVE_SESSION_STORAGE_KEY);
     if (!raw) return null;
+    if (window.localStorage && !window.localStorage.getItem(ACTIVE_SESSION_STORAGE_KEY)) {
+      window.localStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, raw);
+    }
     const parsed = JSON.parse(raw) as StoredActiveSession;
     if (parsed?.kind === 'customer' && parsed.customer?.id && parsed.customer?.name) {
       return parsed;
@@ -136,22 +142,23 @@ function loadActiveSession(): StoredActiveSession | null {
 
 function saveActiveSession(session: StoredActiveSession | null): void {
   try {
-    if (typeof window === 'undefined' || !window.sessionStorage) return;
+    if (typeof window === 'undefined') return;
     if (!session) {
-      window.sessionStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
+      window.localStorage?.removeItem(ACTIVE_SESSION_STORAGE_KEY);
+      window.sessionStorage?.removeItem(ACTIVE_SESSION_STORAGE_KEY);
       return;
     }
-    if (session.kind === 'provider') {
-      const { password: _omitted, ...safeProvider } = session.provider as Provider & { password?: string };
-      window.sessionStorage.setItem(
-        ACTIVE_SESSION_STORAGE_KEY,
-        JSON.stringify({ kind: 'provider', provider: safeProvider })
-      );
-      return;
-    }
-    window.sessionStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, JSON.stringify(session));
+    const serialized =
+      session.kind === 'provider'
+        ? (() => {
+            const { password: _omitted, ...safeProvider } = session.provider as Provider & { password?: string };
+            return JSON.stringify({ kind: 'provider', provider: safeProvider });
+          })()
+        : JSON.stringify(session);
+    window.localStorage?.setItem(ACTIVE_SESSION_STORAGE_KEY, serialized);
+    window.sessionStorage?.setItem(ACTIVE_SESSION_STORAGE_KEY, serialized);
   } catch {
-    // ignore sessionStorage errors
+    // ignore storage errors
   }
 }
 
@@ -409,6 +416,8 @@ export default function App() {
     }
   }, [isPublicPromoOpen, currentRole, language]);
 
+  const [localProvidersRefreshKey, setLocalProvidersRefreshKey] = useState(0);
+
   useEffect(() => {
     let active = true;
     void fetchPublicDirectoryProviders().then((items) => {
@@ -419,19 +428,20 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [localProvidersRefreshKey]);
 
   const mergedMarketplaceProviders = useMemo(() => {
-    const seen = new Set<string>();
+    const seenIds = new Set<string>();
     const combined: Provider[] = [];
-    for (const p of [...publicDirectoryProviders, ...MOCK_PROVIDERS]) {
-      if (!seen.has(p.id)) {
-        seen.add(p.id);
+    const localRegistered = getAllLocalProviders().map((entry) => entry.provider);
+    for (const p of [...publicDirectoryProviders, ...localRegistered, ...MOCK_PROVIDERS]) {
+      if (!seenIds.has(p.id) && p.isAvailableNow !== false) {
+        seenIds.add(p.id);
         combined.push(p);
       }
     }
     return combined;
-  }, [publicDirectoryProviders]);
+  }, [publicDirectoryProviders, localProvidersRefreshKey]);
 
   const openCustomerAuthModal = (mode: 'login' | 'signup' = 'login') => {
     setCustomerAuthInitialMode(mode);
@@ -941,6 +951,7 @@ export default function App() {
             setActiveProvider(provider);
             setIsProviderAuthenticated(true);
             saveActiveSession({ kind: 'provider', provider });
+            setLocalProvidersRefreshKey((k) => k + 1);
             setIsProviderAuthOpen(false);
             clearAuthQueryParams();
             setCurrentRole('provider');

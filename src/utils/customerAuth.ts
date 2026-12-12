@@ -143,3 +143,16 @@ export async function authenticateLocalCustomer(
   }
   return { ok: true, customer: record.customer };
 }
+
+export function getAllLocalCustomers(): Array<{
+  key: string;
+  customer: CustomerProfile;
+}> {
+  const accounts = loadCustomerAccounts();
+  return Object.entries(accounts)
+    .filter(([, entry]) => Boolean(entry?.customer?.id && entry?.customer?.name))
+    .map(([key, entry]) => ({
+      key,
+      customer: entry.customer,
+    }));
+}
