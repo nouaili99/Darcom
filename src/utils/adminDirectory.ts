@@ -284,11 +284,13 @@ export function mapRecordToMarketplaceProvider(rec: {
   };
 }
 
+const LEGACY_DUMMY_USER_IDS = new Set(['prov-1', 'cust-1', 'cust-2']);
+
 function mergeProviderRecords(lists: AdminProviderRecord[][]): AdminProviderRecord[] {
   const byId = new Map<string, AdminProviderRecord>();
   for (const list of lists) {
     for (const item of list) {
-      if (!item?.id || !item?.name?.trim()) continue;
+      if (!item?.id || !item?.name?.trim() || LEGACY_DUMMY_USER_IDS.has(item.id)) continue;
       const existing = byId.get(item.id);
       if (!existing) {
         byId.set(item.id, item);
@@ -313,7 +315,7 @@ function mergeCustomerRecords(lists: AdminCustomerRecord[][]): AdminCustomerReco
   const byId = new Map<string, AdminCustomerRecord>();
   for (const list of lists) {
     for (const item of list) {
-      if (!item?.id || !item?.name?.trim()) continue;
+      if (!item?.id || !item?.name?.trim() || LEGACY_DUMMY_USER_IDS.has(item.id)) continue;
       const existing = byId.get(item.id);
       if (!existing) {
         byId.set(item.id, item);
@@ -617,8 +619,8 @@ export async function fetchPublicAndLocalDirectoryProviders(): Promise<{
   try {
     const q = query(
       collection(db, 'public_providers'),
-      where('isAvailableNow', '==', true),
-      limit(100)
+      where('isAvailableNow', 'in', [true, false]),
+      limit(150)
     );
     const snap = await getDocs(q);
     snap.forEach((d) => {
@@ -668,7 +670,7 @@ export async function fetchAdminDirectory(): Promise<{
         getDocs(query(collection(db, 'admin_providers'), orderBy('createdAt', 'desc'), limit(150))),
         getDocs(query(collection(db, 'admin_customers'), orderBy('createdAt', 'desc'), limit(150))),
         getDocs(query(collection(db, 'self_registrations'), orderBy('createdAt', 'desc'), limit(200))).catch(() => null),
-        getDocs(query(collection(db, 'public_providers'), limit(150))).catch(() => null),
+        getDocs(query(collection(db, 'public_providers'), where('isAvailableNow', 'in', [true, false]), limit(150))).catch(() => null),
       ]);
 
     const adminProviders: AdminProviderRecord[] = [];

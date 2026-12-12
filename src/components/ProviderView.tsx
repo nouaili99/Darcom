@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Language, ServiceOrder, Provider, WalletTransaction } from '../types/marketplace';
 import { translations } from '../i18n/translations';
-import { MOCK_PROVIDERS, MOCK_TRANSACTIONS } from '../data/mockData';
 import { TopUpModal } from './TopUpModal';
 import { ProviderAuthModal } from './ProviderAuthModal';
 import { PlatformSettings, getPublicShareUrl } from '../utils/platformSettings';
@@ -32,6 +31,32 @@ interface ProviderViewProps {
   onGoBack?: () => void;
 }
 
+const EMPTY_PROVIDER_STATE: Provider = {
+  id: 'guest-provider',
+  name: '',
+  avatar: LOCAL_PROMO_ASSETS.avatar,
+  phone: '',
+  contactMethod: 'in_app_chat',
+  governorate: 'Tunis',
+  categories: ['plumbing'],
+  track: 'estimated_range',
+  isVerified: false,
+  isAvailableNow: false,
+  isBoosted: false,
+  kpis: {
+    avgResponseMinutes: 0,
+    punctualityRate: 100,
+    completedJobsCount: 0,
+    rating: 5.0,
+  },
+  bio: { ar: '', fr: '' },
+  portfolio: [],
+  leadCredits: 0,
+  walletBalanceTND: 0,
+  tier: 'free',
+  falseCancellationFlagsCount: 0,
+};
+
 export const ProviderView: React.FC<ProviderViewProps> = ({
   language,
   orders,
@@ -51,7 +76,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
   const t = translations[language];
   const isRtl = language === 'ar';
 
-  const [localProvider, setLocalProvider] = useState<Provider>(MOCK_PROVIDERS[0]);
+  const [localProvider, setLocalProvider] = useState<Provider>(EMPTY_PROVIDER_STATE);
   const currentProvider = activeProvider || localProvider;
   const setCurrentProvider = (updater: Provider | ((prev: Provider) => Provider)) => {
     const next = typeof updater === 'function' ? updater(currentProvider) : updater;
@@ -65,7 +90,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
   const [isTopUpOpen, setIsTopUpOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [warningMsg, setWarningMsg] = useState<string | null>(null);
-  const [transactions, setTransactions] = useState<WalletTransaction[]>(MOCK_TRANSACTIONS);
+  const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
   const [isUploadFormOpen, setIsUploadFormOpen] = useState(false);
   const [newWorkTitle, setNewWorkTitle] = useState('');
   const [newWorkImage, setNewWorkImage] = useState('');

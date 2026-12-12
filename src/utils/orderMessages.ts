@@ -3,40 +3,19 @@ import { ContactMethod, Language, OrderChatMessage } from '../types/marketplace'
 const ORDER_MESSAGES_STORAGE_KEY = 'darcom_order_messages_v1';
 export const ORDER_MESSAGES_UPDATED_EVENT = 'darcom-order-messages-updated';
 
-const SEED_MESSAGES: Record<string, OrderChatMessage[]> = {
-  'ord-101': [
-    {
-      id: 'msg-seed-1',
-      orderId: 'ord-101',
-      senderRole: 'provider',
-      senderName: 'صبري بن علي',
-      text: 'مرحباً سليم، استلمت طلبك بخصوص تسرب المياه وأنا جاهز للتدخل خلال 25 دقيقة. يمكنك إرسال أي تفاصيل إضافية هنا.',
-      createdAt: '2026-02-28T10:33:00Z',
-    },
-    {
-      id: 'msg-seed-2',
-      orderId: 'ord-101',
-      senderRole: 'customer',
-      senderName: 'سليم الماجري',
-      text: 'شكراً صبري! المكان في الطابق الثاني، في انتظارك.',
-      createdAt: '2026-02-28T10:35:00Z',
-    },
-  ],
-};
-
 function loadAllMessages(): Record<string, OrderChatMessage[]> {
   try {
     if (typeof window === 'undefined' || !window.localStorage) {
-      return { ...SEED_MESSAGES };
+      return {};
     }
     const raw = window.localStorage.getItem(ORDER_MESSAGES_STORAGE_KEY);
     if (!raw) {
-      return { ...SEED_MESSAGES };
+      return {};
     }
     const parsed = JSON.parse(raw) as Record<string, OrderChatMessage[]>;
-    return { ...SEED_MESSAGES, ...parsed };
+    return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
-    return { ...SEED_MESSAGES };
+    return {};
   }
 }
 

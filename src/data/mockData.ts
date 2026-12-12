@@ -116,113 +116,19 @@ export const MOCK_CATEGORIES: ServiceCategory[] = [
   }
 ];
 
-export const MOCK_PROVIDERS: Provider[] = [
-  {
-    id: 'prov-1',
-    name: 'صبري بن علي',
-    avatar: '/src/assets/images/darcom_pro_avatar_1796147107625.jpg',
-    phone: '+21698123456',
-    governorate: 'Tunis',
-    categories: ['plumbing', 'waterproofing'],
-    track: 'estimated_range',
-    isVerified: true,
-    isAvailableNow: true,
-    isBoosted: true,
-    kpis: {
-      avgResponseMinutes: 8,
-      punctualityRate: 98,
-      completedJobsCount: 234,
-      rating: 4.9
-    },
-    bio: {
-      ar: 'أخصائي سباكة وعزل معتمد بخبرة تتجاوز 12 عاماً في تونس الكبرى.',
-      fr: 'Plombier qualifié et spécialiste en étanchéité avec plus de 12 ans d’expérience.'
-    },
-    portfolio: [
-      { id: 'p1', title: 'إصلاح شبكة مياه في العرس', image: '/src/assets/images/darcom_work_plumbing_1796147107393.jpg', date: '2026-02-10' },
-      { id: 'p2', title: 'عزل سطح بناية في المنزه', image: '/src/assets/images/darcom_work_waterproofing_1796147108456.jpg', date: '2026-01-15' }
-    ],
-    leadCredits: 15,
-    walletBalanceTND: 35.00,
-    tier: 'pro',
-    falseCancellationFlagsCount: 0
-  }
-];
+export const MOCK_PROVIDERS: Provider[] = [];
 
-export const MOCK_ORDERS: ServiceOrder[] = [
-  {
-    id: 'ord-101',
-    customerId: 'cust-1',
-    customerName: 'سليم الماجري',
-    customerPhone: '+216 20 111 222',
-    governorate: 'Tunis',
-    address: 'شارع الحبيب بورقيبة، تونس',
-    categoryId: 'plumbing',
-    track: 'estimated_range',
-    urgency: 'urgent',
-    description: 'تسرب مياه تحت حوض المطبخ مع تلف في الأنابيب البلاستيكية.',
-    photoUrl: '/src/assets/images/darcom_work_plumbing_1796147107393.jpg',
-    aiDiagnosis: {
-      summary: {
-        ar: 'تسرب في وصلة الصرف تحت الحوض يتطلب استبدال الكوع وربط الأنابيب.',
-        fr: 'Fuite au niveau du siphon sous évier nécessitant le remplacement du raccord.'
-      },
-      estimatedRangeTND: { min: 60, max: 120 },
-      recommendedAction: {
-        ar: 'طلب سباك فوري مع إحضار أنابيب PVC قطر 40 مم.',
-        fr: 'Demander un plombier urgent avec tuyaux PVC 40mm.'
-      }
-    },
-    status: 'in_progress',
-    acceptanceFeeTND: 3.00,
-    phoneRevealed: false,
-    escrowPaid: false,
-    assignedProviderId: 'prov-1',
-    assignedProviderName: 'صبري بن علي',
-    assignedProviderPhone: '+216 98 123 456',
-    assignedProviderAvatar: '/src/assets/images/darcom_pro_avatar_1796147107625.jpg',
-    etaMinutes: 25,
-    createdAt: '2026-02-28T10:30:00Z',
-    acceptedAt: '2026-02-28T10:32:00Z'
-  },
-  {
-    id: 'ord-102',
-    customerId: 'cust-2',
-    customerName: 'أمينة الشارني',
-    customerPhone: '+216 93 444 555',
-    governorate: 'Sousse',
-    address: 'سوسة سيدي عبد الحميد',
-    categoryId: 'gros_oeuvre',
-    track: 'inspection_quote',
-    urgency: 'scheduled',
-    scheduledDateTime: '2026-03-02T14:00:00Z',
-    description: 'مشروع بناء طابق إضافي مساحة 120 متر مربع مع تشطيبات.',
-    status: 'pending_dispatch',
-    acceptanceFeeTND: 15.00,
-    phoneRevealed: false,
-    escrowPaid: false,
-    createdAt: '2026-02-28T09:15:00Z'
-  }
-];
+export const MOCK_ORDERS: ServiceOrder[] = [];
 
-export const MOCK_TRANSACTIONS: WalletTransaction[] = [
-  {
-    id: 'tx-1',
-    providerId: 'prov-1',
-    type: 'welcome_bonus',
-    amountTND: 20.00,
-    status: 'completed',
-    createdAt: '2026-02-01T08:00:00Z'
-  }
-];
+export const MOCK_TRANSACTIONS: WalletTransaction[] = [];
 
 export const MOCK_ADMIN_STATS: AdminStats = {
-  totalGMVTND: 142500,
-  activeOrdersCount: 18,
-  registeredProvidersCount: 64,
-  satisfactionRate: 97.4,
-  pendingVerificationsCount: 4,
-  pendingTopupsCount: 2,
-  disputesCount: 1,
+  totalGMVTND: 0,
+  activeOrdersCount: 0,
+  registeredProvidersCount: 0,
+  satisfactionRate: 0,
+  pendingVerificationsCount: 0,
+  pendingTopupsCount: 0,
+  disputesCount: 0,
   defaultWelcomeBonusTND: 20.00
 };

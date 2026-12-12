@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Language, UserRole, ServiceOrder, ServiceTrack, CategoryId, Provider, TunisianGovernorate } from './types/marketplace';
 import { translations } from './i18n/translations';
-import { MOCK_ORDERS, MOCK_PROVIDERS } from './data/mockData';
 import { Navbar, SessionKind } from './components/Navbar';
 import { CustomerView } from './components/CustomerView';
 import { ProviderView } from './components/ProviderView';
@@ -162,15 +161,57 @@ function saveActiveSession(session: StoredActiveSession | null): void {
   }
 }
 
+const REAL_ORDERS_STORAGE_KEY = 'darcom_real_orders_v1';
+
+const EMPTY_PROVIDER_PROFILE: Provider = {
+  id: 'guest-provider',
+  name: '',
+  avatar: LOCAL_PROMO_ASSETS.avatar,
+  phone: '',
+  contactMethod: 'in_app_chat',
+  governorate: 'Tunis',
+  categories: ['plumbing'],
+  track: 'estimated_range',
+  isVerified: false,
+  isAvailableNow: false,
+  isBoosted: false,
+  kpis: {
+    avgResponseMinutes: 0,
+    punctualityRate: 100,
+    completedJobsCount: 0,
+    rating: 5.0,
+  },
+  bio: { ar: '', fr: '' },
+  portfolio: [],
+  leadCredits: 0,
+  walletBalanceTND: 0,
+  tier: 'free',
+  falseCancellationFlagsCount: 0,
+};
+
+function loadRealOrders(): ServiceOrder[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(REAL_ORDERS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((o) => o && o.id !== 'ord-101' && o.id !== 'ord-102')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function App() {
   const [initialSession] = useState<StoredActiveSession | null>(() => loadActiveSession());
   const [language, setLanguage] = useState<Language>('ar');
   const [currentRole, setCurrentRole] = useState<UserRole>(() =>
     initialSession?.kind === 'provider' ? 'provider' : 'customer'
   );
-  const [orders, setOrders] = useState<ServiceOrder[]>(MOCK_ORDERS);
+  const [orders, setOrders] = useState<ServiceOrder[]>(() => loadRealOrders());
   const [activeProvider, setActiveProvider] = useState<Provider>(() =>
-    initialSession?.kind === 'provider' ? initialSession.provider : MOCK_PROVIDERS[0]
+    initialSession?.kind === 'provider' ? initialSession.provider : EMPTY_PROVIDER_PROFILE
   );
   const [customerSession, setCustomerSession] = useState<CustomerProfile | null>(() =>
     initialSession?.kind === 'customer' ? initialSession.customer : null
@@ -419,9 +460,19 @@ export default function App() {
   const [localProvidersRefreshKey, setLocalProvidersRefreshKey] = useState(0);
 
   useEffect(() => {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(REAL_ORDERS_STORAGE_KEY, JSON.stringify(orders.slice(0, 100)));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [orders]);
+
+  useEffect(() => {
     let active = true;
     void fetchPublicDirectoryProviders().then((items) => {
-      if (active && items.length > 0) {
+      if (active) {
         setPublicDirectoryProviders(items);
       }
     });
@@ -434,8 +485,8 @@ export default function App() {
     const seenIds = new Set<string>();
     const combined: Provider[] = [];
     const localRegistered = getAllLocalProviders().map((entry) => entry.provider);
-    for (const p of [...publicDirectoryProviders, ...localRegistered, ...MOCK_PROVIDERS]) {
-      if (!seenIds.has(p.id) && p.isAvailableNow !== false) {
+    for (const p of [...publicDirectoryProviders, ...localRegistered]) {
+      if (!seenIds.has(p.id) && p.isAvailableNow !== false && p.id !== 'prov-1') {
         seenIds.add(p.id);
         combined.push(p);
       }
@@ -755,6 +806,7 @@ export default function App() {
             activeOrders={orders.filter(o => o.status !== 'completed')}
             onOpenUserGuide={() => setIsUserGuideOpen(true)}
             onOpenPublicPromo={isPromoPublished ? openPublicPromo : undefined}
+            onOpenProviderAuth={() => openProviderAuthModal('signup')}
             brandIconUrl={activeBrandIconUrl}
             whatsappPhone={platformSettings.whatsappPhone}
             platformShareUrl={platformSettings.promoShareUrl}

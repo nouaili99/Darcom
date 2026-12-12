@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Language, AdminStats, Provider, ServiceOrder, TunisianGovernorate } from '../types/marketplace';
+import { Language, Provider, ServiceOrder, TunisianGovernorate } from '../types/marketplace';
 import { translations } from '../i18n/translations';
-import { MOCK_ADMIN_STATS } from '../data/mockData';
 import {
   LayoutDashboard,
   TrendingUp,
@@ -115,20 +114,39 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const t = translations[language];
   const isRtl = language === 'ar';
 
-  const [stats, setStats] = useState<AdminStats>(MOCK_ADMIN_STATS);
-  const [verifications, setVerifications] = useState([
-    { id: 'ver-1', name: 'سامي الطرابلسي', category: 'سباكة وصحي', governorate: 'Sfax' as TunisianGovernorate, phone: '+216 98 777 888' },
-    { id: 'ver-2', name: 'شركة البناء الراقي', category: 'مقاولات وبناء', governorate: 'Tunis' as TunisianGovernorate, phone: '+216 71 444 555' }
-  ]);
+  const [directoryCounts, setDirectoryCounts] = useState<{ providers: number; customers: number }>({
+    providers: 0,
+    customers: 0,
+  });
+  const [verifications, setVerifications] = useState<
+    Array<{ id: string; name: string; category: string; governorate: TunisianGovernorate; phone: string }>
+  >([]);
 
-  const [pendingTopups, setPendingTopups] = useState([
-    { id: 'top-1', providerName: 'صبري بن علي', amount: 50.00, reference: 'D17-99881', channel: 'D17 / Poste', date: '2026-02-28 11:00' },
-    { id: 'top-2', providerName: 'مؤسسة البناء الحديث', amount: 100.00, reference: 'ATB-BIAT-4432', channel: 'Virement', date: '2026-02-28 12:30' }
-  ]);
+  const [pendingTopups, setPendingTopups] = useState<
+    Array<{ id: string; providerName: string; amount: number; reference: string; channel: string; date: string }>
+  >([]);
 
-  const [disputedOrders, setDisputedOrders] = useState([
-    { id: 'ord-901', providerName: 'أيمن الزغيدي', customerName: 'كمال النايلي', fee: 3.00, reason: 'Client injoignable après acceptation' }
-  ]);
+  const [disputedOrders, setDisputedOrders] = useState<
+    Array<{ id: string; providerName: string; customerName: string; fee: number; reason: string }>
+  >([]);
+
+  const activeOrdersCount = orders.filter(
+    (o) => o.status !== 'completed' && o.status !== 'cancelled'
+  ).length;
+  const totalGMVTND = orders
+    .filter((o) => o.status === 'completed' || o.escrowPaid)
+    .reduce((sum, o) => sum + (o.aiDiagnosis?.estimatedRangeTND?.max ?? o.acceptanceFeeTND ?? 0), 0);
+  const ratedOrders = orders.filter((o) => typeof o.rating === 'number' && o.rating > 0);
+  const satisfactionRate =
+    ratedOrders.length > 0
+      ? Number(
+          (
+            (ratedOrders.reduce((sum, o) => sum + (o.rating || 0), 0) /
+              (ratedOrders.length * 5)) *
+            100
+          ).toFixed(1)
+        )
+      : 0;
 
   const [bonusInput, setBonusInput] = useState(defaultWelcomeBonus);
   const [adminToast, setAdminToast] = useState<{ type: 'success' | 'warning'; text: string } | null>(null);
@@ -140,11 +158,6 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   const handleVerificationAction = (id: string, approved: boolean) => {
     setVerifications(prev => prev.filter(v => v.id !== id));
-    setStats(prev => ({
-      ...prev,
-      pendingVerificationsCount: Math.max(0, prev.pendingVerificationsCount - 1),
-      registeredProvidersCount: approved ? prev.registeredProvidersCount + 1 : prev.registeredProvidersCount,
-    }));
     showToast(
       approved ? 'success' : 'warning',
       approved
@@ -155,7 +168,6 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   const handleTopupAction = (id: string, approved: boolean) => {
     setPendingTopups(prev => prev.filter(p => p.id !== id));
-    setStats(prev => ({ ...prev, pendingTopupsCount: Math.max(0, prev.pendingTopupsCount - 1) }));
     showToast(
       approved ? 'success' : 'warning',
       approved
@@ -166,7 +178,6 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   const handleResolveDispute = (id: string, action: 'refund' | 'flag') => {
     setDisputedOrders(prev => prev.filter(d => d.id !== id));
-    setStats(prev => ({ ...prev, disputesCount: Math.max(0, prev.disputesCount - 1) }));
     showToast(
       action === 'refund' ? 'success' : 'warning',
       action === 'refund'
@@ -178,7 +189,6 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const handleSaveBonusSetting = (e: React.FormEvent) => {
     e.preventDefault();
     setDefaultWelcomeBonus(bonusInput);
-    setStats(prev => ({ ...prev, defaultWelcomeBonusTND: bonusInput }));
     showToast(
       'success',
       language === 'ar' ? `تم تحديث قيمة الرصيد الترحيبي إلى ${bonusInput} د.ت بنجاح!` : `Bonus de bienvenue mis à jour (${bonusInput} TND) !`
@@ -670,13 +680,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
       </div>
 
-      {/* KPI Cards Grid */}
+      {/* KPI Cards Grid (Live Real Metrics Only) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <span className="text-xs text-slate-500 font-bold block">{t.totalGMV}</span>
             <span className="text-2xl font-extrabold text-slate-900 font-tabular mt-1 block">
-              {stats.totalGMVTND.toLocaleString()} {t.tndCurrency}
+              {totalGMVTND.toLocaleString()} {t.tndCurrency}
             </span>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center">
@@ -688,7 +698,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           <div>
             <span className="text-xs text-slate-500 font-bold block">{t.activeOrders}</span>
             <span className="text-2xl font-extrabold text-slate-900 font-tabular mt-1 block">
-              {stats.activeOrdersCount}
+              {activeOrdersCount}
             </span>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -700,7 +710,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
           <div>
             <span className="text-xs text-slate-500 font-bold block">{t.registeredPros}</span>
             <span className="text-2xl font-extrabold text-slate-900 font-tabular mt-1 block">
-              {stats.registeredProvidersCount}
+              {directoryCounts.providers}
+            </span>
+            <span className="text-[11px] text-slate-500 mt-0.5 block font-tabular">
+              {language === 'ar'
+                ? `+ ${directoryCounts.customers} حريف مسجّل`
+                : `+ ${directoryCounts.customers} client(s)`}
             </span>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -712,7 +727,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           <div>
             <span className="text-xs text-slate-500 font-bold block">{t.satisfactionRate}</span>
             <span className="text-2xl font-extrabold text-emerald-600 font-tabular mt-1 block">
-              {stats.satisfactionRate}%
+              {satisfactionRate}%
             </span>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center">
@@ -721,15 +736,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
       </div>
 
-      {/* Real Platform Visitor Statistics Space (Admin Only) */}
-      <AdminVisitorStatsSection language={language} />
-
-      {/* Admin Directory & Assisted Registration Space for Providers and Customers */}
+      {/* Real Registered Providers & Customers Directory (Prominent Top Workspace) */}
       <AdminDirectorySection
         language={language}
         defaultWelcomeBonus={defaultWelcomeBonus}
         onProvidersChanged={onPublicProvidersUpdated}
+        onDirectoryCountsChanged={setDirectoryCounts}
       />
+
+      {/* Real Platform Visitor Statistics Space (Admin Only) */}
+      <AdminVisitorStatsSection language={language} />
 
       {/* Unified & Easy Admin Advertising Hub */}
       <section className="bg-white rounded-3xl p-5 sm:p-8 border border-sky-200 shadow-sm space-y-6">

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Language, Provider, ServiceOrder, TunisianGovernorate, ServiceTrack, CategoryId } from '../types/marketplace';
 import { translations } from '../i18n/translations';
-import { MOCK_CATEGORIES, MOCK_PROVIDERS } from '../data/mockData';
+import { MOCK_CATEGORIES } from '../data/mockData';
 import { SafeImage } from './SafeImage';
 import { PlatformQRBannerCard } from './PlatformQRBannerCard';
 import { BackButton } from './BackButton';
@@ -55,6 +55,7 @@ interface CustomerViewProps {
   activeOrders: ServiceOrder[];
   onOpenUserGuide: () => void;
   onOpenPublicPromo?: () => void;
+  onOpenProviderAuth?: () => void;
   brandIconUrl?: string;
   whatsappPhone?: string;
   platformShareUrl?: string;
@@ -74,6 +75,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   activeOrders,
   onOpenUserGuide,
   onOpenPublicPromo,
+  onOpenProviderAuth,
   brandIconUrl = DEFAULT_BRAND_ICON_URL,
   whatsappPhone = DEFAULT_PLATFORM_SETTINGS.whatsappPhone,
   platformShareUrl,
@@ -214,7 +216,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
     return true;
   });
 
-  const activeProvidersList = providers && providers.length > 0 ? providers : MOCK_PROVIDERS;
+  const activeProvidersList = providers ?? [];
 
   const filteredProviders = activeProvidersList.filter(prov => {
     if (selectedGov !== 'All' && prov.governorate !== selectedGov) return false;
@@ -636,15 +638,33 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         {filteredProviders.length === 0 ? (
           <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center space-y-3">
             <p className="text-sm font-bold text-slate-600">
-              {language === 'ar' ? 'لا يوجد محترفون مطابقون للتصفية الحالية.' : 'Aucun professionnel ne correspond aux filtres sélectionnés.'}
+              {activeProvidersList.length === 0
+                ? language === 'ar'
+                  ? 'لا يوجد حرفيون مسجّلون متاحون حالياً.'
+                  : 'Aucun professionnel inscrit pour le moment.'
+                : language === 'ar'
+                  ? 'لا يوجد محترفون مطابقون للتصفية الحالية.'
+                  : 'Aucun professionnel ne correspond aux filtres sélectionnés.'}
             </p>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="px-4 py-2 bg-orange-600 text-white rounded-xl text-xs font-bold cursor-pointer"
-            >
-              {language === 'ar' ? 'إعادة ضبط التصفية' : 'Réinitialiser les filtres'}
-            </button>
+            {activeProvidersList.length === 0 ? (
+              onOpenProviderAuth && (
+                <button
+                  type="button"
+                  onClick={onOpenProviderAuth}
+                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-extrabold cursor-pointer shadow-sm"
+                >
+                  {language === 'ar' ? 'تسجيل كحرفي / مقاول' : 'S’inscrire comme professionnel'}
+                </button>
+              )
+            ) : (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="px-4 py-2 bg-orange-600 text-white rounded-xl text-xs font-bold cursor-pointer"
+              >
+                {language === 'ar' ? 'إعادة ضبط التصفية' : 'Réinitialiser les filtres'}
+              </button>
+            )}
           </div>
         ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

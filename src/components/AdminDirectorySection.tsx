@@ -7,7 +7,7 @@ import {
   TunisianGovernorate,
 } from '../types/marketplace';
 import { translations } from '../i18n/translations';
-import { MOCK_CATEGORIES, MOCK_PROVIDERS } from '../data/mockData';
+import { MOCK_CATEGORIES } from '../data/mockData';
 import {
   auth,
   onAuthStateChanged,
@@ -64,12 +64,14 @@ interface AdminDirectorySectionProps {
   language: Language;
   defaultWelcomeBonus: number;
   onProvidersChanged?: (publicProviders: Provider[]) => void;
+  onDirectoryCountsChanged?: (counts: { providers: number; customers: number }) => void;
 }
 
 export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
   language,
   defaultWelcomeBonus,
   onProvidersChanged,
+  onDirectoryCountsChanged,
 }) => {
   const t = translations[language];
   const isRtl = language === 'ar';
@@ -179,6 +181,13 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
       setIsLoading(false);
     }
   }, [isAuthorized, isRtl, notifyMarketplaceProviders]);
+
+  useEffect(() => {
+    onDirectoryCountsChanged?.({
+      providers: providers.length,
+      customers: customers.length,
+    });
+  }, [providers.length, customers.length, onDirectoryCountsChanged]);
 
   useEffect(() => {
     if (authReady) {
@@ -431,18 +440,6 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
         c.name.toLowerCase().includes(q) ||
         c.phone.toLowerCase().includes(q) ||
         c.governorate.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
-
-  const starterProviders = MOCK_PROVIDERS.filter((mp) => {
-    if (govFilter !== 'All' && mp.governorate !== govFilter) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      return (
-        mp.name.toLowerCase().includes(q) ||
-        mp.governorate.toLowerCase().includes(q)
       );
     }
     return true;
@@ -1168,8 +1165,8 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
                 }`}
               >
                 {isRtl
-                  ? `الحرفيون والمقاولون (${filteredProviders.length + starterProviders.length})`
-                  : `Professionnels (${filteredProviders.length + starterProviders.length})`}
+                  ? `الحرفيون والمقاولون (${filteredProviders.length})`
+                  : `Professionnels (${filteredProviders.length})`}
               </button>
               <button
                 type="button"
@@ -1218,10 +1215,12 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
           {/* Directory List */}
           {activeTab === 'providers' ? (
             <div className="border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-200">
-              {filteredProviders.length === 0 && starterProviders.length === 0 ? (
+              {filteredProviders.length === 0 ? (
                 <div className="p-8 text-center space-y-2 bg-slate-50">
                   <p className="text-sm font-bold text-slate-700">
-                    {isRtl ? 'لا يوجد حرفيون مطابقون للبحث حالياً.' : 'Aucun professionnel trouvé.'}
+                    {isRtl
+                      ? 'لا يوجد حرفيون حقيقيون مسجلون مطابِقون حالياً.'
+                      : 'Aucun professionnel réel enregistré pour le moment.'}
                   </p>
                   <button
                     type="button"
@@ -1397,55 +1396,6 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
                     );
                   })}
 
-                  {starterProviders.map((mp) => {
-                    const catLabel =
-                      MOCK_CATEGORIES.find((c) => c.id === mp.categories[0])?.name[language] ||
-                      mp.categories[0];
-                    const personalLink = buildDirectRegistrationUrl('provider', {
-                      name: mp.name,
-                      governorate: mp.governorate,
-                      categoryId: mp.categories[0],
-                    });
-                    return (
-                      <div
-                        key={mp.id}
-                        className="p-4 bg-slate-50/50 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-extrabold text-sm text-slate-900">{mp.name}</span>
-                            <span className="text-xs text-slate-500">
-                              {isRtl ? 'ملف تأسيسي بالمنصة' : 'Profil initial'}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
-                            <span dir="ltr" className="font-mono font-tabular">
-                              {mp.phone}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span>{t.governorates[mp.governorate]}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{catLabel}</span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => void handleCopy(`link-${mp.id}`, personalLink)}
-                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-50 text-[#0284C7] border border-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                          >
-                            {copiedKey === `link-${mp.id}` ? (
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            ) : (
-                              <Link2 className="w-3.5 h-3.5" />
-                            )}
-                            <span>{isRtl ? 'نسخ رابط التسجيل' : 'Lien d’inscription'}</span>
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
                 </>
               )}
             </div>
