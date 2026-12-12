@@ -53,6 +53,7 @@ import { AUTHORIZED_ADMIN_EMAIL } from '../utils/visitorAnalytics';
 import {
   PlatformSettings,
   DEFAULT_PLATFORM_SETTINGS,
+  DEFAULT_BRAND_ICON_URL,
   DEFAULT_AD_POSTER_URL,
   DEFAULT_WHATSAPP_WELCOME_AR,
   OFFICIAL_PROMO_SHARE_URL,
@@ -1733,6 +1734,18 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           : 'Copier lien complet'}
                     </span>
                   </button>
+                  <a
+                    href={settingsDraft.brandIconUrl || DEFAULT_BRAND_ICON_URL}
+                    download="DARCOM-WhatsApp-Profile.jpg"
+                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-slate-900 border border-emerald-400/50 text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#25D366]" />
+                    <span>
+                      {language === 'ar'
+                        ? 'تنزيل صورة البروفايل DARCOM'
+                        : 'Télécharger photo profil'}
+                    </span>
+                  </a>
                 </div>
               </div>
 
