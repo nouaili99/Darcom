@@ -48,11 +48,12 @@ service cloud.firestore {
       allow list: if resource.data.isAvailableNow is bool;
       allow create: if providerId.size() >= 4 && providerId.size() <= 64 &&
         request.resource.data.keys().hasAll(['id', 'name', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'bioAr', 'bioFr', 'createdAt']) &&
-        request.resource.data.keys().hasOnly(['id', 'name', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'bioAr', 'bioFr', 'createdAt', 'contactMethod', 'source']) &&
+        request.resource.data.keys().hasOnly(['id', 'name', 'governorate', 'categoryId', 'track', 'isVerified', 'isAvailableNow', 'bioAr', 'bioFr', 'createdAt', 'contactMethod', 'source', 'avatarUrl']) &&
         request.resource.data.id == providerId &&
         request.resource.data.name is string &&
         request.resource.data.name.size() >= 2 &&
         request.resource.data.name.size() <= 80 &&
+        (!('avatarUrl' in request.resource.data) || (request.resource.data.avatarUrl is string && request.resource.data.avatarUrl.size() <= 80000)) &&
         request.resource.data.isAvailableNow is bool &&
         request.resource.data.createdAt == request.time &&
         (isAdmin() || request.resource.data.isVerified == false);
@@ -74,12 +75,13 @@ service cloud.firestore {
       allow get, list, delete: if isAdmin();
       allow create: if regId.size() >= 4 && regId.size() <= 64 &&
         request.resource.data.keys().hasAll(['id', 'role', 'name', 'governorate', 'contactMethod', 'contactInfo', 'createdAt']) &&
-        request.resource.data.keys().hasOnly(['id', 'role', 'name', 'governorate', 'categoryId', 'track', 'contactMethod', 'contactInfo', 'welcomeBonusTND', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['id', 'role', 'name', 'governorate', 'categoryId', 'track', 'contactMethod', 'contactInfo', 'welcomeBonusTND', 'avatarUrl', 'createdAt']) &&
         request.resource.data.id == regId &&
         request.resource.data.role in ['provider', 'customer'] &&
         request.resource.data.name is string &&
         request.resource.data.name.size() >= 2 &&
         request.resource.data.name.size() <= 80 &&
+        (!('avatarUrl' in request.resource.data) || (request.resource.data.avatarUrl is string && request.resource.data.avatarUrl.size() <= 80000)) &&
         request.resource.data.createdAt == request.time;
       allow update: if false;
     }

@@ -151,3 +151,19 @@ export function getAllLocalProviders(): Array<{
       provider: entry.provider,
     }));
 }
+
+export function updateLocalProviderAvatar(providerId: string, avatarUrl: string): void {
+  const accounts = loadAccounts();
+  for (const [, entry] of Object.entries(accounts)) {
+    if (entry?.provider?.id === providerId) {
+      saveAccount({
+        ...entry,
+        provider: {
+          ...entry.provider,
+          avatar: avatarUrl,
+        },
+      });
+      break;
+    }
+  }
+}

@@ -3,16 +3,17 @@ import { Language, ServiceOrder, Provider, WalletTransaction } from '../types/ma
 import { translations } from '../i18n/translations';
 import { TopUpModal } from './TopUpModal';
 import { ProviderAuthModal } from './ProviderAuthModal';
-import { PlatformSettings, getPublicShareUrl } from '../utils/platformSettings';
+import { PlatformSettings, compressAvatarToDataUrl, getPublicShareUrl } from '../utils/platformSettings';
 import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
-import { maskPhoneNumber } from '../utils/providerAuth';
+import { maskPhoneNumber, updateLocalProviderAvatar } from '../utils/providerAuth';
+import { updateProviderAvatarInDirectory } from '../utils/adminDirectory';
 import { ORDER_MESSAGES_UPDATED_EVENT, getContactMethodLabel, getOrderMessageCount } from '../utils/orderMessages';
 import { copyTextSafe } from '../utils/iosCompat';
 import { SafeImage } from './SafeImage';
 import { PlatformQRBannerCard } from './PlatformQRBannerCard';
 import { BackButton } from './BackButton';
 import { OrderChatPanel } from './OrderChatPanel';
-import { Briefcase, CheckCircle2, Clock, MapPin, Phone, FileText, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Plus, X, Edit3, Copy, Lock, Eye, EyeOff, MessageSquare } from 'lucide-react';
+import { Briefcase, CheckCircle2, Clock, MapPin, Phone, FileText, Award, ShieldCheck, Upload, Wallet, CreditCard, AlertTriangle, ArrowRight, ArrowLeft, History, Plus, X, Edit3, Copy, Lock, Eye, EyeOff, MessageSquare, Camera } from 'lucide-react';
 
 interface ProviderViewProps {
   language: Language;
@@ -270,12 +271,40 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
       {/* Header Profile Summary with Wallet Card */}
       <div className="bg-gradient-to-r from-[#0284C7] to-[#0369A1] rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-sky-300/40 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center space-x-4 rtl:space-x-reverse">
-          <SafeImage
-            src={currentProvider.avatar}
-            fallbackSrc={LOCAL_PROMO_ASSETS.avatar}
-            alt={currentProvider.name}
-            className="w-20 h-20 rounded-2xl object-cover border-2 border-amber-300 shadow-md flex-shrink-0"
-          />
+          <div className="relative flex-shrink-0">
+            <SafeImage
+              src={currentProvider.avatar}
+              fallbackSrc={LOCAL_PROMO_ASSETS.avatar}
+              alt={currentProvider.name}
+              className="w-20 h-20 rounded-2xl object-cover border-2 border-amber-300 shadow-md"
+            />
+            {isProviderAuthenticated && (
+              <label
+                title={language === 'ar' ? 'تغيير صورتك الشخصية' : 'Changer votre photo'}
+                className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center shadow-md border border-white cursor-pointer transition-colors"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file || !file.type.startsWith('image/')) return;
+                    try {
+                      const compressed = await compressAvatarToDataUrl(file, 256);
+                      setCurrentProvider((prev) => ({ ...prev, avatar: compressed }));
+                      updateLocalProviderAvatar(currentProvider.id, compressed);
+                      void updateProviderAvatarInDirectory(currentProvider.id, compressed);
+                    } catch {
+                      // ignore invalid image
+                    }
+                  }}
+                />
+              </label>
+            )}
+          </div>
           <div>
             <div className="flex items-center space-x-2 rtl:space-x-reverse">
               <h2 className="text-xl font-bold">{currentProvider.name}</h2>

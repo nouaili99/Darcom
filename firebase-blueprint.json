@@ -177,6 +177,10 @@
           "format": "email",
           "maxLength": 160
         },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 80000
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -276,6 +280,10 @@
           "type": "string",
           "enum": ["admin", "self"],
           "maxLength": 16
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 80000
         },
         "createdAt": {
           "type": "string",
@@ -437,6 +445,10 @@
         },
         "welcomeBonusTND": {
           "type": "number"
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 80000
         },
         "createdAt": {
           "type": "string",

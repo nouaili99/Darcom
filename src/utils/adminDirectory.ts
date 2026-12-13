@@ -73,6 +73,7 @@ export interface AdminProviderRecord {
   notes: string;
   registeredByAdminEmail: string;
   createdAtMs: number;
+  avatarUrl?: string;
   source?: 'admin' | 'self' | 'local';
   syncedToCloud?: boolean;
 }
@@ -120,6 +121,22 @@ export function sanitizeContactMethod(val?: unknown): ContactMethod {
   return 'in_app_chat';
 }
 
+export function sanitizeAvatarUrl(val?: unknown): string | undefined {
+  if (typeof val !== 'string') return undefined;
+  const trimmed = val.trim();
+  if (!trimmed || trimmed === LOCAL_PROMO_ASSETS.avatar || trimmed.length > 78000) {
+    return undefined;
+  }
+  if (
+    /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(trimmed) ||
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith('/')
+  ) {
+    return trimmed;
+  }
+  return undefined;
+}
+
 export function normalizeTunisianDigits(rawPhone: string): string {
   let digits = (rawPhone || '').replace(/\D/g, '');
   if (digits.startsWith('00216')) digits = digits.slice(5);
@@ -164,7 +181,8 @@ export function buildDirectRegistrationUrl(
       window.location?.origin &&
       !window.location.origin.includes('localhost') &&
       !window.location.origin.includes('127.0.0.1') &&
-      !window.location.origin.includes('ais-dev-')
+      !window.location.origin.includes('ais-dev-') &&
+      !window.location.origin.includes('ais-pre-')
     ) {
       origin = window.location.origin;
     }
@@ -248,12 +266,13 @@ export function mapRecordToMarketplaceProvider(rec: {
   bioAr?: string;
   bioFr?: string;
   welcomeBonusTND?: number;
+  avatarUrl?: string;
 }): Provider {
   const catMeta = MOCK_CATEGORIES.find((c) => c.id === rec.categoryId);
   return {
     id: rec.id,
     name: rec.name,
-    avatar: LOCAL_PROMO_ASSETS.avatar,
+    avatar: sanitizeAvatarUrl(rec.avatarUrl) || LOCAL_PROMO_ASSETS.avatar,
     phone: '+216 •• ••• •••',
     contactMethod: rec.contactMethod || 'in_app_chat',
     governorate: rec.governorate,
@@ -301,6 +320,7 @@ function mergeProviderRecords(lists: AdminProviderRecord[][]): AdminProviderReco
           phone: item.phone || existing.phone || '',
           contactHandle: item.contactHandle || existing.contactHandle,
           contactMethod: item.contactMethod || existing.contactMethod,
+          avatarUrl: sanitizeAvatarUrl(item.avatarUrl) || sanitizeAvatarUrl(existing.avatarUrl),
           notes: item.notes || existing.notes || '',
           syncedToCloud: Boolean(existing.syncedToCloud || item.syncedToCloud),
           isVerified: Boolean(existing.isVerified || item.isVerified),
@@ -369,6 +389,7 @@ export function getLocalDirectorySnapshot(): {
         notes: 'تسجيل عبر التطبيق على هذا الجهاز',
         registeredByAdminEmail: '',
         createdAtMs: Date.now(),
+        avatarUrl: sanitizeAvatarUrl(provider.avatar),
         source: 'local',
         syncedToCloud: false,
       };
@@ -444,6 +465,8 @@ export async function saveSelfRegisteredProviderToCloud(
     240
   );
 
+  const cleanAvatarUrl = sanitizeAvatarUrl(provider.avatar);
+
   let savedToCloud = false;
   try {
     const batch = writeBatch(db);
@@ -459,6 +482,7 @@ export async function saveSelfRegisteredProviderToCloud(
       bioFr,
       contactMethod,
       source: 'self',
+      ...(cleanAvatarUrl ? { avatarUrl: cleanAvatarUrl } : {}),
       createdAt: serverTimestamp(),
     });
     batch.set(doc(db, 'self_registrations', safeId), {
@@ -471,6 +495,7 @@ export async function saveSelfRegisteredProviderToCloud(
       contactMethod,
       contactInfo,
       welcomeBonusTND: Math.min(10000, Math.max(0, Number(provider.walletBalanceTND) || 20)),
+      ...(cleanAvatarUrl ? { avatarUrl: cleanAvatarUrl } : {}),
       createdAt: serverTimestamp(),
     });
     await batch.commit();
@@ -496,6 +521,7 @@ export async function saveSelfRegisteredProviderToCloud(
       : 'تسجيل ذاتي · محفوظ محلياً',
     registeredByAdminEmail: '',
     createdAtMs: Date.now(),
+    avatarUrl: cleanAvatarUrl,
     source: 'self',
     syncedToCloud: savedToCloud,
   };
@@ -598,6 +624,7 @@ export async function fetchPublicDirectoryProviders(): Promise<Provider[]> {
           contactMethod: sanitizeContactMethod(data.contactMethod),
           bioAr: typeof data.bioAr === 'string' ? data.bioAr : undefined,
           bioFr: typeof data.bioFr === 'string' ? data.bioFr : undefined,
+          avatarUrl: sanitizeAvatarUrl(data.avatarUrl),
         })
       );
     });
@@ -642,6 +669,7 @@ export async function fetchPublicAndLocalDirectoryProviders(): Promise<{
         notes: data.source === 'self' ? 'مسجل ذاتياً في السحابة' : 'مسجل في السحابة',
         registeredByAdminEmail: '',
         createdAtMs: createdField instanceof Timestamp ? createdField.toMillis() : Date.now(),
+        avatarUrl: sanitizeAvatarUrl(data.avatarUrl),
         source: data.source === 'self' ? 'self' : 'admin',
         syncedToCloud: true,
       });
@@ -692,6 +720,7 @@ export async function fetchAdminDirectory(): Promise<{
         notes: String(data.notes || ''),
         registeredByAdminEmail: String(data.registeredByAdminEmail || AUTHORIZED_ADMIN_EMAIL),
         createdAtMs: createdField instanceof Timestamp ? createdField.toMillis() : Date.now(),
+        avatarUrl: sanitizeAvatarUrl(data.avatarUrl),
         source: 'admin',
         syncedToCloud: true,
       });
@@ -734,6 +763,7 @@ export async function fetchAdminDirectory(): Promise<{
           notes: 'تسجيل ذاتي عبر المنصة',
           registeredByAdminEmail: '',
           createdAtMs: createdField instanceof Timestamp ? createdField.toMillis() : Date.now(),
+          avatarUrl: sanitizeAvatarUrl(data.avatarUrl),
           source: 'self',
           syncedToCloud: true,
         });
@@ -758,6 +788,7 @@ export async function fetchAdminDirectory(): Promise<{
         notes: data.source === 'self' ? 'مسجل ذاتياً في السوق' : 'دليل السوق العام',
         registeredByAdminEmail: '',
         createdAtMs: createdField instanceof Timestamp ? createdField.toMillis() : Date.now(),
+        avatarUrl: sanitizeAvatarUrl(data.avatarUrl),
         source: data.source === 'self' ? 'self' : 'admin',
         syncedToCloud: true,
       });
@@ -1257,4 +1288,30 @@ export async function adminDeleteCustomer(customerId: string): Promise<void> {
     LOCAL_ADMIN_CUSTOMERS_KEY,
     prev.filter((c) => c.id !== customerId)
   );
+}
+
+export async function updateProviderAvatarInDirectory(
+  providerId: string,
+  avatarUrl: string
+): Promise<void> {
+  const cleanAvatarUrl = sanitizeAvatarUrl(avatarUrl);
+  const prev = loadLocalFallback<AdminProviderRecord>(LOCAL_ADMIN_PROVIDERS_KEY);
+  if (prev.length > 0) {
+    saveLocalFallback(
+      LOCAL_ADMIN_PROVIDERS_KEY,
+      prev.map((p) => (p.id === providerId ? { ...p, avatarUrl: cleanAvatarUrl } : p))
+    );
+  }
+  if (
+    cleanAvatarUrl &&
+    isAuthorizedAdminUser(
+      auth.currentUser?.email,
+      auth.currentUser?.emailVerified
+    )
+  ) {
+    await Promise.allSettled([
+      updateDoc(doc(db, 'public_providers', providerId), { avatarUrl: cleanAvatarUrl }),
+      updateDoc(doc(db, 'admin_providers', providerId), { avatarUrl: cleanAvatarUrl }),
+    ]);
+  }
 }

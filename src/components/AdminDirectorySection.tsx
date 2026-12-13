@@ -16,6 +16,8 @@ import {
 } from '../firebase';
 import { AUTHORIZED_ADMIN_EMAIL, isAuthorizedAdminUser } from '../utils/visitorAnalytics';
 import { shortenExternalUrl } from '../utils/platformSettings';
+import { LOCAL_PROMO_ASSETS } from '../utils/promoStorage';
+import { SafeImage } from './SafeImage';
 import { copyTextSafe } from '../utils/iosCompat';
 import {
   ALLOWED_GOVERNORATES,
@@ -1246,11 +1248,18 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
                         key={prov.id}
                         className="p-4 bg-white hover:bg-slate-50/80 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-3"
                       >
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-extrabold text-sm text-slate-900">
-                              {prov.name}
-                            </span>
+                        <div className="flex items-start gap-3 min-w-0">
+                          <SafeImage
+                            src={prov.avatarUrl || LOCAL_PROMO_ASSETS.avatar}
+                            fallbackSrc={LOCAL_PROMO_ASSETS.avatar}
+                            alt={prov.name}
+                            className="w-11 h-11 rounded-xl object-cover border border-slate-200 flex-shrink-0 bg-slate-100"
+                          />
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-extrabold text-sm text-slate-900">
+                                {prov.name}
+                              </span>
                             <span className="text-xs font-semibold text-emerald-700">
                               {prov.isVerified
                                 ? isRtl
@@ -1319,6 +1328,7 @@ export const AdminDirectorySection: React.FC<AdminDirectorySectionProps> = ({
                           {prov.notes && (
                             <p className="text-[11px] text-slate-500 truncate">{prov.notes}</p>
                           )}
+                          </div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 flex-shrink-0">

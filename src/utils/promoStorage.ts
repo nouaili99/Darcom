@@ -265,7 +265,7 @@ export function loadComprehensivePromo(): ComprehensivePromoState {
     const rawV3 = localStorage.getItem(STORAGE_KEY_V3);
     if (rawV3) {
       const migrated = sanitizePromoState(JSON.parse(rawV3));
-      if (rawV3.includes('ais-dev-') || rawV3.includes('ais-pre-')) {
+      if (rawV3.includes('ais-dev-') || rawV3.includes('ais-pre-') || rawV3.includes('bTL84n')) {
         saveComprehensivePromo(migrated);
       }
       return migrated;

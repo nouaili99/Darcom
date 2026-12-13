@@ -97,13 +97,13 @@ export interface PlatformSettings {
 
 const SETTINGS_STORAGE_KEY = 'darcom_platform_settings_v1';
 
-export const OFFICIAL_PROMO_SHARE_URL = 'https://is.gd/bTL84n';
+export const OFFICIAL_PROMO_SHARE_URL = 'https://is.gd/DND7jv';
 export const SHARED_PLATFORM_APP_URL =
-  'https://ais-pre-jubrbme5kfup2mfb7xhgly-214489662090.europe-west1.run.app';
+  'https://tuniservice-pro-home-services-construction-market.ai.studio';
 export const PUBLIC_SHARE_APP_URL = OFFICIAL_PROMO_SHARE_URL;
 
 const LEGACY_APP_LINK_REGEX =
-  /https?:\/\/(?:(?:ais-dev|ais-pre)-[a-z0-9-]+\.[a-z0-9.-]+|bit\.ly\/[a-z0-9_-]+)(?:\/(?:\?[^\s]*)?)?/gi;
+  /https?:\/\/(?:(?:ais-dev|ais-pre)-[a-z0-9-]+\.[a-z0-9.-]+|bit\.ly\/[a-z0-9_-]+|is\.gd\/bTL84n)(?:\/(?:\?[^\s]*)?)?/gi;
 
 export function replaceLegacyPlatformUrls(text: string, targetUrl?: string): string {
   if (!text) return text;
@@ -118,6 +118,7 @@ function isLegacyPlatformOrigin(url?: string): boolean {
     normalized.includes('ais-dev-') ||
     normalized.includes('ais-pre-') ||
     normalized.includes('bit.ly') ||
+    normalized.includes('is.gd/btl84n') ||
     normalized === 'https://darcom.tn' ||
     normalized === 'https://darcom.tn/'
   );
@@ -429,6 +430,47 @@ export function compressAdImageToDataUrl(file: File, maxDimension = 1280): Promi
           }
           ctx.drawImage(img, 0, 0, width, height);
           const compressed = canvas.toDataURL('image/jpeg', 0.88);
+          resolve(compressed || result);
+        } catch {
+          resolve(result);
+        }
+      };
+      img.src = result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export function compressAvatarToDataUrl(file: File, size = 256): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read avatar file'));
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (!result) {
+        reject(new Error('Empty avatar result'));
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image format'));
+      img.onload = () => {
+        try {
+          const minSide = Math.max(1, Math.min(img.width, img.height));
+          const sx = Math.floor((img.width - minSide) / 2);
+          const sy = Math.floor((img.height - minSide) / 2);
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(result);
+            return;
+          }
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          let compressed = canvas.toDataURL('image/jpeg', 0.78);
+          if (compressed.length > 72000) {
+            compressed = canvas.toDataURL('image/jpeg', 0.6);
+          }
           resolve(compressed || result);
         } catch {
           resolve(result);

@@ -26,9 +26,11 @@ import {
   MessageSquare,
   AtSign,
   Mail,
+  Camera,
+  Trash2,
 } from 'lucide-react';
 
-import { DEFAULT_BRAND_ICON_URL } from '../utils/platformSettings';
+import { compressAvatarToDataUrl, DEFAULT_BRAND_ICON_URL } from '../utils/platformSettings';
 
 interface ProviderAuthModalProps {
   language: Language;
@@ -70,6 +72,8 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
   const [categoryId, setCategoryId] = useState<CategoryId>(prefillCategoryId);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [isCompressingAvatar, setIsCompressingAvatar] = useState(false);
 
   const governorates: TunisianGovernorate[] = [
     'Tunis', 'Ariana', 'Ben Arous', 'Manouba', 'Nabeul', 'Sousse', 'Sfax', 'Bizerte', 'Monastir', 'Mahdia', 'Gabes'
@@ -110,6 +114,30 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
       ? `+216 ${phoneDigits.slice(0, 2)} ${phoneDigits.slice(2, 5)} ${phoneDigits.slice(5, 8)}`
       : '';
   const normalizedPhoneE164 = phoneDigits.length === 8 ? `+216${phoneDigits}` : '';
+
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg(
+        isRtl ? 'يرجى اختيار ملف صورة صالح (JPG / PNG).' : 'Veuillez sélectionner une image valide.'
+      );
+      return;
+    }
+    setErrorMsg(null);
+    setIsCompressingAvatar(true);
+    try {
+      const compressed = await compressAvatarToDataUrl(file, 256);
+      setAvatarPreview(compressed);
+    } catch {
+      setErrorMsg(
+        isRtl ? 'تعذّر تجهيز الصورة، جرب صورة أخرى.' : 'Impossible de traiter cette image.'
+      );
+    } finally {
+      setIsCompressingAvatar(false);
+    }
+  };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -175,7 +203,7 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
           phone: formattedFullPhone,
           contactMethod: resolvedContactMethod,
           contactHandle: resolvedHandle || undefined,
-          avatar: LOCAL_PROMO_ASSETS.avatar,
+          avatar: avatarPreview || LOCAL_PROMO_ASSETS.avatar,
           governorate,
           categories: [categoryId],
           track: selectedTrack,
@@ -381,22 +409,78 @@ export const ProviderAuthModal: React.FC<ProviderAuthModalProps> = ({
             </div>
           )}
 
-          {/* Full Name (Signup only) */}
+          {/* Profile Photo & Full Name (Signup only) */}
           {isSignup && (
-            <div className="space-y-1.5">
-              <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                <User className="w-3.5 h-3.5 text-orange-600" />
-                <span>{t.fullNameLabel}</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder={isRtl ? 'مثال: صبري بن علي / شركة البناء الحديث' : 'Ex: Sabri Ben Ali / Entreprise BTP'}
-                className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 transition-all"
-              />
-            </div>
+            <>
+              <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex items-center gap-3.5">
+                <div className="relative flex-shrink-0">
+                  <SafeImage
+                    src={avatarPreview || LOCAL_PROMO_ASSETS.avatar}
+                    fallbackSrc={LOCAL_PROMO_ASSETS.avatar}
+                    alt={fullName || (isRtl ? 'صورة الحرفي' : 'Photo pro')}
+                    className="w-16 h-16 rounded-2xl object-cover border-2 border-[#0284C7]/40 bg-white shadow-sm"
+                  />
+                  {avatarPreview && (
+                    <button
+                      type="button"
+                      onClick={() => setAvatarPreview(null)}
+                      aria-label={isRtl ? 'إزالة الصورة' : 'Supprimer la photo'}
+                      className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <p className="text-xs font-extrabold text-slate-800">
+                    {isRtl ? 'صورتك الشخصية أو شعار الورشة (اختياري)' : 'Votre photo de profil / logo (optionnel)'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 leading-snug">
+                    {isRtl
+                      ? 'تظهر صورتك للحرفاء في دليل داركم وتزيد من ثقتهم بك.'
+                      : 'Visible aux clients dans l’annuaire DARCOM pour inspirer confiance.'}
+                  </p>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold cursor-pointer transition-colors shadow-sm">
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>
+                      {isCompressingAvatar
+                        ? isRtl
+                          ? 'جاري التحميل...'
+                          : 'Chargement...'
+                        : avatarPreview
+                          ? isRtl
+                            ? 'تغيير الصورة'
+                            : 'Changer la photo'
+                          : isRtl
+                            ? 'اختر صورة من هاتفك'
+                            : 'Choisir une photo'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                  <User className="w-3.5 h-3.5 text-orange-600" />
+                  <span>{t.fullNameLabel}</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder={isRtl ? 'مثال: صبري بن علي / شركة البناء الحديث' : 'Ex: Sabri Ben Ali / Entreprise BTP'}
+                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 transition-all"
+                />
+              </div>
+            </>
           )}
 
           {/* Privacy Identifier Switcher (Username/Email without phone OR optional phone) */}
