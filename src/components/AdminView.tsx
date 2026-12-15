@@ -74,10 +74,12 @@ import { SafeImage } from './SafeImage';
 import { SocialPublishBar } from './SocialPublishBar';
 import { AdminVisitorStatsSection } from './AdminVisitorStatsSection';
 import { AdminDirectorySection } from './AdminDirectorySection';
+import { AdminAlertsCard } from './AdminAlertsCard';
 import { AdminAdGuideModal } from './AdminAdGuideModal';
 import { BackButton } from './BackButton';
 import { getDailyAdForToday } from '../utils/dailyAdEngine';
 import { copyTextSafe } from '../utils/iosCompat';
+import { fetchPublicDirectoryProviders } from '../utils/adminDirectory';
 
 interface AdminViewProps {
   language: Language;
@@ -736,6 +738,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Automatic Mobile & Browser Alerts (24/7) */}
+      <AdminAlertsCard
+        language={language}
+        onLiveRegistrationDetected={() => {
+          void fetchPublicDirectoryProviders().then((list) => {
+            onPublicProvidersUpdated?.(list);
+          });
+        }}
+      />
 
       {/* Real Registered Providers & Customers Directory (Prominent Top Workspace) */}
       <AdminDirectorySection

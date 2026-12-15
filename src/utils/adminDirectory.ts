@@ -28,6 +28,7 @@ import { SHARED_PLATFORM_APP_URL } from './platformSettings';
 import { getAllLocalProviders, registerLocalProvider } from './providerAuth';
 import { CustomerProfile, getAllLocalCustomers, registerLocalCustomer } from './customerAuth';
 import { AUTHORIZED_ADMIN_EMAIL, isAuthorizedAdminUser } from './visitorAnalytics';
+import { notifyAdminPushEvent } from './adminAlerts';
 
 export const ALLOWED_GOVERNORATES: TunisianGovernorate[] = [
   'Tunis',
@@ -530,6 +531,11 @@ export async function saveSelfRegisteredProviderToCloud(
     LOCAL_ADMIN_PROVIDERS_KEY,
     mergeProviderRecords([prevLocal, [localRecord]])
   );
+  void notifyAdminPushEvent({
+    kind: 'new_provider',
+    headline: `👷 حرفي جديد سجّل في داركم: ${cleanName}`,
+    details: `الاختصاص: ${catMeta?.name.ar || categoryId} · الولاية: ${governorate}`,
+  });
   return savedToCloud;
 }
 
@@ -591,6 +597,11 @@ export async function saveSelfRegisteredCustomerToCloud(
     LOCAL_ADMIN_CUSTOMERS_KEY,
     mergeCustomerRecords([prevLocal, [localRecord]])
   );
+  void notifyAdminPushEvent({
+    kind: 'new_customer',
+    headline: `🏠 حريف جديد سجّل في داركم: ${cleanName}`,
+    details: `الولاية: ${governorate}`,
+  });
   return savedToCloud;
 }
 

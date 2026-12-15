@@ -464,6 +464,27 @@
         "contactInfo",
         "createdAt"
       ]
+    },
+    "PlatformConfigAlerts": {
+      "title": "PlatformConfigAlerts",
+      "description": "Non-PII admin phone notification channel configuration.",
+      "type": "object",
+      "properties": {
+        "ntfyTopic": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ntfyTopic", "enabled", "updatedAt"]
     }
   },
   "firestore": {
@@ -502,6 +523,12 @@
         "$ref": "#/entities/SelfRegistration"
       },
       "description": "Self-registered provider and customer intake records readable exclusively by verified admins."
+    },
+    "/platform_config/{docId}": {
+      "schema": {
+        "$ref": "#/entities/PlatformConfigAlerts"
+      },
+      "description": "Non-PII platform notification configuration writable exclusively by verified admins."
     }
   }
 }

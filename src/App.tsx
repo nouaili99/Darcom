@@ -41,6 +41,7 @@ import {
 } from './utils/adminDirectory';
 import { copyTextSafe, isIOSInAppBrowser } from './utils/iosCompat';
 import { APP_UPDATE_READY_EVENT, reloadToLatestVersion } from './utils/appUpdater';
+import { notifyAdminPushEvent } from './utils/adminAlerts';
 import { auth, signOut } from './firebase';
 import { SafeImage } from './components/SafeImage';
 import { ShieldCheck, QrCode, Lock, Megaphone, CheckCircle2, MessageCircle, Compass, Copy, Check, RefreshCw } from 'lucide-react';
@@ -585,6 +586,11 @@ export default function App() {
     }
     setIsNewOrderOpen(false);
     setSelectedOrderForTracker(newOrder);
+    void notifyAdminPushEvent({
+      kind: 'new_order',
+      headline: `🛠️ طلب خدمة جديد في داركم`,
+      details: `الاختصاص: ${newOrder.categoryId} · الولاية: ${newOrder.governorate}`,
+    });
   };
 
   const handleUpdateOrderStatus = (orderId: string, status: ServiceOrder['status'], rating?: number, review?: string) => {
@@ -622,6 +628,11 @@ export default function App() {
       }
       return o;
     }));
+    void notifyAdminPushEvent({
+      kind: 'order_accepted',
+      headline: `✅ حرفي قبل طلب خدمة (${activeProvider.name || 'حرفي'})`,
+      details: `رقم الطلب: ${orderId}`,
+    });
   };
 
   const handleReportNoShow = (orderId: string) => {
@@ -635,6 +646,11 @@ export default function App() {
       return o;
     }));
     showAppToast(language === 'ar' ? 'تم تسجيل الإبلاغ ونقل الطلب لمراجعة النزاعات والتحقق مع الزبون.' : 'Signalement enregistré. En attente de confirmation.');
+    void notifyAdminPushEvent({
+      kind: 'order_dispute',
+      headline: `⚠️ تنبيه: إبلاغ عن عدم حضور أو نزاع طلب`,
+      details: `رقم الطلب: ${orderId}`,
+    });
   };
 
   const handleCustomerConfirmCancel = (orderId: string) => {

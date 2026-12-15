@@ -85,5 +85,19 @@ service cloud.firestore {
         request.resource.data.createdAt == request.time;
       allow update: if false;
     }
+
+    match /platform_config/{docId} {
+      allow get: if docId == 'alerts';
+      allow list, delete: if isAdmin();
+      allow create, update: if docId == 'alerts' && isAdmin() &&
+        request.resource.data.keys().hasAll(['ntfyTopic', 'enabled', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['ntfyTopic', 'enabled', 'updatedAt']) &&
+        request.resource.data.ntfyTopic is string &&
+        request.resource.data.ntfyTopic.size() >= 8 &&
+        request.resource.data.ntfyTopic.size() <= 64 &&
+        request.resource.data.ntfyTopic.matches('^[a-zA-Z0-9_-]+$') &&
+        request.resource.data.enabled is bool &&
+        request.resource.data.updatedAt == request.time;
+    }
   }
 }
